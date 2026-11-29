@@ -1,4 +1,4 @@
-site_name: CodeExpert
+site_name: Milani
 site_url: https://tutor-ia-makers.github.io/tutor-ia/
 site_description: Gerador automatizado de exercícios de programação em C para o Moodle CodeRunner.
 site_author: Hugo Rosa
@@ -153,6 +153,7 @@ nav:
           - 0018 — Library filters in Python: adr/0018-library-filters-in-python.md
           - 0019 — Pure exporter, no shared file: adr/0019-pure-exporter-no-shared-file.md
           - 0020 — Named structure constraints: adr/0020-named-structure-constraints.md
+          - 0021 — Accounts, sessions and ownership: adr/0021-accounts-sessions-and-question-ownership.md
           - Modelo: adr/0000-template.md
   - Design:
       - Identidade visual: design/identidade.md
