@@ -2,7 +2,7 @@
 
 The owner is the teacher id written into `draft.json` when the question is
 created. Questions from before sessions existed have none and stay visible to
-every teacher, so nothing already generated disappears (docs/adr/0019).
+every teacher, so nothing already generated disappears (docs/adr/0021).
 """
 
 import json

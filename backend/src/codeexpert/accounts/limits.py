@@ -55,7 +55,7 @@ class AuthLimits:
 
     Per e-mail, a password guesser is stopped on one account. Per IP, one
     machine is stopped on many. The IP windows are generous because the deploy
-    may put every teacher behind the proxy's address (see docs/adr/0019).
+    may put every teacher behind the proxy's address (see docs/adr/0021).
     """
 
     def __init__(self) -> None:

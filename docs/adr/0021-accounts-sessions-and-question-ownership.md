@@ -1,4 +1,4 @@
-# ADR-0019 — Teacher accounts with scrypt, opaque cookie sessions and per-teacher questions
+# ADR-0021 — Teacher accounts with scrypt, opaque cookie sessions and per-teacher questions
 
 - **Status** Proposed
 - **Date** 2026-11-27

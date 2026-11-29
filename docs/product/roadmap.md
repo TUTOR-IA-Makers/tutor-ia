@@ -49,23 +49,23 @@ S0 e S1. G0-1 está <span class="ce-badge ce-status--done">Implementado</span>; 
 | Estado em `var/runs/<run_id>/`. Numa VPS só, com `var/` num volume, isso funciona em produção; mas arquivos não dão consulta (G1-5) nem transação (G0-8, G3) | **G0-4** protocolo `ArtifactStore`: `LocalFilesystemStore` em dev/testes, `PostgresStore` em produção, com ADR (S1) | Estado no Postgres a cada etapa. Disco só como rascunho de uma etapa (`/tmp/<run_id>` para o `.c` e o binário) |
 | Nenhum banco | **G1-1** Postgres no Compose da VPS, com backup diário fora dela e migrações Alembic aplicadas no deploy · **G1-2** tabelas de questão, caso de teste e execução (S1) | O que hoje está em `meta.json` (modelo, versão de prompt) vira coluna; tokens e custo ficam vazios até o G2-4 |
 | Pedido HTTP síncrono, aberto por dezenas de segundos | **G0-8** `POST /questions` responde `202` com id; as etapas rodam numa `BackgroundTask`; `GET /questions/{id}` mostra progresso (S2) | Job interrompido fica `INTERROMPIDO`, com as etapas pagas preservadas. Não é fila distribuída |
-| XML acumulado em um arquivo, lido e reescrito a cada exportação | **G1-8** `export_question` vira função pura: recebe questões, devolve XML (S2) · **G1-6** `POST /export` com ids selecionados (S4) | Exportação sem arquivo compartilhado; só questões aprovadas |
+| XML acumulado em um arquivo, lido e reescrito a cada exportação | **G1-8** exportador puro: recebe questões, devolve XML (S2) <span class="ce-badge ce-status--done">Implementado</span> como [`export_questions`](../architecture/pipeline.md#5-exportacao-moodle-xml) · **G1-6** `POST /export` com ids selecionados (S4) | Exportação sem arquivo compartilhado; só questões aprovadas |
 | Sem listagem | **G1-5** `GET /questions` com filtros por eixo, nível, estado e texto, paginado (S2) <span class="ce-badge ce-status--done">Implementado</span> como [`GET /api/v1/questions`](../reference/api.md#get-api-v1-questions) | Biblioteca do professor |
 | Os 3 primeiros casos são exemplo, por ordem | **G1-4** categoria (típico, limite, borda, inválido) e visibilidade (público, privado) (S4, P1) | Casos privados ocultos no XML; ≥ 1 público e 1 privado para aprovar |
 
-Todos <span class="ce-badge ce-status--planned">Planejados</span>, menos o G1-5 e o G0-8. G0-4 era o risco técnico do plano por causa do Cloud Run; na VPS deixou de bloquear o deploy, mas continua antes de G1-5, G0-8 e G3. O G0-8 está <span class="ce-badge ce-status--done">Implementado</span> (#38, #42): `POST /api/v1/questions` → `202`, estado do job no banco, `INTERROMPIDO` após um reinício e retomada sem repetir chamadas ao modelo — ver [API](../reference/api.md#api-v1) e [ADR-0017](../adr/0017-resumable-generation-job.md).
+Todos <span class="ce-badge ce-status--planned">Planejados</span>, menos o G1-5, o G1-8 e o G0-8. G0-4 era o risco técnico do plano por causa do Cloud Run; na VPS deixou de bloquear o deploy, mas continua antes de G1-5, G0-8 e G3. O G0-8 está <span class="ce-badge ce-status--done">Implementado</span> (#38, #42): `POST /api/v1/questions` → `202`, estado do job no banco, `INTERROMPIDO` após um reinício e retomada sem repetir chamadas ao modelo — ver [API](../reference/api.md#api-v1) e [ADR-0017](../adr/0017-resumable-generation-job.md).
 
 ### Verificação de escopo {#verificacao-de-escopo}
 
 | Hoje | Mudança planejada | Estado esperado |
 | --- | --- | --- |
-| Cinco booleanos (`can_has_if`…). O prompt pede ao modelo que respeite; **nada verifica** | **G2-1** listas nomeadas `permitidas`, `proibidas`, `obrigatorias`, com vocabulário compartilhado com a taxonomia (S3) | Restrições expressivas e verificáveis por AST; os booleanos continuam aceitos ou a quebra é documentada |
+| Cinco booleanos (`can_has_if`…). O prompt pede ao modelo que respeite; **nada verifica** | **G2-1** listas nomeadas `permitidas`, `proibidas`, `obrigatorias`, com vocabulário compartilhado com a taxonomia (S3) <span class="ce-badge ce-status--done">Implementado</span> como `required`/`allowed`/`forbidden` ([ADR-0020](../adr/0020-named-structure-constraints.md)) | Restrições expressivas e verificáveis por AST; os booleanos continuam aceitos ou a quebra é documentada |
 | — | **G2-2** etapa nova entre `gen_code` e `gen_inputs`: `tree-sitter-c` detecta as estruturas usadas em `solution.c` (S3) | Veredito (detectado × pedido) persistido e exposto. Zero falsos positivos com `for` em comentário, string ou identificador |
 | — | **G2-3** violação dispara nova geração, até N vezes (padrão 2) (S3) | Esgotadas as tentativas: estado `FALHOU_VERIFICACAO`, nunca `GERADA` |
 | Entradas são strings; a categoria pedida no prompt é descartada | **G2-5** `gen_inputs` devolve `{entrada, categoria}` (S2, P1) | Categoria alimenta o G1-4 |
 | Sem tokens nem custo | **G2-4** `usage` por etapa, custo em reais, `GET /metrics` (P1, sem sprint) | Custo médio por questão gerada e por aprovada |
 
-Todos <span class="ce-badge ce-status--planned">Planejados</span>. Plano B do G2-3, se o G2-2 estourar: em vez de regerar, mostrar a violação na tela de revisão.
+Todos <span class="ce-badge ce-status--planned">Planejados</span>, menos o G2-1. Plano B do G2-3, se o G2-2 estourar: em vez de regerar, mostrar a violação na tela de revisão.
 
 ### Revisão e aprovação humana {#revisao-e-aprovacao}
 

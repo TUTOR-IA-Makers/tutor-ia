@@ -2,7 +2,7 @@
 
 The contract is docs/architecture/frontend-integracao.md §5. Every refusal is
 the same for every cause: a different answer for "no such e-mail" and "wrong
-password" would let a stranger list who has an account. See docs/adr/0019.
+password" would let a stranger list who has an account. See docs/adr/0021.
 """
 
 import logging

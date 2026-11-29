@@ -1,4 +1,4 @@
--- Teachers and their sessions (docs/adr/0019). Applied on every start, so every
+-- Teachers and their sessions (docs/adr/0021). Applied on every start, so every
 -- statement is idempotent.
 
 CREATE TABLE IF NOT EXISTS teachers (

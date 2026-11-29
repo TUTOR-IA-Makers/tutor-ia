@@ -4,7 +4,7 @@ scrypt is memory-hard like Argon2id and ships with Python, so no new dependency
 enters the supply chain. The cost is OWASP's scrypt recommendation (N=2^17,
 r=8, p=1). The stored string carries its own parameters, so raising the cost
 later never locks anyone out: old hashes still verify with the cost they were
-made with. See docs/adr/0019.
+made with. See docs/adr/0021.
 """
 
 import base64

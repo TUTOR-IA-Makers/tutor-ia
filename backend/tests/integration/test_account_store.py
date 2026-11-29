@@ -1,4 +1,4 @@
-"""The account store contract, kept by both backends (docs/adr/0019).
+"""The account store contract, kept by both backends (docs/adr/0021).
 
 The Postgres run needs a database and skips itself when
 `CODEEXPERT_TEST_DATABASE_URL` is unset, like `test_store.py`. That database is

@@ -51,7 +51,7 @@ from codeexpert.api.schemas import (
 from codeexpert.api.statement_view import StatementParts, join_statement, split_statement
 from codeexpert.domain import JobRecord, JobState, QuestionState, Statement, TestCase
 from codeexpert.errors import InvalidTransitionError, RunNotFoundError, TooManyRequestsError
-from codeexpert.export.moodle import build_questionnaire
+from codeexpert.export.moodle import export_questions, read_question
 from codeexpert.generation.job import (
     GenerationProgress,
     claim_resume,
@@ -371,7 +371,7 @@ def export_moodle(
             )
         workspaces.append(workspace)
     return Response(
-        content=build_questionnaire(workspaces),
+        content=export_questions([read_question(workspace) for workspace in workspaces]),
         media_type="application/xml",
         headers={"Content-Disposition": f'attachment; filename="{EXPORT_FILENAME}"'},
     )

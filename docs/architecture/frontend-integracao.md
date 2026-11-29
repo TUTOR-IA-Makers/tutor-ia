@@ -3,8 +3,8 @@
 <p class="lead">Como o front-end em <code>frontend/</code> fala com a API. Geração, biblioteca, revisão, exportação e sessão já têm rota em <code>/api/v1</code>. Esta página descreve o que ainda falta, a forma combinada e a ordem de trabalho.</p>
 
 !!! warning "Parte implementada, parte planejada"
-    <span class="ce-badge ce-status--done">Implementado</span> as camadas do front-end, o contrato de serviços, o modo simulado, o cliente HTTP com cabeçalho anti-CSRF, `POST /api/v1/questions`, `/generation` e `GET /api/v1/questions/{id}` (#38), a listagem (#41), a retomada (#18), aprovar, rejeitar, gerar de novo, editar o enunciado, a exportação Moodle na resposta, a sessão por cookie, as contas e o dono de cada questão ([ADR-0019](../adr/0019-accounts-sessions-and-question-ownership.md), proposto).
-    <span class="ce-badge ce-status--planned">Planejado</span> os convites de verdade (hoje só o formato é conferido), a verificação de restrições, o resultado de compilação, a suíte de contrato e o modo `http` como padrão (F5). As decisões estão propostas no [ADR-0013](../adr/0013-resource-api-and-cookie-session.md) e no ADR-0019 e ainda dependem de aceite da equipe.
+    <span class="ce-badge ce-status--done">Implementado</span> as camadas do front-end, o contrato de serviços, o modo simulado, o cliente HTTP com cabeçalho anti-CSRF, `POST /api/v1/questions`, `/generation` e `GET /api/v1/questions/{id}` (#38), a listagem (#41), a retomada (#18), aprovar, rejeitar, gerar de novo, editar o enunciado, a exportação Moodle na resposta, a sessão por cookie, as contas e o dono de cada questão ([ADR-0021](../adr/0021-accounts-sessions-and-question-ownership.md), proposto).
+    <span class="ce-badge ce-status--planned">Planejado</span> os convites de verdade (hoje só o formato é conferido), a verificação de restrições, o resultado de compilação, a suíte de contrato e o modo `http` como padrão (F5). As decisões estão propostas no [ADR-0013](../adr/0013-resource-api-and-cookie-session.md) e no ADR-0021 e ainda dependem de aceite da equipe.
 
 ## 1. A lacuna, rota por rota
 
@@ -104,7 +104,7 @@ O efeito prático: trocar de backend mexe só em `services/http/`. Uma mudança 
 
 ## 5. Contrato de autenticação
 
-<span class="ce-badge ce-status--done">Implementado</span> menos os convites, que são <span class="ce-badge ce-status--planned">Planejado</span>: hoje o backend aceita qualquer código bem formado ([ADR-0019](../adr/0019-accounts-sessions-and-question-ownership.md)). O backend responde assim:
+<span class="ce-badge ce-status--done">Implementado</span> menos os convites, que são <span class="ce-badge ce-status--planned">Planejado</span>: hoje o backend aceita qualquer código bem formado ([ADR-0021](../adr/0021-accounts-sessions-and-question-ownership.md)). O backend responde assim:
 
 | Requisição | Resposta |
 |---|---|
@@ -121,7 +121,7 @@ Regras que o backend assume, porque o front não pode garantir nenhuma delas:
 - **Nenhum token chega ao JavaScript.** A sessão vive só no cookie; o ESLint já proíbe `document.cookie` e `localStorage`.
 - **Todo método que muda estado confere o cabeçalho `X-Requested-With`.** Junto com `SameSite=Lax`, isso fecha o CSRF por formulário de outro site.
 - **Mensagem de erro não revela conta nem convite.** O front já troca qualquer detalhe do servidor por uma mensagem genérica; o backend também não deve mandar o detalhe.
-- **Senha guardada com hash lento** (`scrypt` da biblioteca padrão, [ADR-0019](../adr/0019-accounts-sessions-and-question-ownership.md)), nunca registrada em log.
+- **Senha guardada com hash lento** (`scrypt` da biblioteca padrão, [ADR-0021](../adr/0021-accounts-sessions-and-question-ownership.md)), nunca registrada em log.
 
 Os botões "Entrar com Google" e "Entrar com GitHub" são simulados e não fazem requisição. Entrar por provedor externo exige outra decisão (OAuth, novas origens na CSP, vínculo com convite) e fica fora deste plano.
 
