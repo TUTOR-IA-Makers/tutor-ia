@@ -14,10 +14,11 @@ from codeexpert.execution import CodeRunner
 from codeexpert.export.moodle import ExportResult, export_run
 from codeexpert.generation.codegen import generate_code
 from codeexpert.generation.inputs import generate_inputs
-from codeexpert.generation.scope import check_scope
+from codeexpert.generation.scope import enforce_scope
 from codeexpert.generation.statement import generate_statement
 from codeexpert.generation.testcases import generate_testcases
 from codeexpert.llm import LLMClient
+from codeexpert.settings import get_settings
 from codeexpert.workspace import RunWorkspace
 
 logger = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ def create_question(
     try:
         statement = generate_statement(workspace, constraints, llm)
         code = generate_code(workspace, llm)
-        scope = check_scope(workspace)
+        scope = enforce_scope(workspace, llm, get_settings().scope_max_regenerations)
         inputs = generate_inputs(workspace, quantity, llm)
         testcases = generate_testcases(workspace, runner)
         export = export_run(workspace)

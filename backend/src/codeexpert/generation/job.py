@@ -25,15 +25,17 @@ from codeexpert.errors import (
     ExecutionError,
     JobNotResumableError,
     LLMError,
+    ScopeViolationError,
 )
 from codeexpert.execution import CodeRunner
 from codeexpert.export.moodle import export_run
 from codeexpert.generation.codegen import generate_code
 from codeexpert.generation.inputs import generate_inputs
-from codeexpert.generation.scope import check_scope
+from codeexpert.generation.scope import enforce_scope
 from codeexpert.generation.statement import generate_statement
 from codeexpert.generation.testcases import generate_testcases
 from codeexpert.llm import LLMClient
+from codeexpert.settings import get_settings
 from codeexpert.store import ArtifactStore
 from codeexpert.workspace import FAILURE, RunWorkspace
 
@@ -84,6 +86,11 @@ def _now() -> str:
 
 
 def _reason(exc: Exception) -> str:
+    if isinstance(exc, ScopeViolationError):
+        return (
+            f"A solução gerada violou as restrições pedidas ({', '.join(exc.violated)}) "
+            f"em {exc.attempts} tentativa(s). Ajuste as restrições ou gere a questão de novo."
+        )
     return next(
         (text for error_type, text in _REASONS if isinstance(exc, error_type)),
         _GENERIC_REASON,
@@ -127,7 +134,7 @@ def _run_step(
         case "code":
             generate_code(workspace, llm)
         case "scope":
-            check_scope(workspace)
+            enforce_scope(workspace, llm, get_settings().scope_max_regenerations)
         case "inputs":
             generate_inputs(workspace, quantity, llm)
         case "testcases":

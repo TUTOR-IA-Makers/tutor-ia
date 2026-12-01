@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     # model provider, so the limit is the bill's ceiling, not a courtesy.
     daily_generation_limit: int = Field(default=20, ge=1)
 
+    # ── Scope verification ────────────────────────────────────────────────────
+    # How many times a solution that breaks the constraints is generated again
+    # before the question fails. 0 turns regeneration off. See docs/adr/0023.
+    scope_max_regenerations: int = Field(default=2, ge=0, le=5)
+
     # ── Filesystem ────────────────────────────────────────────────────────────
     workspace_root: Path = Path("var/runs")
 

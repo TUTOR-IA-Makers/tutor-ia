@@ -18,7 +18,8 @@ from tests.conftest import TEST_TEACHER
 
 pytestmark = pytest.mark.integration
 
-SOLUTION_SOURCE = "int main(void) { return 0; }"
+# Uses the `if` the default draft requires, so the scope check passes first time.
+SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
 INPUTS = '["1\\n2\\n", "3\\n4\\n"]'
 
 DRAFT_BODY = {

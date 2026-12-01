@@ -22,7 +22,8 @@ from tests.conftest import FakeLLM, FakeRunner
 
 pytestmark = pytest.mark.integration
 
-SOLUTION_SOURCE = "int main(void) { return 0; }"
+# Uses the `if` the default draft requires, so the scope check passes first time.
+SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
 INPUTS_RESPONSE = '["1\\n2\\n", "10\\n20\\n"]'
 APPROVER = {"approved_by": "Profa. Ana Lima"}
 

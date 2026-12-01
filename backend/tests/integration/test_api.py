@@ -12,7 +12,8 @@ from codeexpert.workspace import RunWorkspace
 
 pytestmark = pytest.mark.integration
 
-SOLUTION_SOURCE = "int main(void) { return 0; }"
+# Uses the `if` the default draft requires, so the scope check passes first time.
+SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
 
 
 def test_health_needs_no_configuration(client) -> None:
