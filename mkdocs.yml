@@ -155,6 +155,7 @@ nav:
           - 0020 — Named structure constraints: adr/0020-named-structure-constraints.md
           - 0021 — Accounts, sessions and ownership: adr/0021-accounts-sessions-and-question-ownership.md
           - 0022 — Scope check with tree-sitter-c: adr/0022-scope-check-with-tree-sitter-c.md
+          - 0023 — Regenerate on scope violation: adr/0023-regenerate-on-scope-violation.md
           - Modelo: adr/0000-template.md
   - Design:
       - Identidade visual: design/identidade.md

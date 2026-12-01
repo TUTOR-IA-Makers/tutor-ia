@@ -124,7 +124,7 @@ grep -nE "rand\(|srand\(|time\(NULL\)" var/runs/$RUN/solution.c   # é determin�
 jq '[.testcases[] | select(.output | test("^\\s*$"))] | length' var/runs/$RUN/testcases.json   # saídas vazias
 ```
 
-- [ ] A solução respeita as restrições pedidas: `scope.json → satisfied` é `true` (ver [verificação de escopo](../architecture/pipeline.md#2b-verificacao-de-escopo)). Uma violação **não** impede a questão; regerar automaticamente é o G2-3, <span class="ce-badge ce-status--planned">Planejado</span>.
+- [ ] A solução respeita as restrições pedidas: `scope.json → satisfied` é `true` (ver [verificação de escopo](../architecture/pipeline.md#2b-verificacao-de-escopo)). Uma violação gera a solução de novo (até `CODEEXPERT_SCOPE_MAX_REGENERATIONS`, padrão 2); esgotadas as tentativas a questão fica `FALHOU_VERIFICACAO`, nunca `GERADA`.
 - [ ] A solução é determinística. Com `rand()` ou `time(NULL)`, nenhuma submissão passa, nem a própria resposta.
 - [ ] Nenhuma saída esperada está vazia.
 - [ ] O enunciado descreve a entrada no formato que a solução lê.
