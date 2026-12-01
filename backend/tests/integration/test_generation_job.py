@@ -315,7 +315,7 @@ class TestResume:
         assert generation["job"]["state"] == "CONCLUIDO"
         # Each step recorded once: nothing that finished before the crash ran again.
         steps = [step.step for step in workspace.read_metadata().steps]
-        assert steps == ["statement", "code", "inputs", "testcases"]
+        assert steps == ["statement", "code", "scope", "inputs", "testcases"]
 
     def test_resuming_after_the_last_model_step_calls_no_model(
         self, store, statement_response

@@ -38,6 +38,7 @@ from codeexpert.api.ownership import (
     visible_to,
 )
 from codeexpert.api.schemas import (
+    ConstraintCheckView,
     CreatedResponse,
     GenerationResponse,
     JobView,
@@ -49,7 +50,15 @@ from codeexpert.api.schemas import (
     TestCaseView,
 )
 from codeexpert.api.statement_view import StatementParts, join_statement, split_statement
-from codeexpert.domain import JobRecord, JobState, QuestionState, Statement, TestCase
+from codeexpert.domain import (
+    JobRecord,
+    JobState,
+    QuestionState,
+    ScopeVerdict,
+    Statement,
+    StructureCheck,
+    TestCase,
+)
 from codeexpert.errors import InvalidTransitionError, RunNotFoundError, TooManyRequestsError
 from codeexpert.export.moodle import export_questions, read_question
 from codeexpert.generation.job import (
@@ -60,7 +69,7 @@ from codeexpert.generation.job import (
     start_job,
 )
 from codeexpert.store import ArtifactStore
-from codeexpert.workspace import DRAFT, SOLUTION, STATEMENT, TESTCASES, RunWorkspace
+from codeexpert.workspace import DRAFT, SCOPE, SOLUTION, STATEMENT, TESTCASES, RunWorkspace
 
 logger = logging.getLogger(__name__)
 # Every route needs a session, and every write the web client's header.
@@ -221,6 +230,33 @@ def _statement_view(statement: Statement | None) -> StatementView:
     return StatementView(text=parts.text, input=parts.input, output=parts.output)
 
 
+def _where(check: StructureCheck) -> str:
+    # Teacher-facing, so Portuguese; the line numbers are those of the solution
+    # shown on the same screen.
+    if not check.lines:
+        return "Não aparece na solução."
+    if len(check.lines) == 1:
+        return f"Usada na linha {check.lines[0]}."
+    *rest, last = check.lines
+    return f"Usada nas linhas {', '.join(map(str, rest))} e {last}."
+
+
+def _constraint_checks(workspace: RunWorkspace) -> list[ConstraintCheckView]:
+    """The scope verdict as the review screen reads it; empty before the check has run."""
+    if not workspace.exists(SCOPE):
+        return []
+    verdict = ScopeVerdict.model_validate(workspace.read_json(SCOPE))
+    return [
+        ConstraintCheckView(
+            structure_id=check.structure.value,
+            rule=check.rule,
+            satisfied=check.satisfied,
+            detail=_where(check),
+        )
+        for check in verdict.checks
+    ]
+
+
 def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -> QuestionResource:
     progress = read_progress(workspace)
     metadata = workspace.read_metadata()
@@ -252,6 +288,7 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
             for index, case in enumerate(cases, start=1)
         ],
         structures=draft.structures,
+        constraints=_constraint_checks(workspace),
         failure_reason=progress.failure_reason,
         reviewed=metadata.reviewed,
         approved_by=metadata.approved_by,

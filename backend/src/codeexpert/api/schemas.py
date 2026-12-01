@@ -16,6 +16,7 @@ from codeexpert.domain import (
     JobState,
     QuestionState,
     RunMetadata,
+    ScopeVerdict,
     Statement,
     TestCase,
 )
@@ -75,6 +76,12 @@ class CodeResponse(BaseModel):
     code: str
 
 
+class ScopeResponse(ScopeVerdict):
+    """The scope verdict on the run's solution. See docs/adr/0022."""
+
+    run_id: str
+
+
 class InputResponse(BaseModel):
     run_id: str
     inputs: list[str]
@@ -96,6 +103,7 @@ class CreateQuestionResponse(BaseModel):
     state: QuestionState = Field(description=_STATE_DESCRIPTION)
     statement: Statement
     code: str
+    scope: ScopeVerdict
     inputs: list[str]
     testcases: list[TestCase]
     export: ExportResponse
@@ -108,6 +116,9 @@ class QuestionDetail(BaseModel):
     state: QuestionState = Field(description=_STATE_DESCRIPTION)
     statement: Statement
     code: str
+    scope: ScopeVerdict | None = Field(
+        default=None, description="Null for a run that never went through the scope check."
+    )
     inputs: list[str]
     testcases: list[TestCase]
     metadata: RunMetadata
@@ -175,7 +186,7 @@ class JobView(BaseModel):
     step: str | None = Field(
         default=None,
         description=(
-            "statement, code, inputs, testcases or export: the step running, or the one "
+            "statement, code, scope, inputs, testcases or export: the step running, or the one "
             "running when the job stopped."
         ),
     )
@@ -189,7 +200,9 @@ class GenerationResponse(BaseModel):
     question_id: str
     run_id: str
     status: QuestionState = Field(description=_STATE_DESCRIPTION)
-    completed_steps: int = Field(description="Steps finished, out of five.")
+    completed_steps: int = Field(
+        description="Steps finished, out of five. The scope check is not counted."
+    )
     failure_reason: str | None = Field(
         default=None, description="Why the generation stopped, for the teacher. No stack trace."
     )
@@ -239,9 +252,11 @@ class TestCaseView(BaseModel):
 
 class ConstraintCheckView(BaseModel):
     structure_id: str
+    # `allowed` stays in the contract the client already parses, but the scope
+    # check never produces it: an allowed structure cannot be violated.
     rule: Literal["required", "allowed", "forbidden"]
     satisfied: bool
-    detail: str | None = None
+    detail: str | None = Field(default=None, description="Where it was found, for the teacher.")
 
 
 class CompilationView(BaseModel):
@@ -281,7 +296,11 @@ class QuestionResource(QuestionSummary):
     test_cases: list[TestCaseView]
     structures: StructureRules
     constraints: list[ConstraintCheckView] = Field(
-        default_factory=list, description="Empty until the scope check exists (FEAT-024)."
+        default_factory=list,
+        description=(
+            "The scope check: one entry per required or forbidden structure. Empty until "
+            "the check has run, and for questions generated before it existed."
+        ),
     )
     compilation: CompilationView | None = Field(default=None, description="Always null for now.")
     failure_reason: str | None = None
@@ -314,6 +333,7 @@ __all__ = [
     "QuestionStateResponse",
     "QuestionSummary",
     "RunRequest",
+    "ScopeResponse",
     "StatementRequest",
     "StatementResponse",
     "TestCaseResponse",

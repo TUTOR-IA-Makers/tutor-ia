@@ -99,7 +99,8 @@ class TestSuccess:
         assert (body["difficulty_min"], body["difficulty_max"]) == (1200, 1600)
         assert body["description"] == "Tarifa de estacionamento"
         assert body["structures"] == DRAFT_BODY["structures"]
-        assert body["constraints"] == []
+        # The verdict is the scope check's (tests/integration/test_scope_check.py).
+        assert {check["structure_id"] for check in body["constraints"]} >= {"if", "for"}
         assert body["compilation"] is None
         assert body["statement"] == {
             "text": "Leia dois numeros inteiros e escreva a soma.",
