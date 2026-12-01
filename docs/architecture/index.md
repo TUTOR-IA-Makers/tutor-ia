@@ -18,11 +18,12 @@ flowchart TD
     end
 
     subgraph GEN["generation/ — o pipeline"]
-        S1["statement"] --> S2["codegen"] --> S3["inputs"] --> S4["testcases"] --> S5["export"]
+        S1["statement"] --> S2["codegen"] --> SC["scope"] --> S3["inputs"] --> S4["testcases"] --> S5["export"]
     end
 
     LLM["llm/<br/><small>chat completions</small>"]
     EXE["execution/<br/><small>gcc, com limites</small>"]
+    ANA["analysis/<br/><small>tree-sitter-c</small>"]
     WS[("store/<br/><small>estado da execução: disco ou Postgres</small>")]
 
     Cliente --> Rotas
@@ -33,6 +34,7 @@ flowchart TD
     S1 --> LLM
     S2 --> LLM
     S3 --> LLM
+    SC --> ANA
     S4 --> EXE
     GEN <--> WS
 
@@ -46,12 +48,13 @@ flowchart TD
 | `generation/` | As etapas e seu encadeamento (`pipeline.py`); todos os prompts (`prompts.py`) | HTTP, `subprocess` |
 | `llm/` | Único ponto de contato com o provedor de modelos | Interpretar as respostas |
 | `execution/` | Compilar e executar C com limites de tempo e de saída | Saber o que está compilando |
+| `analysis/` | Ler a árvore sintática da solução e dizer que estruturas ela usa, e se respeitam as restrições ([ADR-0022](../adr/0022-scope-check-with-tree-sitter-c.md)) | Compilar, executar, ler ou gravar artefatos |
 | `export/` | Renderizar o XML do CodeRunner a partir de três templates | Gerar conteúdo |
 | `workspace.py` | Os artefatos de uma execução, lidos e gravados por um `ArtifactStore` | Saber onde eles ficam, ou o que cada arquivo significa |
 | `store/` | Guardar os artefatos de uma execução: no disco (`LocalFilesystemStore`) ou no Postgres (`PostgresStore`) | Saber o que cada artefato significa |
 | `domain.py`, `settings.py`, `errors.py` | Tipos, configuração e exceções | Qualquer efeito externo |
 
-As cinco etapas estão detalhadas em [Pipeline de geração](pipeline.md).
+As etapas estão detalhadas em [Pipeline de geração](pipeline.md).
 
 ## Direção das dependências
 
@@ -61,10 +64,12 @@ flowchart LR
     GEN --> LLM["llm/"]
     GEN --> EXE["execution/"]
     GEN --> EXP["export/"]
+    GEN --> ANA["analysis/"]
     GEN --> WS["workspace.py"]
     LLM --> CORE["domain.py<br/>settings.py<br/>errors.py"]
     EXE --> CORE
     EXP --> CORE
+    ANA --> CORE
     WS --> CORE
 ```
 
@@ -111,6 +116,7 @@ var/runs/20260918T221305Z-1a2b3c4d/
 ├── meta.json        restrições pedidas, modelo e versão de prompt por etapa, reviewed
 ├── statement.json   {"name": ..., "statement": ...}
 ├── solution.c       a solução gerada
+├── scope.json       o veredito da verificação de escopo
 ├── inputs.json      {"inputs": [...]}
 └── testcases.json   {"testcases": [{"input": ..., "output": ...}]}
 ```
@@ -119,6 +125,7 @@ var/runs/20260918T221305Z-1a2b3c4d/
 | --- | --- | --- |
 | 1 `gen_statement` | — | `statement.json`, `meta.json` |
 | 2 `gen_code` | `statement.json` | `solution.c` |
+| 2b `check_scope` | `solution.c`, `meta.json` | `scope.json`, `meta.json` |
 | 3 `gen_inputs` | `statement.json`, `solution.c` | `inputs.json` |
 | 4 `gen_testcases` | `solution.c`, `inputs.json` | `testcases.json` |
 | 5 `export_moodle_xml_question` | `statement.json`, `solution.c`, `testcases.json`, `meta.json` | nada — o XML vai na resposta |

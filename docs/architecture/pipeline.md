@@ -1,15 +1,16 @@
 # Pipeline de geração
 
-<p class="lead">Cinco etapas: três chamam o modelo, uma compila e executa, uma monta o XML. Esta página descreve o que cada etapa pede, como interpreta a resposta e onde pode falhar em silêncio.</p>
+<p class="lead">Cinco etapas e uma verificação: três chamam o modelo, uma lê a árvore sintática da solução, uma compila e executa, uma monta o XML. Esta página descreve o que cada etapa pede, como interpreta a resposta e onde pode falhar em silêncio.</p>
 
-<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página. Mudanças previstas — verificação de escopo entre as etapas 2 e 3, entradas categorizadas — estão no [Roadmap](../product/roadmap.md#verificacao-de-escopo).
+<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página. Mudanças previstas — regerar quando o escopo é violado, entradas categorizadas — estão no [Roadmap](../product/roadmap.md#verificacao-de-escopo).
 
 ```mermaid
 flowchart TD
     R["POST /gen_statement<br/><small>cria a execução</small>"] --> S1
 
     S1["1 · statement<br/><small>LLM</small>"] -->|statement.json| S2["2 · code<br/><small>LLM</small>"]
-    S2 -->|solution.c| S3["3 · inputs<br/><small>LLM</small>"]
+    S2 -->|solution.c| SC["2b · scope<br/><small>tree-sitter-c</small>"]
+    SC -->|scope.json| S3["3 · inputs<br/><small>LLM</small>"]
     S3 -->|inputs.json| S4["4 · testcases<br/><small>gcc + execução</small>"]
     S4 -->|testcases.json| S5["5 · export<br/><small>templates</small>"]
     S5 --> X["XML na resposta<br/><small>nenhum arquivo</small>"]
@@ -21,11 +22,12 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | 1 | `POST /gen_statement` | `generation/statement.py` | Modelo | `statement.json` |
 | 2 | `POST /gen_code` | `generation/codegen.py` | Modelo | `solution.c` |
+| 2b | `POST /check_scope` | `generation/scope.py` | `tree-sitter-c` | `scope.json` |
 | 3 | `POST /gen_inputs` | `generation/inputs.py` | Modelo | `inputs.json` |
 | 4 | `POST /gen_testcases` | `generation/testcases.py` | `gcc` | `solution`, `testcases.json` |
 | 5 | `POST /export_moodle_xml_question` | `export/moodle.py` | — | o XML |
 
-`POST /create_question` roda as cinco em ordem (`generation/pipeline.py`). `POST /api/v1/questions` também, mas fora do pedido, como um job — ver [Geração em segundo plano](#geracao-em-segundo-plano).
+`POST /create_question` roda todas em ordem (`generation/pipeline.py`). `POST /api/v1/questions` também, mas fora do pedido, como um job — ver [Geração em segundo plano](#geracao-em-segundo-plano).
 
 ## 1 · Enunciado
 
@@ -52,8 +54,50 @@ O prompt pede blocos `[Título]`, `[Descrição]`, `[Entradas]`, `[Saídas]`, se
 
 Recebe o enunciado e pede C puro, que lê de `stdin` sem imprimir mensagens. `strip_code_fences` remove uma cerca ` ```c ` se o modelo a incluir apesar da instrução — era a causa mais comum de falha de compilação.
 
-!!! danger "Nada verifica as restrições"
-    O código pode usar `for` numa questão pedida sem repetição, e o XML sai mesmo assim. <span class="ce-badge ce-status--planned">Planejado</span> no G2-2: uma etapa nova entre 2 e 3 com `tree-sitter-c` — ver [Roadmap](../product/roadmap.md#verificacao-de-escopo).
+A etapa seguinte, 2b, confere se a solução respeitou as estruturas pedidas.
+
+## 2b · Verificação de escopo {#2b-verificacao-de-escopo}
+
+**Não fala com o modelo nem compila.** `generation/scope.py` lê `solution.c` e as restrições de `meta.json`, e `codeexpert/analysis/` monta a árvore sintática com `tree-sitter-c`. Cada estrutura do vocabulário (`CStructure`) é reconhecida pelo **tipo do nó**, nunca pelo texto: comentário, string e identificador são nós próprios, então o `for` de `/* for */`, de `"for"` ou de `format` nunca é um `for_statement`. A decisão e as alternativas (regex, `pycparser`, clang) estão no [ADR-0022](../adr/0022-scope-check-with-tree-sitter-c.md).
+
+| Estrutura | Reconhecida por |
+| --- | --- |
+| `if`, `else`, `ternario`, `switch`, `for`, `while`, `do-while`, `break`, `continue`, `goto` | O nó da instrução (`do … while` não conta também como `while`) |
+| `struct`, `typedef`, `enum` | O nó da declaração |
+| `ponteiro` | Um ponteiro **declarado**. O `&x` de um `scanf` não conta |
+| `vetor`, `matriz`, `string` | Uma declaração de array: uma dimensão é `vetor`, duas ou mais é `matriz`; de `char` é `string` (e `char nomes[5][50]` é `vetor` de `string`) |
+| `funcao` | Uma função definida que não seja `main` |
+| `passagem por referencia` | Um parâmetro ponteiro numa função que não seja `main` |
+| `recursao` | Uma chamada que fecha um ciclo entre as funções definidas no arquivo, mútua inclusive |
+| `alocacao dinamica` | Chamada a `malloc`, `calloc`, `realloc` ou `free` |
+| `arquivos` | Chamada a `fopen`, `freopen` ou `tmpfile`, ou o tipo `FILE` |
+| `math.h`, `string.h`, `stdlib.h` | O `#include` do cabeçalho |
+
+O veredito (`ScopeVerdict`) vai para `scope.json`:
+
+```json
+{
+  "analyzer": "tree-sitter-c 0.24.2",
+  "detected": { "for": [4] },
+  "checks": [
+    { "structure": "if", "rule": "required", "satisfied": false, "lines": [] },
+    { "structure": "for", "rule": "forbidden", "satisfied": false, "lines": [4] }
+  ],
+  "syntax_errors": false,
+  "satisfied": false
+}
+```
+
+Só `required` (tem de aparecer) e `forbidden` (não pode aparecer) viram `checks`; uma estrutura `allowed` não tem o que violar. Entram também os grupos que o pedido não citou e que `Constraints` guardou proibidos ([ADR-0020](../adr/0020-named-structure-constraints.md)): o prompt pediu ao modelo que não os usasse. Estruturas fora das listas aparecem só em `detected`. As linhas começam em 1.
+
+!!! warning "Registrado, ainda não aplicado"
+    Uma violação **não** interrompe o pipeline nem muda o estado da questão: o veredito é gravado e mostrado na revisão (`constraints` em [`GET /api/v1/questions/{id}`](../reference/api.md#get-api-v1-question)). Regerar quando viola, e `FALHOU_VERIFICACAO` esgotadas as tentativas, é o G2-3, <span class="ce-badge ce-status--planned">Planejado</span>.
+
+!!! warning "Limitações"
+    - O corpo de uma macro é texto opaco para o parser: um `for` escondido num `#define` não é visto. É falso negativo, nunca falso positivo.
+    - Código com erro de sintaxe ainda é analisado — o `tree-sitter` recupera e segue — e `syntax_errors` fica `true`. Quem recusa o código é a compilação, na etapa 4.
+    - Um parâmetro array (`int v[]`) não conta como passagem por referência; incluir `<stdlib.h>` conta como usá-la.
+    - Questões geradas antes desta etapa não têm `scope.json`, e `constraints` vem `[]`.
 
 ## 3 · Entradas
 
@@ -162,7 +206,7 @@ stateDiagram-v2
     FALHOU --> [*]
 ```
 
-**Persistência.** O registro é gravado antes do `draft.json`, então uma questão nunca aparece sem job. Antes de cada etapa o job grava `EM_ANDAMENTO` com o nome dela (`statement`, `code`, `inputs`, `testcases`, `export`); ao fim, `CONCLUIDO`. É isso que `/generation` lê para a tela de progresso.
+**Persistência.** O registro é gravado antes do `draft.json`, então uma questão nunca aparece sem job. Antes de cada etapa o job grava `EM_ANDAMENTO` com o nome dela (`statement`, `code`, `scope`, `inputs`, `testcases`, `export`); ao fim, `CONCLUIDO`. É isso que `/generation` lê para a tela de progresso. `completed_steps` conta cinco etapas, sem a `scope`: ela leva milissegundos e a tela de progresso não tem lugar para ela.
 
 **Falhas.** Qualquer exceção numa etapa vira `FALHOU`, com a etapa, um motivo em português para o professor e o nome da classe da exceção. O texto da exceção (saída do compilador, corpo do provedor) fica só no log do servidor, com o `run_id`. Um job `FALHOU` não se retoma: gera-se a questão de novo.
 
@@ -174,6 +218,7 @@ stateDiagram-v2
     - A varredura na inicialização supõe **um processo só** da API, que é o que roda em produção. Um segundo processo subindo marcaria como interrompidos os jobs vivos do primeiro.
     - Uma etapa que gravou o artefato e morreu antes de se registrar em `meta.json` roda de novo na retomada: no máximo uma chamada repetida.
     - A exportação acrescenta ao arquivo XML compartilhado antes de concluir a execução; uma queda entre as duas coisas exporta a questão duas vezes. O G1-8 remove o arquivo.
+    - Um job interrompido antes da chegada da etapa `scope` e retomado depois, já passado de `code`, roda `inputs` de novo: uma chamada ao modelo, uma vez.
     - Execuções anteriores a esta mudança não têm registro de job. Uma inacabada aparece como `INTERROMPIDO` e pode ser retomada; uma que tinha `failure.json` aparece como `FALHOU`.
 
 ## Cliente do modelo
