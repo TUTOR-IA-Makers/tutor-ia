@@ -52,7 +52,7 @@ export function ReviewView({ question }: ReviewViewProps) {
             </TabPanel>
             <TabPanel value="testes">
               <div className={styles.stack}>
-                <TestCasesTable testCases={question.testCases} />
+                <TestCasesTable questionId={question.id} testCases={question.testCases} />
                 <ConstraintsList structures={question.structures} checks={question.constraints} />
               </div>
             </TabPanel>

@@ -14,7 +14,8 @@ O front-end chama uma API de recursos sob `/api/v1` (`frontend/src/services/http
 |---|---|---|
 | `GET /api/v1/questions` com filtros | o mesmo, paginado, com `q`, `content`, `difficulty`, `status` e também `axis`, `page`, `page_size`, só com as questões do professor e as sem dono ([API](../reference/api.md#get-api-v1-questions)) | paginação na tela; hoje o front pede 100 por página |
 | `POST /api/v1/questions` → `202 {id}` | o mesmo, com as cinco etapas numa `BackgroundTask` do FastAPI e o estado do job no banco; após um reinício o job fica `INTERROMPIDO` e `POST /api/v1/questions/{id}/resume` o retoma (G0-8) | nada: a revisão de uma questão interrompida mostra a etapa e o botão **Retomar geração**, que chama `/resume` quando `job.resumable` (G4-3) |
-| `GET /api/v1/questions/{id}` | o mesmo, lido dos artefatos, em qualquer estado | verificação de restrições, resultado de compilação, `actual_output`/`passed` (hoje `[]` ou `null`) |
+| `GET /api/v1/questions/{id}` | o mesmo, lido dos artefatos, em qualquer estado | resultado de compilação |
+| `POST /api/v1/questions/{id}/test-runs` | a etapa 4 já preenche; esta rota roda a solução de novo e atualiza `actual_output`/`passed` de cada caso ([API](../reference/api.md#post-api-v1-test-runs)) | nada |
 | `GET /api/v1/questions/{id}/generation` | o mesmo: estado, etapas concluídas, motivo da falha em português, e o objeto `job` (estado, etapa, `resumable`) | nada |
 | `POST /api/v1/questions/{id}/approve` | o mesmo, sem corpo: quem aprova é o professor da sessão ([API](../reference/api.md#post-api-v1-approve)) | nada |
 | `POST /api/v1/questions/{id}/reject`, `/regenerate` | os dois; `/regenerate` cria uma execução nova a partir do mesmo pedido e o front abre o id novo ([API](../reference/api.md#post-api-v1-regenerate)) | nada |

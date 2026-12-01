@@ -51,7 +51,7 @@ As telas do app pedem sessão. Na primeira vez, abra <http://127.0.0.1:5173/cria
 
 Se uma etapa falhar, a tela mostra "A questão falhou na verificação" e o motivo, em português. O detalhe técnico (saída do `gcc`, resposta do provedor) fica no log do terminal 1, junto com o id da execução.
 
-Campos que ainda não têm origem aparecem vazios, e não inventados: verificação de restrições, resultado da compilação, saída obtida e "passou" de cada caso. O que cada campo significa está em [API](../reference/api.md#get-api-v1-question).
+Campos que ainda não têm origem aparecem vazios, e não inventados: resultado da compilação. A saída obtida e o "passou" de cada caso vêm de uma segunda execução da solução, feita na própria etapa 4. O que cada campo significa está em [API](../reference/api.md#get-api-v1-question).
 
 ## 4. Ver a linha gravada
 

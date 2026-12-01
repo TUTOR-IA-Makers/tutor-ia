@@ -70,6 +70,30 @@ describe('ReviewView', () => {
     expect(screen.getByText('A solução usa um laço for na linha 8.')).toBeInTheDocument()
   })
 
+  it('executa os casos pedindo o resultado ao servidor', async () => {
+    const user = userEvent.setup()
+    const base = seed('q-0142')
+    const notRun: Question = {
+      ...base,
+      testCases: base.testCases.map((testCase) => ({
+        ...testCase,
+        actualOutput: null,
+        passed: null,
+      })),
+    }
+    const { services } = renderReview(notRun, '/questoes/q-0142?aba=testes', withQuestions({}))
+    const run = vi.spyOn(services.questions, 'runTestCases')
+    expect(screen.getByText('Ainda não executados')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Executar casos' }))
+    expect(run).toHaveBeenCalledWith('q-0142')
+    // The review screen receives the question as a prop; the fresh copy goes to the cache.
+    await waitFor(() => {
+      expect(run).toHaveReturnedWith(expect.any(Promise))
+    })
+    const updated = await (run.mock.results[0]?.value as Promise<Question>)
+    expect(updated.testCases.every((testCase) => testCase.passed === true)).toBe(true)
+  })
+
   it('aprova a questão e atualiza o estado', async () => {
     const user = userEvent.setup()
     const { services } = renderReview(seed('q-0142'))

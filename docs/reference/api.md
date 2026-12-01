@@ -19,10 +19,11 @@
 | <span class="ce-badge ce-badge--get">GET</span> | [`/config`](#get-config) | Configuração em uso; opcionalmente testa a chave |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/gen_statement`](#post-gen_statement) | Etapa 1 — **cria a execução** e devolve o `run_id` |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/gen_code`](#post-gen_code) | Etapa 2 — solução em C |
+| <span class="ce-badge ce-badge--post">POST</span> | [`/check_scope`](#post-check_scope) | Etapa 2b — verificação de escopo da solução |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/gen_inputs`](#post-gen_inputs) | Etapa 3 — entradas de teste |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/gen_testcases`](#post-gen_testcases) | Etapa 4 — compila e executa |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/export_moodle_xml_question`](#post-export_moodle_xml_question) | Etapa 5 — acrescenta a questão ao XML |
-| <span class="ce-badge ce-badge--post">POST</span> | [`/create_question`](#post-create_question) | As cinco etapas numa chamada |
+| <span class="ce-badge ce-badge--post">POST</span> | [`/create_question`](#post-create_question) | Todas as etapas numa chamada |
 | <span class="ce-badge ce-badge--get">GET</span> | [`/questions/{run_id}`](#get-questions-run_id) | Tudo o que a tela de revisão precisa, de uma questão concluída |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/questions/{run_id}/approve`](#post-questions-run_id-approve) | `GERADA` → `APROVADA`, com quem aprovou e quando |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/questions/{run_id}/reject`](#post-questions-run_id-reject) | `GERADA` ou `FALHOU_VERIFICACAO` → `REJEITADA` |
@@ -38,6 +39,7 @@ Toda resposta de sucesso das etapas inclui o `run_id`. Toda resposta de erro tem
 | Endpoint | Duração típica | Dominada por |
 | --- | --- | --- |
 | `/health`, `/config` | milissegundos (~1 s com `?verify=true`) | — |
+| Etapa 2b | milissegundos | A leitura da árvore sintática |
 | Etapas 1, 2, 3 | segundos | O modelo |
 | Etapa 4 | segundos | Compilação + `qty` execuções de até 5 s |
 | `/create_question` | dezenas de segundos | Tudo acima |
@@ -108,7 +110,7 @@ Os ids são os de [`GET /api/v1/structures`](#catalogo-de-estruturas-para-o-form
 | funções | `funcao`, `recursao`, `passagem por referencia` | proibido |
 | vetores ou matrizes | `vetor`, `matriz` | proibido |
 
-O prompt ainda fala por grupo: pedir ou permitir qualquer estrutura do grupo vira `DEVE usar …`; um grupo só com proibidas vira `NÃO deve usar …` (ver [Pipeline](../architecture/pipeline.md#1-enunciado)). As demais estruturas (`goto`, `struct`, `ponteiro`…) são guardadas, mas **ainda não chegam ao prompt**. As restrições são **pedidas** ao modelo, não verificadas — a verificação por AST é o G2-2, <span class="ce-badge ce-status--planned">Planejado</span>.
+O prompt ainda fala por grupo: pedir ou permitir qualquer estrutura do grupo vira `DEVE usar …`; um grupo só com proibidas vira `NÃO deve usar …` (ver [Pipeline](../architecture/pipeline.md#1-enunciado)). As demais estruturas (`goto`, `struct`, `ponteiro`…) são guardadas, mas **ainda não chegam ao prompt**. As restrições são pedidas ao modelo e **verificadas** na solução pela [etapa 2b](#post-check_scope); uma violação é registrada, mas ainda não impede a questão (G2-3, <span class="ce-badge ce-status--planned">Planejado</span>).
 
 !!! info "Os cinco booleanos antigos continuam aceitos"
     `can_has_if`, `can_has_else`, `can_has_repetition`, `can_has_function` e `can_has_matrix` ainda são aceitos aqui e em `statement_request` de `/create_question`, e execuções antigas com eles em `meta.json` continuam abrindo. Cada um é traduzido para o seu grupo: `true` → `allowed`, `false` → `forbidden`. Podem vir junto com as listas; contradição é `422`. Não aparecem no OpenAPI. Ver [ADR-0020](../adr/0020-named-structure-constraints.md).
@@ -129,9 +131,36 @@ Erros: `422` (campo inválido), `404` (`run_id` desconhecido), `502`, `503`.
 
 Grava `solution.c`, sem cercas de markdown. Erros: `404`, `409` (falta o enunciado), `502`, `503`.
 
+## `POST /check_scope` {#post-check_scope}
+
+**Etapa 2b.** Corpo: `{"run_id": "..."}`. Requer as etapas 1 e 2. Não chama o modelo nem compila: lê `solution.c` com `tree-sitter-c` e compara as estruturas encontradas com as restrições de `meta.json`. Grava `scope.json`. Como cada estrutura é reconhecida, e os limites, em [Pipeline](../architecture/pipeline.md#2b-verificacao-de-escopo).
+
+```json title="200"
+{
+  "run_id": "20260918T221305Z-1a2b3c4d",
+  "analyzer": "tree-sitter-c 0.24.2",
+  "detected": { "if": [5], "for": [4] },
+  "checks": [
+    { "structure": "if", "rule": "required", "satisfied": true, "lines": [5] },
+    { "structure": "for", "rule": "forbidden", "satisfied": false, "lines": [4] }
+  ],
+  "syntax_errors": false,
+  "satisfied": false
+}
+```
+
+| Campo | Significado |
+| --- | --- |
+| `detected` | Toda estrutura do vocabulário encontrada, pedida ou não, com as linhas (a partir de 1) |
+| `checks` | Uma por estrutura `required` ou `forbidden` guardada em `meta.json`, inclusive as que os padrões de grupo acrescentaram. `allowed` não tem verificação |
+| `satisfied` | `true` quando todas as `checks` são satisfeitas |
+| `syntax_errors` | O parser encontrou erro de sintaxe e analisou o resto mesmo assim |
+
+Uma violação é `200` com `satisfied: false`: a etapa registra, não recusa. Erros: `404`, `409` (falta a solução ou o enunciado).
+
 ## `POST /gen_inputs` {#post-gen_inputs}
 
-**Etapa 3.** Corpo: `{"run_id": "...", "qty": 10}`. `qty` vai de 1 a 100, padrão 10. Requer as etapas 1 e 2.
+**Etapa 3.** Corpo: `{"run_id": "...", "qty": 10}`. `qty` vai de 1 a 100, padrão 10. Requer as etapas 1 e 2 (a 2b não é exigida pelas rotas RPC).
 
 ```json title="200"
 { "run_id": "20260918T221305Z-1a2b3c4d", "inputs": ["3\n10\n20\n30\n", "1\n5\n"] }
@@ -166,7 +195,7 @@ Grava `solution.c`, sem cercas de markdown. Erros: `404`, `409` (falta o enuncia
 
 ## `POST /create_question` {#post-create_question}
 
-As cinco etapas em sequência, numa execução nova (ou na indicada em `statement_request.run_id`).
+Todas as etapas em sequência, a 2b inclusive, numa execução nova (ou na indicada em `statement_request.run_id`).
 
 ```json
 {
@@ -187,6 +216,7 @@ As cinco etapas em sequência, numa execução nova (ou na indicada em `statemen
   "state": "GERADA",
   "statement": { "name": "Soma dos numeros pares", "statement": "..." },
   "code": "#include <stdio.h>\n...",
+  "scope": { "analyzer": "tree-sitter-c 0.24.2", "detected": { "for": [6] }, "checks": [], "syntax_errors": false, "satisfied": true },
   "inputs": ["5\n1\n2\n3\n4\n5\n"],
   "testcases": [{ "input": "5\n1\n2\n3\n4\n5\n", "output": "6\n" }],
   "export": { "run_id": "20260918T221305Z-1a2b3c4d", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<quiz>\n...</quiz>\n", "question_count": 1 }
@@ -199,7 +229,7 @@ Se uma etapa falha, o erro dela é devolvido com o mesmo status do endpoint indi
 
 ## `GET /questions/{run_id}` {#get-questions-run_id}
 
-Devolve numa chamada o que a tela de revisão precisa: estado, enunciado, solução, entradas, casos de teste e o `meta.json`.
+Devolve numa chamada o que a tela de revisão precisa: estado, enunciado, solução, veredito de escopo, entradas, casos de teste e o `meta.json`. `scope` é o de [`/check_scope`](#post-check_scope), ou `null` para uma execução que não passou pela etapa 2b.
 
 ```json title="200"
 {
@@ -334,7 +364,7 @@ Erros: `422` (corpo inválido; `detail` é uma lista). Nada é criado nesse caso
 | `status` | Quando |
 | --- | --- |
 | `GERANDO` | O job não terminou nem falhou |
-| `GERADA` | As cinco etapas terminaram; `completed_steps` é `5` |
+| `GERADA` | A geração terminou; `completed_steps` é `5` |
 | `FALHOU_VERIFICACAO` | Alguma etapa falhou, ou o job foi interrompido por um reinício (`job.state` diz qual). `completed_steps` conta as que terminaram; `failure_reason` explica em português, sem stack trace nem saída do compilador (o detalhe fica no log do servidor, com o `run_id`) |
 | `APROVADA`, `REJEITADA` | A questão foi revisada por [`/approve`](#post-questions-run_id-approve) ou [`/reject`](#post-questions-run_id-reject) |
 
@@ -347,11 +377,11 @@ O `status` é o estado do [ciclo de vida da questão](../architecture/question-l
 | `EM_ANDAMENTO` | O job está rodando a etapa `job.step` |
 | `INTERROMPIDO` | O servidor reiniciou com o job rodando. `job.step` é a etapa em que parou e `job.resumable` é `true`: [`/resume`](#post-api-v1-resume) continua dali. `failure_reason` diz isso ao professor |
 | `FALHOU` | Uma etapa levantou erro. `job.step` diz qual; não se retoma, gera-se de novo |
-| `CONCLUIDO` | As cinco etapas terminaram |
+| `CONCLUIDO` | Todas as etapas terminaram |
 
-`job.step` é `statement`, `code`, `inputs`, `testcases` ou `export`, ou `null` antes da primeira etapa e depois da conclusão. `job.updated_at` é a última mudança do registro, em UTC.
+`job.step` é `statement`, `code`, `scope`, `inputs`, `testcases` ou `export`, ou `null` antes da primeira etapa e depois da conclusão. `job.updated_at` é a última mudança do registro, em UTC.
 
-`completed_steps` vem de `meta.json → steps` (enunciado, solução, entradas, casos de teste), mais um quando a execução é concluída pela exportação. Erros: `404`.
+`completed_steps` vem de `meta.json → steps` (enunciado, solução, entradas, casos de teste), mais um quando a execução é concluída pela exportação. A verificação de escopo não conta: são cinco, como na tela de progresso. Erros: `404`.
 
 ### `GET /api/v1/questions` {#get-api-v1-questions}
 
@@ -421,7 +451,10 @@ Responde em qualquer estado, porque o front carrega a questão antes de escolher
     { "id": "caso-1", "input": "3\n", "expected_output": "6\n", "actual_output": null, "passed": null }
   ],
   "structures": { "required": ["if"], "allowed": ["else"], "forbidden": ["for"] },
-  "constraints": [],
+  "constraints": [
+    { "structure_id": "if", "rule": "required", "satisfied": true, "detail": "Usada na linha 5." },
+    { "structure_id": "for", "rule": "forbidden", "satisfied": true, "detail": "Não aparece na solução." }
+  ],
   "compilation": null,
   "failure_reason": null,
   "reviewed": false,
@@ -439,8 +472,9 @@ Responde em qualquer estado, porque o front carrega a questão antes de escolher
 | `test_cases[].expected_output` | A saída real da execução da solução (etapa 4), nunca do modelo |
 | `code` | O próprio `run_id`; o backend não numera questões |
 | `statement.input`, `statement.output` | Os blocos `[Descricao das entradas]` e `[Descricao das saidas]` do texto gerado, separados na leitura. Vazios quando o texto não os traz |
-| `statement.example`, `actual_output`, `passed`, `compilation` | Sempre `null`: nada os produz ainda |
-| `constraints` | Sempre `[]`: a verificação de escopo (FEAT-024) não existe |
+| `statement.example`, `compilation` | Sempre `null`: nada os produz ainda |
+| `test_cases[].actual_output`, `passed` | Preenchidos já na etapa 4, por uma segunda execução da solução; [`POST .../test-runs`](#post-api-v1-test-runs) a repete. `null` só em questões geradas antes disso |
+| `constraints` | O veredito da [verificação de escopo](#post-check_scope) (`scope.json`): uma entrada por estrutura `required` ou `forbidden`, inclusive as proibidas pelos padrões de grupo, com `detail` dizendo em que linhas da solução ela aparece. Nenhuma para `allowed`. `[]` antes da etapa 2b e para questões geradas antes dela existir |
 | `reviewed`, `approved_by`, `approved_at` | O registro da aprovação (`meta.json`). `false`, `null`, `null` até alguém aprovar |
 | `job` | O registro do job de geração, igual ao de [`/generation`](#get-api-v1-generation) |
 
@@ -483,6 +517,12 @@ front substitui a sua cópia por ela.
 ```
 
 Erros: `404` (id desconhecido, execução sem `draft.json` ou questão de outro professor), `409`.
+
+### `POST /api/v1/questions/{id}/test-runs` {#post-api-v1-test-runs}
+
+A etapa 4 já faz isto ao terminar; esta rota repete a execução (botão **Executar de novo** da tela de revisão), e é o que preenche questões geradas antes dessa mudança. Compila a `solution.c` guardada, roda cada entrada de `testcases.json` e compara a saída com `expected_output`. Grava o resultado em `testrun.json` e responde com a [questão inteira](#get-api-v1-question), com `actual_output` e `passed` preenchidos.
+
+Não muda o estado da questão nem reescreve `expected_output`: a saída esperada continua sendo a da primeira execução. Como ela veio da mesma solução, "passou" quer dizer que a solução guardada ainda reproduz o que foi gravado, e não que ela foi comparada com um gabarito independente. Um caso que estoura o tempo ou o limite de saída falha. Nunca é disparado por `GET`, porque compila e roda C gerado. Erros: `404`, `409` (ainda sem solução e casos de teste), `422` (a solução não compila).
 
 ### `POST /api/v1/questions/{id}/reject` {#post-api-v1-reject}
 
@@ -570,7 +610,7 @@ Para acrescentar um tipo de erro: uma classe em `errors.py` e uma linha em `STAT
 
 | Situação | Resultado |
 | --- | --- |
-| A solução usa uma estrutura proibida | `200`; nada verifica |
+| A solução usa uma estrutura proibida | `200`; a violação está em `constraints` (ou `scope`), mas a questão segue `GERADA` até o G2-3 |
 | O modelo devolve menos entradas que `qty` | `200`, com lista menor |
 | As entradas não batem com o que o programa lê | `200`, com saídas vazias |
 | O enunciado ignora o formato de blocos | `200`, com o texto todo como corpo |

@@ -1,5 +1,6 @@
 export {
   useApproveQuestion,
+  useRunTestCases,
   useCreateQuestion,
   useExportMoodleXml,
   useRegenerateQuestion,

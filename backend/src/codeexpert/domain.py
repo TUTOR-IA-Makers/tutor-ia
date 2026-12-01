@@ -6,9 +6,9 @@ these for the wire; services return them directly.
 
 from collections.abc import Iterable
 from enum import StrEnum
-from typing import Any, Self
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, Field, TypeAdapter, model_validator
+from pydantic import BaseModel, Field, TypeAdapter, computed_field, model_validator
 
 
 class Difficulty(StrEnum):
@@ -248,6 +248,41 @@ class Statement(BaseModel):
 class TestCase(BaseModel):
     input: str
     output: str
+
+
+class StructureCheck(BaseModel):
+    """One requested rule against what the solution uses.
+
+    Only `required` and `forbidden` are checked: an `allowed` structure may or
+    may not appear, so there is nothing to violate.
+    """
+
+    structure: CStructure
+    rule: Literal["required", "forbidden"]
+    satisfied: bool
+    # Where the structure appears in `solution.c`, 1-based. Empty when it does not.
+    lines: list[int] = Field(default_factory=list)
+
+
+class ScopeVerdict(BaseModel):
+    """What the scope check found in the solution and how that compares with the request.
+
+    Persisted as `scope.json`. See docs/adr/0022.
+    """
+
+    # The parser and grammar version, so a verdict can be traced to what produced it.
+    analyzer: str
+    # Every vocabulary structure found, requested or not, with its lines.
+    detected: dict[CStructure, list[int]] = Field(default_factory=dict)
+    checks: list[StructureCheck] = Field(default_factory=list)
+    # tree-sitter recovers from a syntax error and still builds a tree, so a
+    # verdict exists; this says part of the code was read around a broken region.
+    syntax_errors: bool = False
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def satisfied(self) -> bool:
+        return all(check.satisfied for check in self.checks)
 
 
 class StepRecord(BaseModel):

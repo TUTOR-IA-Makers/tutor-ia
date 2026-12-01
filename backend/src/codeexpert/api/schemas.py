@@ -16,6 +16,7 @@ from codeexpert.domain import (
     JobState,
     QuestionState,
     RunMetadata,
+    ScopeVerdict,
     Statement,
     TestCase,
 )
@@ -75,6 +76,12 @@ class CodeResponse(BaseModel):
     code: str
 
 
+class ScopeResponse(ScopeVerdict):
+    """The scope verdict on the run's solution. See docs/adr/0022."""
+
+    run_id: str
+
+
 class InputResponse(BaseModel):
     run_id: str
     inputs: list[str]
@@ -96,6 +103,7 @@ class CreateQuestionResponse(BaseModel):
     state: QuestionState = Field(description=_STATE_DESCRIPTION)
     statement: Statement
     code: str
+    scope: ScopeVerdict
     inputs: list[str]
     testcases: list[TestCase]
     export: ExportResponse
@@ -108,6 +116,9 @@ class QuestionDetail(BaseModel):
     state: QuestionState = Field(description=_STATE_DESCRIPTION)
     statement: Statement
     code: str
+    scope: ScopeVerdict | None = Field(
+        default=None, description="Null for a run that never went through the scope check."
+    )
     inputs: list[str]
     testcases: list[TestCase]
     metadata: RunMetadata
@@ -175,7 +186,7 @@ class JobView(BaseModel):
     step: str | None = Field(
         default=None,
         description=(
-            "statement, code, inputs, testcases or export: the step running, or the one "
+            "statement, code, scope, inputs, testcases or export: the step running, or the one "
             "running when the job stopped."
         ),
     )
@@ -189,7 +200,9 @@ class GenerationResponse(BaseModel):
     question_id: str
     run_id: str
     status: QuestionState = Field(description=_STATE_DESCRIPTION)
-    completed_steps: int = Field(description="Steps finished, out of five.")
+    completed_steps: int = Field(
+        description="Steps finished, out of five. The scope check is not counted."
+    )
     failure_reason: str | None = Field(
         default=None, description="Why the generation stopped, for the teacher. No stack trace."
     )
@@ -205,7 +218,9 @@ class StatementView(BaseModel):
     text: str
     input: str = Field(default="", description="The input block, split out of the stored text.")
     output: str = Field(default="", description="The output block, split out of the stored text.")
-    example: ExampleView | None = Field(default=None, description="Always null for now.")
+    example: ExampleView | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
 
 
 class StatementUpdate(BaseModel):
@@ -233,15 +248,21 @@ class TestCaseView(BaseModel):
     id: str
     input: str
     expected_output: str
-    actual_output: str | None = Field(default=None, description="Always null for now.")
-    passed: bool | None = Field(default=None, description="Always null for now.")
+    actual_output: str | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
+    passed: bool | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
 
 
 class ConstraintCheckView(BaseModel):
     structure_id: str
+    # `allowed` stays in the contract the client already parses, but the scope
+    # check never produces it: an allowed structure cannot be violated.
     rule: Literal["required", "allowed", "forbidden"]
     satisfied: bool
-    detail: str | None = None
+    detail: str | None = Field(default=None, description="Where it was found, for the teacher.")
 
 
 class CompilationView(BaseModel):
@@ -281,9 +302,15 @@ class QuestionResource(QuestionSummary):
     test_cases: list[TestCaseView]
     structures: StructureRules
     constraints: list[ConstraintCheckView] = Field(
-        default_factory=list, description="Empty until the scope check exists (FEAT-024)."
+        default_factory=list,
+        description=(
+            "The scope check: one entry per required or forbidden structure. Empty until "
+            "the check has run, and for questions generated before it existed."
+        ),
     )
-    compilation: CompilationView | None = Field(default=None, description="Always null for now.")
+    compilation: CompilationView | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
     failure_reason: str | None = None
     reviewed: bool = Field(default=False, description=_REVIEWED)
     approved_by: str | None = Field(default=None, description=_APPROVED_BY)
@@ -314,6 +341,7 @@ __all__ = [
     "QuestionStateResponse",
     "QuestionSummary",
     "RunRequest",
+    "ScopeResponse",
     "StatementRequest",
     "StatementResponse",
     "TestCaseResponse",

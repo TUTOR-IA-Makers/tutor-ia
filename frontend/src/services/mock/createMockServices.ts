@@ -167,6 +167,21 @@ export function createMockServices({
         record.question = { ...record.question, status: 'GERANDO', failureReason: null }
         return progress(id, record)
       },
+      async runTestCases(id) {
+        await wait()
+        const record = find(id)
+        // The mock's solutions are right by construction: what they print is what
+        // was expected. The real server compares by running the compiled program.
+        record.question = {
+          ...record.question,
+          testCases: record.question.testCases.map((testCase) => ({
+            ...testCase,
+            actualOutput: testCase.expectedOutput,
+            passed: true,
+          })),
+        }
+        return structuredClone(record.question)
+      },
       async approve(id) {
         await wait()
         return transition(id, 'approve', 'APROVADA')

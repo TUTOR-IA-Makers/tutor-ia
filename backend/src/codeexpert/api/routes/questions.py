@@ -26,21 +26,23 @@ from codeexpert.api.schemas import (
     QuestionDetail,
     QuestionStateResponse,
     RunRequest,
+    ScopeResponse,
     StatementRequest,
     StatementResponse,
     TestCaseResponse,
 )
-from codeexpert.domain import Constraints, QuestionState, Statement, TestCase
+from codeexpert.domain import Constraints, QuestionState, ScopeVerdict, Statement, TestCase
 from codeexpert.errors import RunNotFoundError
 from codeexpert.export import export_run
 from codeexpert.generation import (
+    check_scope,
     create_question,
     generate_code,
     generate_inputs,
     generate_statement,
     generate_testcases,
 )
-from codeexpert.workspace import INPUTS, SOLUTION, STATEMENT, TESTCASES
+from codeexpert.workspace import INPUTS, SCOPE, SOLUTION, STATEMENT, TESTCASES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["generation"])
@@ -64,6 +66,17 @@ async def gen_code(request: RunRequest, store: StoreDep, llm: LLMDep) -> CodeRes
     """Step 2."""
     workspace = open_run(request.run_id, store)
     return CodeResponse(run_id=workspace.run_id, code=generate_code(workspace, llm))
+
+
+@router.post("/check_scope", response_model=ScopeResponse)
+async def check_scope_endpoint(request: RunRequest, store: StoreDep) -> ScopeResponse:
+    """Step 2b. Which structures `solution.c` uses, against the requested ones. No model call.
+
+    A violation is reported, not refused: the answer is `200` with `satisfied: false`.
+    """
+    workspace = open_run(request.run_id, store)
+    verdict = check_scope(workspace)
+    return ScopeResponse(run_id=workspace.run_id, **verdict.model_dump(exclude={"satisfied"}))
 
 
 @router.post("/gen_inputs", response_model=InputResponse)
@@ -104,7 +117,7 @@ async def create_question_endpoint(
     llm: LLMDep,
     runner: RunnerDep,
 ) -> CreateQuestionResponse:
-    """All five steps in one call."""
+    """Every step in one call."""
     workspace = (
         open_run(request.statement_request.run_id, store)
         if request.statement_request.run_id
@@ -121,6 +134,7 @@ async def create_question_endpoint(
         state=workspace.state,
         statement=result.statement,
         code=result.code,
+        scope=result.scope,
         inputs=result.inputs,
         testcases=result.testcases,
         export=ExportResponse(
@@ -146,6 +160,11 @@ async def get_question(run_id: str, store: StoreDep) -> QuestionDetail:
         state=workspace.state,
         statement=Statement.model_validate(workspace.read_json(STATEMENT)),
         code=workspace.read_text(SOLUTION),
+        scope=(
+            ScopeVerdict.model_validate(workspace.read_json(SCOPE))
+            if workspace.exists(SCOPE)
+            else None
+        ),
         inputs=workspace.read_json(INPUTS)["inputs"],
         testcases=[
             TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]

@@ -23,9 +23,14 @@ from codeexpert.store import ArtifactStore
 
 STATEMENT = "statement.json"
 SOLUTION = "solution.c"
+# The scope check's verdict on solution.c. See docs/adr/0022.
+SCOPE = "scope.json"
 BINARY = "solution"
 INPUTS = "inputs.json"
 TESTCASES = "testcases.json"
+# The last time the stored solution was run against TESTCASES again. Optional:
+# a question nobody re-ran has none, and its cases read as "not executed".
+TESTRUN = "testrun.json"
 META = "meta.json"
 # What the teacher asked for, verbatim. The constraints derived from it lose
 # information (ten contents become four axes), so the original is kept.
@@ -41,6 +46,7 @@ RUN_ID_PATTERN = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 _HINTS = {
     STATEMENT: "Generate a statement first (POST /gen_statement).",
     SOLUTION: "Generate a solution first (POST /gen_code).",
+    SCOPE: "Check the solution's scope first (POST /check_scope).",
     INPUTS: "Generate inputs first (POST /gen_inputs).",
     TESTCASES: "Generate test cases first (POST /gen_testcases).",
 }

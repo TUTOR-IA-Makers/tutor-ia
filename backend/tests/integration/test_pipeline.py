@@ -56,6 +56,7 @@ def test_metadata_records_model_and_prompt_versions(
     assert [step.step for step in metadata.steps] == [
         "statement",
         "code",
+        "scope",
         "inputs",
         "testcases",
     ]

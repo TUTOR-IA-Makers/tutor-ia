@@ -56,7 +56,7 @@ Até **30/11** a equipe vai transformar isso num produto usável por um professo
 | Sandbox isolado (Judge0) | Fora do recorte de 30/11 | [Roadmap](product/roadmap.md#execucao-de-codigo) |
 
 !!! danger "Revise antes de usar com alunos"
-    Hoje nada verifica se a solução gerada respeita as restrições pedidas. Uma questão "sem repetição" pode sair com um `for`. As questões exportadas chegam ao Moodle com a etiqueta `Nao revisado`.
+    A solução gerada é verificada contra as restrições pedidas, mas uma violação é só mostrada na revisão: uma questão "sem repetição" ainda pode sair com um `for` se ninguém olhar `constraints`. As questões exportadas chegam ao Moodle com a etiqueta `Nao revisado`.
 
 ## Onde encontrar cada resposta
 
