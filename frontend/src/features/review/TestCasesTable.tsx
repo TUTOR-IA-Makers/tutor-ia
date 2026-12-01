@@ -1,9 +1,11 @@
-import { ListChecks } from 'lucide-react'
-import { Icon, StatusBadge } from '@/components/ui'
+import { ListChecks, Play } from 'lucide-react'
+import { Button, Icon, StatusBadge } from '@/components/ui'
 import { passedCount, type TestCase } from '@/domain'
+import { useRunTestCases } from '@/features/questions'
 import styles from './TestCasesTable.module.css'
 
 export interface TestCasesTableProps {
+  questionId: string
   testCases: readonly TestCase[]
 }
 
@@ -16,7 +18,9 @@ function Result({ passed }: { passed: boolean | null }) {
   )
 }
 
-export function TestCasesTable({ testCases }: TestCasesTableProps) {
+export function TestCasesTable({ questionId, testCases }: TestCasesTableProps) {
+  const run = useRunTestCases(questionId)
+  const executed = testCases.some((testCase) => testCase.passed !== null)
   return (
     <section className={styles.section} aria-labelledby="tests-title">
       <header className={styles.header}>
@@ -24,9 +28,23 @@ export function TestCasesTable({ testCases }: TestCasesTableProps) {
           <Icon icon={ListChecks} size="md" />
           Casos de teste
         </h2>
-        <p className={styles.summary}>
-          {passedCount(testCases)} de {testCases.length} passaram
-        </p>
+        <div className={styles.actions}>
+          <p className={styles.summary} aria-live="polite">
+            {executed
+              ? `${String(passedCount(testCases))} de ${String(testCases.length)} passaram`
+              : 'Ainda não executados'}
+          </p>
+          <Button
+            icon={Play}
+            isLoading={run.isPending}
+            disabled={testCases.length === 0}
+            onClick={() => {
+              run.mutate()
+            }}
+          >
+            {executed ? 'Executar de novo' : 'Executar casos'}
+          </Button>
+        </div>
       </header>
       <div className={styles.scroller} tabIndex={0} role="region" aria-labelledby="tests-title">
         <table className={styles.table}>

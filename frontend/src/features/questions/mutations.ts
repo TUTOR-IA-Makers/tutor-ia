@@ -33,6 +33,18 @@ export function useCreateQuestion() {
   })
 }
 
+export function useRunTestCases(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => questions.runTestCases(id),
+    onSuccess: (question) => {
+      storeQuestion(client, question)
+    },
+    onError: useOnError(id),
+  })
+}
+
 export function useApproveQuestion(id: string) {
   const { questions } = useServices()
   const client = useQueryClient()
