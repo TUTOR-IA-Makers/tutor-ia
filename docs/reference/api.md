@@ -472,7 +472,8 @@ Responde em qualquer estado, porque o front carrega a questão antes de escolher
 | `test_cases[].expected_output` | A saída real da execução da solução (etapa 4), nunca do modelo |
 | `code` | O próprio `run_id`; o backend não numera questões |
 | `statement.input`, `statement.output` | Os blocos `[Descricao das entradas]` e `[Descricao das saidas]` do texto gerado, separados na leitura. Vazios quando o texto não os traz |
-| `statement.example`, `actual_output`, `passed`, `compilation` | Sempre `null`: nada os produz ainda |
+| `statement.example`, `compilation` | Sempre `null`: nada os produz ainda |
+| `test_cases[].actual_output`, `passed` | Preenchidos já na etapa 4, por uma segunda execução da solução; [`POST .../test-runs`](#post-api-v1-test-runs) a repete. `null` só em questões geradas antes disso |
 | `constraints` | O veredito da [verificação de escopo](#post-check_scope) (`scope.json`): uma entrada por estrutura `required` ou `forbidden`, inclusive as proibidas pelos padrões de grupo, com `detail` dizendo em que linhas da solução ela aparece. Nenhuma para `allowed`. `[]` antes da etapa 2b e para questões geradas antes dela existir |
 | `reviewed`, `approved_by`, `approved_at` | O registro da aprovação (`meta.json`). `false`, `null`, `null` até alguém aprovar |
 | `job` | O registro do job de geração, igual ao de [`/generation`](#get-api-v1-generation) |
@@ -516,6 +517,12 @@ front substitui a sua cópia por ela.
 ```
 
 Erros: `404` (id desconhecido, execução sem `draft.json` ou questão de outro professor), `409`.
+
+### `POST /api/v1/questions/{id}/test-runs` {#post-api-v1-test-runs}
+
+A etapa 4 já faz isto ao terminar; esta rota repete a execução (botão **Executar de novo** da tela de revisão), e é o que preenche questões geradas antes dessa mudança. Compila a `solution.c` guardada, roda cada entrada de `testcases.json` e compara a saída com `expected_output`. Grava o resultado em `testrun.json` e responde com a [questão inteira](#get-api-v1-question), com `actual_output` e `passed` preenchidos.
+
+Não muda o estado da questão nem reescreve `expected_output`: a saída esperada continua sendo a da primeira execução. Como ela veio da mesma solução, "passou" quer dizer que a solução guardada ainda reproduz o que foi gravado, e não que ela foi comparada com um gabarito independente. Um caso que estoura o tempo ou o limite de saída falha. Nunca é disparado por `GET`, porque compila e roda C gerado. Erros: `404`, `409` (ainda sem solução e casos de teste), `422` (a solução não compila).
 
 ### `POST /api/v1/questions/{id}/reject` {#post-api-v1-reject}
 
