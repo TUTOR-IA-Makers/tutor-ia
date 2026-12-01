@@ -68,8 +68,17 @@ from codeexpert.generation.job import (
     run_generation,
     start_job,
 )
+from codeexpert.generation.testcases import CaseResult, rerun_testcases
 from codeexpert.store import ArtifactStore
-from codeexpert.workspace import DRAFT, SCOPE, SOLUTION, STATEMENT, TESTCASES, RunWorkspace
+from codeexpert.workspace import (
+    DRAFT,
+    SCOPE,
+    SOLUTION,
+    STATEMENT,
+    TESTCASES,
+    TESTRUN,
+    RunWorkspace,
+)
 
 logger = logging.getLogger(__name__)
 # Every route needs a session, and every write the web client's header.
@@ -257,6 +266,18 @@ def _constraint_checks(workspace: RunWorkspace) -> list[ConstraintCheckView]:
     ]
 
 
+def _case_results(workspace: RunWorkspace, count: int) -> list[CaseResult | None]:
+    """The last re-run's result for each case, or None where nothing was run.
+
+    A stored run whose length no longer matches the cases is ignored rather than
+    shown against the wrong rows.
+    """
+    if not workspace.exists(TESTRUN):
+        return [None] * count
+    stored = [CaseResult.model_validate(item) for item in workspace.read_json(TESTRUN)["results"]]
+    return list(stored) if len(stored) == count else [None] * count
+
+
 def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -> QuestionResource:
     progress = read_progress(workspace)
     metadata = workspace.read_metadata()
@@ -271,6 +292,7 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
         if workspace.exists(TESTCASES)
         else []
     )
+    results = _case_results(workspace, len(cases))
     return QuestionResource(
         id=question_id,
         code=question_id,
@@ -284,8 +306,14 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
         statement=_statement_view(statement),
         solution=workspace.read_text(SOLUTION) if workspace.exists(SOLUTION) else None,
         test_cases=[
-            TestCaseView(id=f"caso-{index}", input=case.input, expected_output=case.output)
-            for index, case in enumerate(cases, start=1)
+            TestCaseView(
+                id=f"caso-{index}",
+                input=case.input,
+                expected_output=case.output,
+                actual_output=result.actual_output if result else None,
+                passed=result.passed if result else None,
+            )
+            for index, (case, result) in enumerate(zip(cases, results, strict=True), start=1)
         ],
         structures=draft.structures,
         constraints=_constraint_checks(workspace),
@@ -308,6 +336,25 @@ def get_question_resource(
     rather than a 404.
     """
     workspace, draft = _open_question(question_id, store, teacher.id)
+    return _resource(question_id, workspace, draft)
+
+
+@router.post("/questions/{question_id}/test-runs", response_model=QuestionResource)
+def run_test_cases(
+    question_id: str, store: StoreDep, runner: RunnerDep, teacher: CurrentTeacher
+) -> QuestionResource:
+    """The review screen's "Executar casos": run the solution again and compare.
+
+    Explicit, never on GET: it compiles and runs generated C, which a page load
+    must not trigger. The question's state is untouched. A question that has no
+    solution or no test cases yet is a 409.
+    """
+    workspace, draft = _open_question(question_id, store, teacher.id)
+    if not (workspace.exists(SOLUTION) and workspace.exists(TESTCASES)):
+        raise _conflict(
+            f"Question '{question_id}' has no solution and test cases to run yet.", question_id
+        )
+    rerun_testcases(workspace, runner)
     return _resource(question_id, workspace, draft)
 
 

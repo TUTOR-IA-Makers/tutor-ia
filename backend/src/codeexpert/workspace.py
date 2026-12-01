@@ -28,6 +28,9 @@ SCOPE = "scope.json"
 BINARY = "solution"
 INPUTS = "inputs.json"
 TESTCASES = "testcases.json"
+# The last time the stored solution was run against TESTCASES again. Optional:
+# a question nobody re-ran has none, and its cases read as "not executed".
+TESTRUN = "testrun.json"
 META = "meta.json"
 # What the teacher asked for, verbatim. The constraints derived from it lose
 # information (ten contents become four axes), so the original is kept.

@@ -9,17 +9,26 @@ import logging
 import tempfile
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from codeexpert.domain import QuestionState, TestCase
 from codeexpert.errors import CompilationError, ExecutionError
 from codeexpert.execution import CodeRunner
 from codeexpert.generation._trace import record_step
-from codeexpert.workspace import BINARY, INPUTS, SOLUTION, TESTCASES, RunWorkspace
+from codeexpert.workspace import BINARY, INPUTS, SOLUTION, TESTCASES, TESTRUN, RunWorkspace
 
 logger = logging.getLogger(__name__)
 
 
 class _VerificationTimeout(ExecutionError):
     """The solution did not finish on an input: the question's fault, not the server's."""
+
+
+class CaseResult(BaseModel):
+    """What the stored solution printed on one test case, and whether it matches."""
+
+    actual_output: str
+    passed: bool
 
 
 def _run_solution(workspace: RunWorkspace, runner: CodeRunner) -> list[TestCase]:
@@ -78,5 +87,52 @@ def generate_testcases(workspace: RunWorkspace, runner: CodeRunner) -> list[Test
     workspace.write_json(TESTCASES, {"testcases": [case.model_dump() for case in testcases]})
     record_step(workspace, "testcases")
 
+    # A second, independent execution right away: the teacher sees obtained
+    # output and a result without asking, and a program whose output changes
+    # between two runs (uninitialised memory, the clock) fails here instead of
+    # reaching the Moodle import. The expected output is still the first run's.
+    rerun_testcases(workspace, runner)
+
     logger.info("Run %s — test cases saved", workspace.run_id)
     return testcases
+
+
+def rerun_testcases(workspace: RunWorkspace, runner: CodeRunner) -> list[CaseResult]:
+    """Run the stored solution again on the stored inputs and compare with the stored outputs.
+
+    This is not step 4 and changes no state: it never rewrites `testcases.json`,
+    so the expected outputs stay the ones the first execution produced (rule 4).
+    What it adds is a check that the solution on disk still reproduces them, which
+    is the only honest meaning of "passed" while the expected output itself comes
+    from that same solution. A case that does not finish in time fails; it is not
+    an error, since the question is what is being judged. A solution that no
+    longer compiles raises `CompilationError`.
+    """
+    code = workspace.read_text(SOLUTION)
+    cases = [TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]]
+
+    results: list[CaseResult] = []
+    with tempfile.TemporaryDirectory(
+        prefix=f"{workspace.run_id}-", ignore_cleanup_errors=True
+    ) as scratch:
+        source = Path(scratch) / SOLUTION
+        binary = Path(scratch) / BINARY
+        source.write_text(code, encoding="utf-8")
+
+        runner.compile(source, binary)
+
+        for case in cases:
+            outcome = runner.run(binary, case.input)
+            matches = (
+                not outcome.timed_out and not outcome.truncated and outcome.stdout == case.output
+            )
+            results.append(CaseResult(actual_output=outcome.stdout, passed=matches))
+
+    workspace.write_json(TESTRUN, {"results": [result.model_dump() for result in results]})
+    logger.info(
+        "Run %s — test cases re-run, %d of %d passed",
+        workspace.run_id,
+        sum(result.passed for result in results),
+        len(results),
+    )
+    return results

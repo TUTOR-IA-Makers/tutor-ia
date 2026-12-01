@@ -218,7 +218,9 @@ class StatementView(BaseModel):
     text: str
     input: str = Field(default="", description="The input block, split out of the stored text.")
     output: str = Field(default="", description="The output block, split out of the stored text.")
-    example: ExampleView | None = Field(default=None, description="Always null for now.")
+    example: ExampleView | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
 
 
 class StatementUpdate(BaseModel):
@@ -246,8 +248,12 @@ class TestCaseView(BaseModel):
     id: str
     input: str
     expected_output: str
-    actual_output: str | None = Field(default=None, description="Always null for now.")
-    passed: bool | None = Field(default=None, description="Always null for now.")
+    actual_output: str | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
+    passed: bool | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
 
 
 class ConstraintCheckView(BaseModel):
@@ -302,7 +308,9 @@ class QuestionResource(QuestionSummary):
             "the check has run, and for questions generated before it existed."
         ),
     )
-    compilation: CompilationView | None = Field(default=None, description="Always null for now.")
+    compilation: CompilationView | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
     failure_reason: str | None = None
     reviewed: bool = Field(default=False, description=_REVIEWED)
     approved_by: str | None = Field(default=None, description=_APPROVED_BY)
