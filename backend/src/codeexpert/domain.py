@@ -285,6 +285,21 @@ class ScopeVerdict(BaseModel):
         return all(check.satisfied for check in self.checks)
 
 
+class LLMUsage(BaseModel):
+    """What model calls consumed: the cost, in the unit providers bill by."""
+
+    calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+    def __sub__(self, other: "LLMUsage") -> "LLMUsage":
+        return LLMUsage(
+            calls=self.calls - other.calls,
+            prompt_tokens=self.prompt_tokens - other.prompt_tokens,
+            completion_tokens=self.completion_tokens - other.completion_tokens,
+        )
+
+
 class StepRecord(BaseModel):
     """One executed pipeline step, for traceability."""
 
@@ -292,6 +307,19 @@ class StepRecord(BaseModel):
     prompt_version: str | None = None
     model: str | None = None
     finished_at: str
+    # Only the steps that pay for a model call and measure it (today: `code`).
+    # None means "not measured", not "free".
+    usage: LLMUsage | None = None
+
+
+class ScopeAttempt(BaseModel):
+    """One solution the scope check judged, and what producing it cost. See docs/adr/0023."""
+
+    attempt: int
+    satisfied: bool
+    # Structures that broke a rule, in vocabulary order; empty when satisfied.
+    violated: list[CStructure] = Field(default_factory=list)
+    usage: LLMUsage | None = None
 
 
 class RunMetadata(BaseModel):
@@ -307,6 +335,8 @@ class RunMetadata(BaseModel):
     constraints: Constraints | None = None
     input_quantity: int | None = None
     steps: list[StepRecord] = Field(default_factory=list)
+    # One per solution the scope check judged; more than one means it was regenerated.
+    scope_attempts: list[ScopeAttempt] = Field(default_factory=list)
     reviewed: bool = False
     # Set once, by the approval that moved the question to APROVADA. A repeated
     # approval leaves them as they are. See docs/adr/0016.

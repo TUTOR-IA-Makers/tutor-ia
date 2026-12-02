@@ -33,6 +33,7 @@
 | [0020](0020-named-structure-constraints.md) | Constraints are three named lists of structures; the five booleans become a translation | Proposed |
 | [0021](0021-accounts-sessions-and-question-ownership.md) | Teacher accounts with scrypt, opaque cookie sessions and per-teacher questions | Proposed |
 | [0022](0022-scope-check-with-tree-sitter-c.md) | The solution's scope is checked on its tree-sitter-c syntax tree, in a step of its own | Proposed |
+| [0023](0023-regenerate-on-scope-violation.md) | A solution that violates the scope is regenerated, then fails verification | Proposed |
 
 Para escrever uma nova, ver [`.agents/workflows/add-adr.md`](https://github.com/HugoRosa29/coderunner_v2/blob/main/.agents/workflows/add-adr.md) e o [modelo](0000-template.md).
 

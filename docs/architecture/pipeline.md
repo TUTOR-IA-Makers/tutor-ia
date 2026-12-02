@@ -2,7 +2,7 @@
 
 <p class="lead">Cinco etapas e uma verificação: três chamam o modelo, uma lê a árvore sintática da solução, uma compila e executa, uma monta o XML. Esta página descreve o que cada etapa pede, como interpreta a resposta e onde pode falhar em silêncio.</p>
 
-<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página. Mudanças previstas — regerar quando o escopo é violado, entradas categorizadas — estão no [Roadmap](../product/roadmap.md#verificacao-de-escopo).
+<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página. Mudanças previstas — entradas categorizadas — estão no [Roadmap](../product/roadmap.md#verificacao-de-escopo).
 
 ```mermaid
 flowchart TD
@@ -91,7 +91,7 @@ O veredito (`ScopeVerdict`) vai para `scope.json`:
 Só `required` (tem de aparecer) e `forbidden` (não pode aparecer) viram `checks`; uma estrutura `allowed` não tem o que violar. Entram também os grupos que o pedido não citou e que `Constraints` guardou proibidos ([ADR-0020](../adr/0020-named-structure-constraints.md)): o prompt pediu ao modelo que não os usasse. Estruturas fora das listas aparecem só em `detected`. As linhas começam em 1.
 
 !!! warning "Registrado, ainda não aplicado"
-    Uma violação **não** interrompe o pipeline nem muda o estado da questão: o veredito é gravado e mostrado na revisão (`constraints` em [`GET /api/v1/questions/{id}`](../reference/api.md#get-api-v1-question)). Regerar quando viola, e `FALHOU_VERIFICACAO` esgotadas as tentativas, é o G2-3, <span class="ce-badge ce-status--planned">Planejado</span>.
+    Uma violação gera o código de novo, até `CODEEXPERT_SCOPE_MAX_REGENERATIONS` vezes (padrão 2), com o mesmo prompt. Cada solução julgada fica em `meta.json → scope_attempts`, com o custo em chamadas e tokens da chamada que a produziu (só a etapa `code` mede custo). Esgotadas as tentativas a questão vai para `FALHOU_VERIFICACAO` com o motivo e o job termina `FALHOU`; nunca chega a `GERADA`. O veredito da última tentativa é mostrado na revisão (`constraints` em [`GET /api/v1/questions/{id}`](../reference/api.md#get-api-v1-question)). Ver [ADR-0023](../adr/0023-regenerate-on-scope-violation.md).
 
 !!! warning "Limitações"
     - O corpo de uma macro é texto opaco para o parser: um `for` escondido num `#define` não é visto. É falso negativo, nunca falso positivo.

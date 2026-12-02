@@ -110,7 +110,7 @@ Os ids são os de [`GET /api/v1/structures`](#catalogo-de-estruturas-para-o-form
 | funções | `funcao`, `recursao`, `passagem por referencia` | proibido |
 | vetores ou matrizes | `vetor`, `matriz` | proibido |
 
-O prompt ainda fala por grupo: pedir ou permitir qualquer estrutura do grupo vira `DEVE usar …`; um grupo só com proibidas vira `NÃO deve usar …` (ver [Pipeline](../architecture/pipeline.md#1-enunciado)). As demais estruturas (`goto`, `struct`, `ponteiro`…) são guardadas, mas **ainda não chegam ao prompt**. As restrições são pedidas ao modelo e **verificadas** na solução pela [etapa 2b](#post-check_scope); uma violação é registrada, mas ainda não impede a questão (G2-3, <span class="ce-badge ce-status--planned">Planejado</span>).
+O prompt ainda fala por grupo: pedir ou permitir qualquer estrutura do grupo vira `DEVE usar …`; um grupo só com proibidas vira `NÃO deve usar …` (ver [Pipeline](../architecture/pipeline.md#1-enunciado)). As demais estruturas (`goto`, `struct`, `ponteiro`…) são guardadas, mas **ainda não chegam ao prompt**. As restrições são pedidas ao modelo e **verificadas** na solução pela [etapa 2b](#post-check_scope); uma violação regera a solução até `CODEEXPERT_SCOPE_MAX_REGENERATIONS` vezes e, esgotadas, a questão fica `FALHOU_VERIFICACAO`.
 
 !!! info "Os cinco booleanos antigos continuam aceitos"
     `can_has_if`, `can_has_else`, `can_has_repetition`, `can_has_function` e `can_has_matrix` ainda são aceitos aqui e em `statement_request` de `/create_question`, e execuções antigas com eles em `meta.json` continuam abrindo. Cada um é traduzido para o seu grupo: `true` → `allowed`, `false` → `forbidden`. Podem vir junto com as listas; contradição é `422`. Não aparecem no OpenAPI. Ver [ADR-0020](../adr/0020-named-structure-constraints.md).
@@ -610,7 +610,7 @@ Para acrescentar um tipo de erro: uma classe em `errors.py` e uma linha em `STAT
 
 | Situação | Resultado |
 | --- | --- |
-| A solução usa uma estrutura proibida | `200`; a violação está em `constraints` (ou `scope`), mas a questão segue `GERADA` até o G2-3 |
+| A solução usa uma estrutura proibida | Regerada até o limite; esgotado, `/generation` diz `FALHOU_VERIFICACAO` com o motivo (`POST /create_question` responde `422` com `run_id`). `POST /check_scope` continua só julgando: `200` com `satisfied: false` |
 | O modelo devolve menos entradas que `qty` | `200`, com lista menor |
 | As entradas não batem com o que o programa lê | `200`, com saídas vazias |
 | O enunciado ignora o formato de blocos | `200`, com o texto todo como corpo |

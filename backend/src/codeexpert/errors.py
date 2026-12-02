@@ -73,3 +73,15 @@ class CompilationError(CodeExpertError):
 
 class ExecutionError(CodeExpertError):
     """The compiled program could not be run to completion."""
+
+
+class ScopeViolationError(CodeExpertError):
+    """Every attempt produced a solution that breaks the requested constraints."""
+
+    def __init__(self, violated: list[str], attempts: int) -> None:
+        super().__init__(
+            f"The solution still violates the constraints after {attempts} attempt(s): "
+            f"{', '.join(violated)}."
+        )
+        self.violated = violated
+        self.attempts = attempts
