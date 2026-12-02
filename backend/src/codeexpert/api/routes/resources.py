@@ -45,8 +45,10 @@ from codeexpert.api.schemas import (
     MoodleExportRequest,
     QuestionPage,
     QuestionResource,
+    SolutionUpdate,
     StatementUpdate,
     StatementView,
+    TestCaseUpdate,
     TestCaseView,
 )
 from codeexpert.api.statement_view import StatementParts, join_statement, split_statement
@@ -61,6 +63,7 @@ from codeexpert.domain import (
 )
 from codeexpert.errors import InvalidTransitionError, RunNotFoundError, TooManyRequestsError
 from codeexpert.export.moodle import export_questions, read_question
+from codeexpert.generation.edit import edit_solution, edit_testcase, remove_testcase
 from codeexpert.generation.job import (
     GenerationProgress,
     claim_resume,
@@ -107,6 +110,35 @@ def _open_question(
     if not visible_to(raw, teacher_id):
         raise not_found
     return workspace, QuestionDraft.model_validate(raw)
+
+
+def _open_editable(
+    question_id: str, store: ArtifactStore, teacher_id: str
+) -> tuple[RunWorkspace, QuestionDraft]:
+    """The question, if it is still `GERADA`: the only state a teacher may edit.
+
+    An approved question is final, and one still generating or that failed
+    verification has no complete solution to edit yet.
+    """
+    workspace, draft = _open_question(question_id, store, teacher_id)
+    current = read_progress(workspace).state
+    if current is not QuestionState.GERADA:
+        raise _conflict(
+            f"Question '{question_id}' is {current.value}; only GERADA can be edited.",
+            question_id,
+        )
+    return workspace, draft
+
+
+def _case_index(workspace: RunWorkspace, question_id: str, case_id: str) -> int:
+    """Position of `caso-N` in the stored cases, or a 404 saying which ids exist."""
+    count = len(workspace.read_json(TESTCASES)["testcases"])
+    number = case_id.removeprefix("caso-")
+    if case_id.startswith("caso-") and number.isdecimal() and 1 <= int(number) <= count:
+        return int(number) - 1
+    raise RunNotFoundError(
+        f"Test case '{case_id}' not found in question '{question_id}'. Use caso-1 to caso-{count}."
+    )
 
 
 def _conflict(message: str, question_id: str) -> InvalidTransitionError:
@@ -418,17 +450,66 @@ def update_statement(
     The parts are joined back into the single text the export reads. An approved
     question is final, so only GERADA is editable; anything else is a 409.
     """
-    workspace, draft = _open_question(question_id, store, teacher.id)
-    current = read_progress(workspace).state
-    if current is not QuestionState.GERADA:
-        raise _conflict(
-            f"Question '{question_id}' is {current.value}; only GERADA can be edited.",
-            question_id,
-        )
+    workspace, draft = _open_editable(question_id, store, teacher.id)
     statement = Statement.model_validate(workspace.read_json(STATEMENT))
     parts = StatementParts(text=update.text, input=update.input, output=update.output)
     edited = Statement(name=statement.name, statement=join_statement(statement.name, parts))
     workspace.write_json(STATEMENT, edited.model_dump(mode="json"))
+    return _resource(question_id, workspace, draft)
+
+
+@router.patch("/questions/{question_id}/solution", response_model=QuestionResource)
+def update_solution(
+    question_id: str,
+    update: SolutionUpdate,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+) -> QuestionResource:
+    """The teacher's edit of a GERADA solution, verified before it is saved.
+
+    It is compiled, checked against the requested structures and run on the
+    question's inputs; the expected outputs become what it prints. One that does
+    not compile, breaks the scope or does not finish is a 422 and nothing is
+    saved. Outputs are never accepted from the client.
+    """
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    edit_solution(workspace, update.code, runner)
+    return _resource(question_id, workspace, draft)
+
+
+@router.patch("/questions/{question_id}/test-cases/{case_id}", response_model=QuestionResource)
+def update_test_case(
+    question_id: str,
+    case_id: str,
+    update: TestCaseUpdate,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+) -> QuestionResource:
+    """Change a GERADA question's test case input; the output is recomputed by running the solution."""
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    edit_testcase(workspace, _case_index(workspace, question_id, case_id), update.input, runner)
+    return _resource(question_id, workspace, draft)
+
+
+@router.delete("/questions/{question_id}/test-cases/{case_id}", response_model=QuestionResource)
+def delete_test_case(
+    question_id: str,
+    case_id: str,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+) -> QuestionResource:
+    """Remove a test case from a GERADA question. The last one cannot be removed (409)."""
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    index = _case_index(workspace, question_id, case_id)
+    if len(workspace.read_json(TESTCASES)["testcases"]) == 1:
+        raise _conflict(
+            f"Question '{question_id}' needs at least one test case; edit it instead.",
+            question_id,
+        )
+    remove_testcase(workspace, index, runner)
     return _resource(question_id, workspace, draft)
 
 
