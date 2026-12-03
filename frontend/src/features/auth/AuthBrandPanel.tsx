@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import logoMono from '@/assets/brand/logo-mono.svg'
+import { Brand } from '@/components/ui'
 import { HeroScene } from '@/features/landing'
 import styles from './AuthBrandPanel.module.css'
 
@@ -10,8 +10,7 @@ export function AuthBrandPanel() {
   return (
     <aside className={styles.panel} aria-label="Sobre o Milani">
       <Link to="/" className={styles.brand}>
-        <img src={logoMono} alt="" width={38} height={24} className={styles.logo} />
-        <span>Milani</span>
+        <Brand tone="white" tagline size="lg" />
         <span className="visually-hidden">, voltar à página inicial</span>
       </Link>
 

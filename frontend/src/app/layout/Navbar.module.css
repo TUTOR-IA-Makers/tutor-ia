@@ -19,17 +19,7 @@
 
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
   text-decoration: none;
-}
-
-.logo {
-  width: var(--size-logo);
-  height: auto;
 }
 
 .nav {
