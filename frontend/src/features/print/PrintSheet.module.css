@@ -2,13 +2,33 @@
    kept when printing (print-color-adjust), but only as accents: text stays dark
    on white, so it reads well even from a black-and-white printer. */
 .sheet {
-  display: grid;
-  gap: var(--space-6);
   max-width: 48rem;
   margin: 0 auto;
   color: var(--color-text);
   font-family: var(--font-sans);
   print-color-adjust: exact;
+}
+
+/* Vertical stacks are plain block flow with margins, never grid or flex with
+   gap. Chrome fragments those badly: when an example moves whole to the next
+   page, a grid container does not grow with it, so the next question was drawn
+   over it and an empty page was left at the end. The :not(:first-child) form
+   outranks the `margin: 0` that resets the lists below. */
+.sheet > :not(:first-child) {
+  margin-top: var(--space-6);
+}
+
+.questions > :not(:first-child) {
+  margin-top: var(--space-8);
+}
+
+.text > :not(:first-child) {
+  margin-top: var(--space-2);
+}
+
+.examples > :not(:first-child),
+.exampleList > :not(:first-child) {
+  margin-top: var(--space-2);
 }
 
 .header {
@@ -81,8 +101,6 @@
 }
 
 .questions {
-  display: grid;
-  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -130,8 +148,6 @@
 }
 
 .text {
-  display: grid;
-  gap: var(--space-2);
   line-height: 1.55;
 }
 
@@ -142,14 +158,10 @@
 }
 
 .examples {
-  display: grid;
-  gap: var(--space-2);
   margin-top: var(--space-4);
 }
 
 .exampleList {
-  display: grid;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;

@@ -19,15 +19,12 @@
 
 /* The paper's margins, drawn by the document itself. The page has none of its
    own (@page below): with a margin, Chrome prints its own date, title and URL
-   in it. The table's header and footer rows repeat on every printed page, so
-   every page gets the same top and bottom margin. */
-.frame {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.frame td {
-  padding: 0;
+   in it. `box-decoration-break: clone` repeats this padding on every printed
+   page. An earlier version put the sheet in a table cell to repeat a header
+   and footer row instead; Chrome fragments table cells badly, and an example
+   was drawn over the next question, with a blank page at the end. */
+.paper {
+  box-decoration-break: clone;
 }
 
 .pageFooter {
@@ -51,12 +48,8 @@
     display: none;
   }
 
-  .pageTop {
-    height: 14mm;
-  }
-
-  .pageBottom {
-    height: 18mm;
+  .paper {
+    padding: 14mm 0 18mm;
   }
 
   /* A fixed element prints on every page: Milani's signature at the foot. */

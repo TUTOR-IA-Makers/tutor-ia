@@ -89,29 +89,9 @@ export function PrintPage() {
         <LoadingState label="Preparando a lista de exercícios" />
       ) : (
         <>
-          <table className={styles.frame}>
-            <thead>
-              <tr>
-                <td>
-                  <div className={styles.pageTop} />
-                </td>
-              </tr>
-            </thead>
-            <tfoot>
-              <tr>
-                <td>
-                  <div className={styles.pageBottom} />
-                </td>
-              </tr>
-            </tfoot>
-            <tbody>
-              <tr>
-                <td>
-                  <PrintSheet questions={results.map((result) => result.data)} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div className={styles.paper}>
+            <PrintSheet questions={results.map((result) => result.data)} />
+          </div>
           <p className={styles.pageFooter} aria-hidden="true">
             {BRAND_NAME} · {BRAND_TAGLINE}
           </p>
