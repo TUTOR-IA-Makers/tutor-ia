@@ -458,6 +458,25 @@ class TestReviewActions:
         assert response.status_code == 409
         assert response.json()["run_id"] == generated
 
+    def test_export_refusal_names_every_question_not_approved(
+        self, client, generated, statement_response
+    ) -> None:
+        questions = [generated]
+        for _ in range(2):
+            client.fake_llm._responses = [statement_response, SOLUTION_SOURCE, INPUTS]
+            questions.append(_create(client))
+            _poll(client, questions[-1])
+        approved, *not_approved = questions
+        client.post(f"/api/v1/questions/{approved}/approve", json={"approved_by": "Profa. Ana"})
+
+        response = client.post("/api/v1/exports/moodle", json={"question_ids": questions})
+
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert all(f"'{question_id}' (GERADA)" in detail for question_id in not_approved)
+        assert approved not in detail
+        assert response.json()["run_id"] == not_approved[0]
+
     def test_export_with_no_questions_is_422(self, client) -> None:
         assert client.post("/api/v1/exports/moodle", json={"question_ids": []}).status_code == 422
 

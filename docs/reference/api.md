@@ -574,7 +574,7 @@ Um arquivo XML do Moodle CodeRunner com as questões escolhidas, na própria res
 { "question_ids": ["20261105T142233Z-1a2b3c4d", "20261105T150010Z-5e6f7a8b"] }
 ```
 
-De 1 a 200 ids; repetidos contam uma vez. Só questões `APROVADA` saem: se alguma não for, a resposta é `409` com o `run_id` dela e nada é exportado. Erros: `404`, `409`, `422`.
+De 1 a 200 ids; repetidos contam uma vez. Só questões `APROVADA` saem: se alguma não for, a resposta é `409`, o `detail` cita todas as que não estão aprovadas com o estado de cada uma, o `run_id` é a primeira delas e nada é exportado. Erros: `404`, `409`, `422`.
 
 ### Cota de geração {#cota}
 
