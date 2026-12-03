@@ -1,16 +1,9 @@
 import { FilePlus2, Plus, SearchX } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  LinkButton,
-  LoadingState,
-  PageHeader,
-} from '@/components/ui'
+import { Button, EmptyState, LinkButton, LoadingState, PageHeader } from '@/components/ui'
 import { hasActiveFilters } from '@/domain'
-import { describeError } from '@/lib/http'
 import { useQuestionList } from '@/features/questions'
+import { RequestErrorState } from '@/features/session'
 import { ExportDialog } from './ExportDialog'
 import { LibraryFilterBar } from './LibraryFilterBar'
 import { QuestionGrid } from './QuestionGrid'
@@ -35,7 +28,6 @@ export function LibraryView() {
     <div className={styles.page}>
       <PageHeader
         title="Biblioteca de questões"
-        description="Organize e revise seus exercícios de programação em C."
         actions={
           <LinkButton to="/gerar" variant="primary" size="lg" icon={Plus}>
             Gerar questão
@@ -92,15 +84,13 @@ function LibraryContent({
 }: LibraryContentProps) {
   if (state.isPending) return <LoadingState label="Carregando questões" />
   if (state.isError) {
-    const { title, message } = describeError(state.error)
-    return <ErrorState title={title} message={message} onRetry={() => void state.refetch()} />
+    return <RequestErrorState error={state.error} onRetry={() => void state.refetch()} />
   }
   if (isEmpty && filtered) {
     return (
       <EmptyState
         icon={SearchX}
         title="Nenhuma questão com esses filtros"
-        description="Tente outro termo de busca ou limpe os filtros."
         action={<Button onClick={onClearFilters}>Limpar filtros</Button>}
       />
     )
@@ -110,7 +100,6 @@ function LibraryContent({
       <EmptyState
         icon={FilePlus2}
         title="Sua biblioteca está vazia"
-        description="Gere a primeira questão. Ela aparece aqui para revisão assim que ficar pronta."
         action={
           <LinkButton to="/gerar" variant="primary" icon={Plus}>
             Gerar primeira questão

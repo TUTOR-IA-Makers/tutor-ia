@@ -26,21 +26,23 @@ from codeexpert.api.schemas import (
     QuestionDetail,
     QuestionStateResponse,
     RunRequest,
+    ScopeResponse,
     StatementRequest,
     StatementResponse,
     TestCaseResponse,
 )
-from codeexpert.domain import Constraints, QuestionState, Statement, TestCase
+from codeexpert.domain import Constraints, QuestionState, ScopeVerdict, Statement, load_testcases
 from codeexpert.errors import RunNotFoundError
-from codeexpert.export import export_question
+from codeexpert.export import export_run
 from codeexpert.generation import (
+    check_scope,
     create_question,
     generate_code,
     generate_inputs,
     generate_statement,
     generate_testcases,
 )
-from codeexpert.workspace import INPUTS, SOLUTION, STATEMENT, TESTCASES
+from codeexpert.workspace import INPUTS, SCOPE, SOLUTION, STATEMENT, TESTCASES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["generation"])
@@ -66,6 +68,17 @@ async def gen_code(request: RunRequest, store: StoreDep, llm: LLMDep) -> CodeRes
     return CodeResponse(run_id=workspace.run_id, code=generate_code(workspace, llm))
 
 
+@router.post("/check_scope", response_model=ScopeResponse)
+async def check_scope_endpoint(request: RunRequest, store: StoreDep) -> ScopeResponse:
+    """Step 2b. Which structures `solution.c` uses, against the requested ones. No model call.
+
+    A violation is reported, not refused: the answer is `200` with `satisfied: false`.
+    """
+    workspace = open_run(request.run_id, store)
+    verdict = check_scope(workspace)
+    return ScopeResponse(run_id=workspace.run_id, **verdict.model_dump(exclude={"satisfied"}))
+
+
 @router.post("/gen_inputs", response_model=InputResponse)
 async def gen_inputs(request: InputRequest, store: StoreDep, llm: LLMDep) -> InputResponse:
     """Step 3."""
@@ -87,12 +100,16 @@ async def gen_testcases(
 
 @router.post("/export_moodle_xml_question", response_model=ExportResponse)
 async def export_moodle_xml_question(request: RunRequest, store: StoreDep) -> ExportResponse:
-    """Step 5. Appends to the questionnaire file rather than replacing it."""
+    """Step 5: completes the run, then returns its question as Moodle XML if it is APROVADA.
+
+    A run just generated is completed (it becomes GERADA and can be reviewed) and
+    the XML is refused with 409 until it is approved. Writes no file.
+    """
     workspace = open_run(request.run_id, store)
-    result = export_question(workspace)
+    result = export_run(workspace)
     return ExportResponse(
         run_id=workspace.run_id,
-        file_path=str(result.file_path),
+        xml=result.xml,
         question_count=result.question_count,
     )
 
@@ -104,7 +121,7 @@ async def create_question_endpoint(
     llm: LLMDep,
     runner: RunnerDep,
 ) -> CreateQuestionResponse:
-    """All five steps in one call."""
+    """Every step in one call. No XML: the question is GERADA until someone approves it."""
     workspace = (
         open_run(request.statement_request.run_id, store)
         if request.statement_request.run_id
@@ -121,13 +138,9 @@ async def create_question_endpoint(
         state=workspace.state,
         statement=result.statement,
         code=result.code,
+        scope=result.scope,
         inputs=result.inputs,
         testcases=result.testcases,
-        export=ExportResponse(
-            run_id=result.run_id,
-            file_path=str(result.export.file_path),
-            question_count=result.export.question_count,
-        ),
     )
 
 
@@ -146,10 +159,13 @@ async def get_question(run_id: str, store: StoreDep) -> QuestionDetail:
         state=workspace.state,
         statement=Statement.model_validate(workspace.read_json(STATEMENT)),
         code=workspace.read_text(SOLUTION),
+        scope=(
+            ScopeVerdict.model_validate(workspace.read_json(SCOPE))
+            if workspace.exists(SCOPE)
+            else None
+        ),
         inputs=workspace.read_json(INPUTS)["inputs"],
-        testcases=[
-            TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]
-        ],
+        testcases=load_testcases(workspace.read_json(TESTCASES)["testcases"]),
         metadata=workspace.read_metadata(),
     )
 

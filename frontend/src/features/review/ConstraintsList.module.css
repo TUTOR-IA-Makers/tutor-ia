@@ -29,7 +29,9 @@
 }
 
 .groupTitle {
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
+  letter-spacing: normal;
 }
 
 .empty {
@@ -70,8 +72,13 @@
   font-weight: var(--weight-semibold);
 }
 
-.detail {
+.detail,
+.implicit {
   color: var(--color-text-muted);
+}
+
+.implicit {
+  font-weight: var(--weight-regular);
 }
 
 @media (width < 1024px) {

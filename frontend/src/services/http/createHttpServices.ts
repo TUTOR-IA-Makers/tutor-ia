@@ -52,15 +52,17 @@ export function createHttpServices({
       create: (draft) => api.post(ENDPOINTS.questions, createdDto, { body: fromDraft(draft) }),
       generation: async (id, options = {}) =>
         toGeneration(await api.get(ENDPOINTS.generation(id), generationDto, options)),
+      runTestCases: async (id) => toQuestion(await api.post(ENDPOINTS.testRuns(id), questionDto)),
       approve: async (id) => toQuestion(await api.post(ENDPOINTS.approve(id), questionDto)),
       reject: async (id) => toQuestion(await api.post(ENDPOINTS.reject(id), questionDto)),
       regenerate: (id) => api.post(ENDPOINTS.regenerate(id), createdDto),
+      resume: async (id) => toGeneration(await api.post(ENDPOINTS.resume(id), generationDto)),
       updateStatement: async (id, statement) =>
         toQuestion(
           await api.patch(ENDPOINTS.statement(id), questionDto, { body: fromStatement(statement) }),
         ),
       exportMoodleXml: (ids) =>
-        api.download(ENDPOINTS.moodleExport, 'questoes_codeexpert.xml', {
+        api.download(ENDPOINTS.moodleExport, 'questoes_milani.xml', {
           method: 'POST',
           body: { question_ids: ids },
         }),

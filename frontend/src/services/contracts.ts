@@ -30,9 +30,12 @@ export interface QuestionsService {
   get(id: string, options?: CallOptions): Promise<Question>
   create(draft: QuestionDraft): Promise<{ id: string }>
   generation(id: string, options?: CallOptions): Promise<Generation>
+  /** Runs the solution again and fills each case's obtained output and result. */
+  runTestCases(id: string): Promise<Question>
   approve(id: string): Promise<Question>
   reject(id: string): Promise<Question>
   regenerate(id: string): Promise<{ id: string }>
+  resume(id: string): Promise<Generation>
   updateStatement(id: string, statement: Statement): Promise<Question>
   exportMoodleXml(ids: readonly string[]): Promise<ExportedFile>
 }

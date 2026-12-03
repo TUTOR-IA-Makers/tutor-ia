@@ -16,16 +16,21 @@ from datetime import UTC, datetime
 from typing import Any, NoReturn
 from uuid import uuid4
 
-from codeexpert.domain import JobRecord, JobState, QuestionState, RunMetadata
+from codeexpert.domain import JobRecord, JobState, QuestionState, RunMetadata, load_testcases
 from codeexpert.errors import InvalidTransitionError, MissingArtefactError, RunNotFoundError
-from codeexpert.lifecycle import check_transition
+from codeexpert.lifecycle import check_approvable, check_transition
 from codeexpert.store import ArtifactStore
 
 STATEMENT = "statement.json"
 SOLUTION = "solution.c"
+# The scope check's verdict on solution.c. See docs/adr/0022.
+SCOPE = "scope.json"
 BINARY = "solution"
 INPUTS = "inputs.json"
 TESTCASES = "testcases.json"
+# The last time the stored solution was run against TESTCASES again. Optional:
+# a question nobody re-ran has none, and its cases read as "not executed".
+TESTRUN = "testrun.json"
 META = "meta.json"
 # What the teacher asked for, verbatim. The constraints derived from it lose
 # information (ten contents become four axes), so the original is kept.
@@ -41,6 +46,7 @@ RUN_ID_PATTERN = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 _HINTS = {
     STATEMENT: "Generate a statement first (POST /gen_statement).",
     SOLUTION: "Generate a solution first (POST /gen_code).",
+    SCOPE: "Check the solution's scope first (POST /check_scope).",
     INPUTS: "Generate inputs first (POST /gen_inputs).",
     TESTCASES: "Generate test cases first (POST /gen_testcases).",
 }
@@ -123,12 +129,14 @@ class RunWorkspace:
         Idempotent: on a question that is already `APROVADA` nothing is written
         and the first approval's record is returned, whoever asks. Every other
         state is judged by `codeexpert.lifecycle`, so `FALHOU_VERIFICACAO` and the
-        rest raise `InvalidTransitionError`.
+        rest raise `InvalidTransitionError`, and so does a question without both a
+        public and a private test case.
         """
         current = self.state
         if current is QuestionState.APROVADA:
             return self.read_metadata()
         check_transition(self.run_id, current, QuestionState.APROVADA)
+        check_approvable(self.run_id, load_testcases(self.read_json(TESTCASES)["testcases"]))
 
         metadata = self.read_metadata().model_copy(
             update={

@@ -1,5 +1,19 @@
-"""Rendering a generated question into Moodle CodeRunner XML."""
+"""Rendering approved questions into Moodle CodeRunner XML."""
 
-from codeexpert.export.moodle import ExportResult, export_question
+from codeexpert.export.moodle import (
+    ExportQuestion,
+    ExportResult,
+    export_questions,
+    export_run,
+    read_question,
+    read_questions,
+)
 
-__all__ = ["ExportResult", "export_question"]
+__all__ = [
+    "ExportQuestion",
+    "ExportResult",
+    "export_questions",
+    "export_run",
+    "read_question",
+    "read_questions",
+]

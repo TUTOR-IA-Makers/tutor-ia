@@ -2,24 +2,36 @@
 
 <p class="lead">O arquivo gerado é um XML de perguntas no formato nativo do Moodle, com questões do tipo CodeRunner <code>c_program</code>. Esta página cobre a importação, o que cada questão contém e o que conferir antes de usar com alunos.</p>
 
-<span class="ce-badge ce-status--done">Implementado</span> Exportação para `var/questions/Moodle_Questionnaire.xml`. Download pela interface e exportação só de questões aprovadas estão <span class="ce-badge ce-status--planned">Planejados</span> ([Roadmap](../product/roadmap.md#revisao-e-aprovacao)).
+<span class="ce-badge ce-status--done">Implementado</span> Exportação de uma questão por vez: a etapa 5 devolve o XML na resposta, sem gravar arquivo no servidor. Só questões aprovadas são exportadas (G3-4), e os casos de teste privados saem ocultos (G1-4). Download pela interface e exportação de várias questões num XML só estão <span class="ce-badge ce-status--planned">Planejados</span> ([Roadmap](../product/roadmap.md#revisao-e-aprovacao)).
 
 ## Pré-requisito
 
 O plugin **CodeRunner** precisa estar instalado no Moodle de destino. Sem ele, a importação falha com "tipo de questão desconhecido".
 
+## Obter o XML
+
+A etapa 5 devolve o XML da questão no campo `xml`, **se ela estiver `APROVADA`**; senão responde `409` e não há XML ([API](../reference/api.md#post-export_moodle_xml_question)). Para uma questão aprovada, pode ser chamada de novo a qualquer momento — inclusive para uma gerada por `POST /api/v1/questions` — e devolve o mesmo XML:
+
+```bash
+API=http://127.0.0.1:8000
+curl -s -X POST $API/export_moodle_xml_question -H "Content-Type: application/json" \
+  -d '{"run_id": "<run_id>"}' | jq -r .xml > questao.xml
+```
+
+Cada XML contém uma questão só, numerada 1. Para montar uma lista com várias, importe um arquivo por questão; um XML com uma seleção inteira é o G1-6 (<span class="ce-badge ce-status--planned">Planejado</span>).
+
 ## Importar
 
 1. No curso: **Banco de questões → Importar**.
 2. Formato: **Formato Moodle XML**.
-3. Envie `var/questions/Moodle_Questionnaire.xml`.
+3. Envie `questao.xml`.
 4. **Importar**. O Moodle lista os títulos das questões importadas.
 
 Para validar o XML antes de enviar:
 
 ```bash
-python3 -c "import xml.etree.ElementTree as ET; ET.parse('var/questions/Moodle_Questionnaire.xml'); print('XML válido')"
-grep -c '<question type="coderunner"' var/questions/Moodle_Questionnaire.xml    # quantas questões
+python3 -c "import xml.etree.ElementTree as ET; ET.parse('questao.xml'); print('XML válido')"
+grep -c '<question type="coderunner"' questao.xml    # quantas questões
 ```
 
 ## O que cada questão contém
@@ -31,12 +43,10 @@ grep -c '<question type="coderunner"' var/questions/Moodle_Questionnaire.xml    
 | `coderunnertype` | `c_program` | Fixo no exportador |
 | `answer` | Solução de referência | `solution.c` |
 | `testcases` | Um por entrada | `testcases.json` |
-| `tags` | `Gerado por IA`, a dificuldade pedida, `Nao revisado` | `meta.json` |
+| `tags` | `Gerado por IA`, a dificuldade pedida, `Revisado` | `meta.json`; `Revisado` é verdade porque só questão aprovada é exportada |
 | `defaultgrade` `1`, `penalty` `0`, `allornothing` `0`, `answerboxlines` `18`, `validateonsave` `1` | Fixos | `export/templates/question.xml` |
 
-**Casos de teste:** os **três primeiros** são marcados como exemplo (`useasexample="1"`) e aparecem para o aluno; os demais ficam ocultos. A escolha é pela ordem em que o modelo devolveu as entradas, não por critério pedagógico. Para mudar quais aparecem, reordene `var/runs/<run_id>/testcases.json` antes de exportar.
-
-A etiqueta `Nao revisado` é literal: não existe fluxo de aprovação. Ela só vira `Revisado` quando `meta.json` tiver `reviewed: true`, e nada no serviço altera esse campo hoje.
+**Casos de teste:** os casos `publico` são exemplo (`useasexample="1"`, `display` `SHOW`) e aparecem para o aluno; os `privado` ficam ocultos (`useasexample="0"`, `display` `HIDE`), e o aluno vê só se passou. Por padrão os três primeiros são públicos, mas nunca o último; o professor muda a visibilidade de cada caso antes de aprovar ([Rótulos dos casos](../reference/api.md#rotulos-dos-casos)). Toda questão exportada tem ao menos um de cada.
 
 ## Antes de usar com alunos
 
@@ -44,7 +54,7 @@ A etiqueta `Nao revisado` é literal: não existe fluxo de aprovação. Ela só 
 - [ ] A solução respeita as restrições pedidas (ex.: sem `for` numa questão sem repetição).
 - [ ] A solução é determinística — sem `rand()`, `srand(time(NULL))`, `clock()` ou endereço de ponteiro impresso.
 - [ ] Nenhuma saída esperada está vazia.
-- [ ] Os três primeiros casos são bons exemplos.
+- [ ] Os casos públicos são bons exemplos, e os privados cobrem o que o aluno não deveria só copiar.
 - [ ] Ao salvar a questão no Moodle, a validação (`validateonsave`) passa.
 
 | Problema no Moodle | Causa |
