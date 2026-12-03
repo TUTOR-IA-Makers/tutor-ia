@@ -522,19 +522,25 @@ def export_moodle(
 ) -> Response:
     """One Moodle CodeRunner XML file with the chosen questions, for download.
 
-    Only APROVADA questions are exported: a 409 names the first that is not,
-    and nothing is sent.
+    Only APROVADA questions are exported. If any is not, the 409 names every one
+    of them, so the teacher fixes the selection in one pass instead of one
+    refusal per question, and nothing is sent.
     """
     workspaces = []
+    refused: list[tuple[str, QuestionState]] = []
     for question_id in dict.fromkeys(request.question_ids):
         workspace, _ = _open_question(question_id, store, teacher.id)
         state = read_progress(workspace).state
         if state is not QuestionState.APROVADA:
-            raise _conflict(
-                f"Question '{question_id}' is {state.value}; only APROVADA can be exported.",
-                question_id,
-            )
+            refused.append((question_id, state))
         workspaces.append(workspace)
+    if refused:
+        names = ", ".join(f"'{question_id}' ({state.value})" for question_id, state in refused)
+        raise _conflict(
+            f"Only APROVADA questions can be exported; not approved: {names}. "
+            "Approve them or remove them from the selection.",
+            refused[0][0],
+        )
     return Response(
         content=export_questions([read_question(workspace) for workspace in workspaces]),
         media_type="application/xml",

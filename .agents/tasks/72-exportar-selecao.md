@@ -25,9 +25,9 @@ templates. A importação manual num Moodle real, que é verificação humana.
 
 ## Plan
 
-- [ ] Rota junta todas as não aprovadas antes de recusar
-- [ ] Testes: várias recusadas são citadas; a aprovada não é
-- [ ] `docs/reference/api.md` atualizado
+- [x] Rota junta todas as não aprovadas antes de recusar
+- [x] Testes: várias recusadas são citadas; a aprovada não é
+- [x] `docs/reference/api.md` atualizado
 
 ## Decisions taken along the way
 
@@ -36,4 +36,6 @@ templates. A importação manual num Moodle real, que é verificação humana.
 
 ## Verification
 
-<a preencher>
+`make check` passou. O teste novo falha sem a mudança na rota.
+
+Pendente (humano): importar num Moodle real um XML com 2+ questões e registrar o resultado na issue #72.
