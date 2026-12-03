@@ -74,6 +74,10 @@ class TooManyRequestsError(CodeExpertError):
         self.retry_after = retry_after
 
 
+class BatchTooLargeError(CodeExpertError):
+    """A batch larger than the daily generation limit: it would never fit, so no wait helps."""
+
+
 class LLMError(CodeExpertError):
     """The language model provider failed or answered in an unusable shape."""
 

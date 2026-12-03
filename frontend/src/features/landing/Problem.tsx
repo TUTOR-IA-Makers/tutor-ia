@@ -1,5 +1,5 @@
 import { ClipboardList, FileCode2, FileDown, FlaskConical, Terminal } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import { Icon } from '@/components/ui'
 import styles from './Problem.module.css'
 import { useScrollProgress } from './useScrollProgress'
@@ -14,12 +14,31 @@ const STEPS = [
   { icon: FileDown, title: 'Moodle', x: -110, y: 40, z: 60, r: 15 },
 ] as const
 
+// Half the pinned block's height, so the CSS can stick it centred on screen.
+function usePinHalf(section: RefObject<HTMLElement | null>) {
+  const pin = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const block = pin.current
+    const owner = section.current
+    if (!block || !owner || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      owner.style.setProperty('--pin-half', `${String(block.offsetHeight / 2)}px`)
+    })
+    observer.observe(block)
+    return () => {
+      observer.disconnect()
+    }
+  }, [section])
+  return pin
+}
+
 export function Problem() {
   const ref = useScrollProgress<HTMLElement>()
+  const pin = usePinHalf(ref)
 
   return (
     <section ref={ref} className={styles.section} aria-labelledby="problema-titulo">
-      <div className={styles.pin}>
+      <div ref={pin} className={styles.pin}>
         <h2 id="problema-titulo" className={styles.title}>
           <span>Cinco etapas soltas.</span> <span className={styles.after}>Um único fluxo.</span>
         </h2>

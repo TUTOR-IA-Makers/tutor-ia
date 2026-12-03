@@ -1,4 +1,4 @@
-import { Check, RotateCcw, X } from 'lucide-react'
+import { Check, RotateCcw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Callout, Dialog, LinkButton, Spinner } from '@/components/ui'
 import { can, failureSummary, passedCount, type Generation, type Question } from '@/domain'
@@ -6,6 +6,7 @@ import { GenerationFailure, ResumeGenerationButton } from '@/features/progress'
 import {
   QuestionStatusBadge,
   useApproveQuestion,
+  useDeleteQuestion,
   useGeneration,
   useRegenerateQuestion,
   useRejectQuestion,
@@ -56,8 +57,10 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
   const regenerate = useRegenerateQuestion(question.id)
   const generation = useGeneration(question.id, question.status === 'FALHOU_VERIFICACAO')
   const resumable = question.status === 'FALHOU_VERIFICACAO' && generation.data?.resumable === true
+  const remove = useDeleteQuestion(question.id)
   const [confirmingReject, setConfirmingReject] = useState(false)
-  const busy = approve.isPending || reject.isPending || regenerate.isPending
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const busy = approve.isPending || reject.isPending || regenerate.isPending || remove.isPending
 
   return (
     <aside className={styles.sidebar} aria-labelledby="review-sidebar-title">
@@ -117,7 +120,54 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
             Exportar na biblioteca
           </LinkButton>
         )}
+        {can(question.status, 'delete') && (
+          <Button
+            variant="ghost"
+            block
+            icon={Trash2}
+            disabled={busy}
+            onClick={() => {
+              setConfirmingDelete(true)
+            }}
+          >
+            Excluir questão
+          </Button>
+        )}
       </div>
+      <Dialog
+        open={confirmingDelete}
+        onClose={() => {
+          setConfirmingDelete(false)
+        }}
+        icon={Trash2}
+        title="Excluir questão?"
+        description="A questão sai da biblioteca e não pode ser recuperada."
+        footer={
+          <>
+            <Button
+              onClick={() => {
+                setConfirmingDelete(false)
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              isLoading={remove.isPending}
+              onClick={() => {
+                remove.mutate(undefined, {
+                  onSettled: () => {
+                    setConfirmingDelete(false)
+                  },
+                })
+              }}
+            >
+              Excluir questão
+            </Button>
+          </>
+        }
+      />
       <Dialog
         open={confirmingReject}
         onClose={() => {

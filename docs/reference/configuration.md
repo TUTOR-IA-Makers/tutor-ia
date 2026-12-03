@@ -43,7 +43,7 @@ Lidas por `Settings` em `backend/src/codeexpert/settings.py`, com prefixo `CODEE
 | `CODEEXPERT_DATABASE_URL` | *(vazia)* | Conexão do Postgres, obrigatória com `postgres`. Tem senha: trate como segredo, também aceita `/run/secrets/codeexpert_database_url` |
 | `CODEEXPERT_SESSION_COOKIE_SECURE` | `true` | Marca o cookie de sessão como `Secure`. Desligue só para testar por http num host que não seja `localhost` ou `127.0.0.1` ([ADR-0021](../adr/0021-accounts-sessions-and-question-ownership.md)) |
 | `CODEEXPERT_SESSION_TTL_HOURS` | `168` | Validade da sessão em horas (7 dias) |
-| `CODEEXPERT_DAILY_GENERATION_LIMIT` | `20` | Gerações que cada professor pode iniciar em 24 horas. Acima disso a API responde `429` com `Retry-After` |
+| `CODEEXPERT_DAILY_GENERATION_LIMIT` | `0` | Gerações que cada professor pode iniciar em 24 horas. Acima disso a API responde `429` com `Retry-After`. `0` desliga o limite, e é o padrão por enquanto (#88) |
 | `CODEEXPERT_WORKSPACE_ROOT` | `var/runs` | Diretórios das execuções, quando o backend é `local` |
 | `CODEEXPERT_COMPILE_TIMEOUT_SECONDS` | `20` | Timeout da compilação |
 | `CODEEXPERT_RUN_TIMEOUT_SECONDS` | `5` | Timeout de **cada** execução do binário |

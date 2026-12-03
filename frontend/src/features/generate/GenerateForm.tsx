@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import {
   BackLink,
@@ -12,14 +12,19 @@ import {
   Panel,
   Select,
   Textarea,
+  useToast,
 } from '@/components/ui'
 import { CONTENTS, type QuestionDraft } from '@/domain'
 import { describeError } from '@/lib/http'
-import { questionPath, useCreateQuestion } from '@/features/questions'
+import { questionPath, useCreateQuestion, useCreateQuestionBatch } from '@/features/questions'
+import { BatchPlanPreview } from './BatchPlanPreview'
 import { DifficultyField } from './DifficultyField'
 import {
   CONTEXT_MAX,
+  DEFAULT_QUESTION_COUNT,
   DEFAULT_VALUES,
+  QUESTIONS_MAX,
+  QUESTIONS_MIN,
   generateSchema,
   TEST_CASE_HINTS_MAX,
   TEST_CASES_MAX,
@@ -38,7 +43,9 @@ export interface GenerateFormProps {
 
 export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormProps) {
   const navigate = useNavigate()
+  const toast = useToast()
   const create = useCreateQuestion()
+  const createBatch = useCreateQuestionBatch()
   const catalog = useStructureCatalog()
   const {
     control,
@@ -46,9 +53,16 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<GenerateFormValues>({ resolver: zodResolver(generateSchema), defaultValues })
+  } = useForm<GenerateFormValues>({
+    resolver: zodResolver(generateSchema),
+    // The count belongs to this submit, not to the draft: it is not stored with
+    // the question, so regenerating one never starts a whole batch again.
+    defaultValues: { ...defaultValues, questionCount: DEFAULT_QUESTION_COUNT },
+  })
+  const questionCount = useWatch({ control, name: 'questionCount' })
+  const structures = useWatch({ control, name: 'structures' })
 
-  const submit = handleSubmit((draft) => {
+  const submit = handleSubmit(({ questionCount: count, ...draft }) => {
     if (!catalog.data?.length || catalog.isError) return
     const known = new Set(catalog.data.map(({ id }) => id))
     if (
@@ -61,14 +75,33 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
       })
       return
     }
-    create.mutate(draft, {
-      onSuccess: ({ id }) => {
-        void navigate(questionPath(id))
+    if (count === 1) {
+      create.mutate(draft, {
+        onSuccess: ({ id }) => {
+          void navigate(questionPath(id))
+        },
+      })
+      return
+    }
+    // Several questions have no single progress screen; the library shows each
+    // one's state and refreshes itself while any is still generating.
+    createBatch.mutate(
+      { draft, count },
+      {
+        onSuccess: ({ ids }) => {
+          toast.show({
+            tone: 'info',
+            title: `Gerando ${String(ids.length)} questões`,
+            description: 'Elas aparecem na biblioteca e são geradas uma depois da outra.',
+          })
+          void navigate('/biblioteca')
+        },
       },
-    })
+    )
   })
 
-  const failure = create.isError ? describeError(create.error) : null
+  const error = create.error ?? createBatch.error
+  const failure = error ? describeError(error) : null
 
   return (
     <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
@@ -95,6 +128,30 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
               />
             )}
           />
+          <Field
+            label="Quantidade de questões"
+            hint="No lote, as estruturas obrigatórias são combinadas entre as questões."
+            error={errors.questionCount?.message}
+          >
+            {(fieldProps) => (
+              <Controller
+                control={control}
+                name="questionCount"
+                render={({ field }) => (
+                  <NumberStepper
+                    {...fieldProps}
+                    value={field.value}
+                    min={QUESTIONS_MIN}
+                    max={QUESTIONS_MAX}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    decrementLabel="Diminuir questões"
+                    incrementLabel="Aumentar questões"
+                  />
+                )}
+              />
+            )}
+          </Field>
           <Field label="Quantidade de casos de teste" error={errors.testCaseCount?.message}>
             {(fieldProps) => (
               <Controller
@@ -184,6 +241,9 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
           )}
         </div>
       </div>
+      {questionCount > 1 && catalog.data?.length ? (
+        <BatchPlanPreview structures={structures} count={questionCount} options={catalog.data} />
+      ) : null}
       {failure && (
         <Callout tone="danger" title={failure.title} role="alert">
           {failure.message}
@@ -196,9 +256,9 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
           variant="primary"
           size="lg"
           disabled={!catalog.data?.length || catalog.isError}
-          isLoading={create.isPending}
+          isLoading={create.isPending || createBatch.isPending}
         >
-          Gerar questão
+          {questionCount > 1 ? `Gerar ${String(questionCount)} questões` : 'Gerar questão'}
         </Button>
       </div>
     </form>

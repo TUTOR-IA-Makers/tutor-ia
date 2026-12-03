@@ -18,6 +18,7 @@ from codeexpert.domain import (
     Difficulty,
     check_exclusive,
 )
+from codeexpert.generation.batch import plan_required
 
 RATING_MIN = 500
 RATING_MAX = 3500
@@ -99,3 +100,25 @@ def to_constraints(draft: QuestionDraft) -> Constraints:
         difficulty=difficulty_from_rating(draft.difficulty_max),
         axis=CONTENT_AXIS[draft.content_id],
     )
+
+
+def plan_structures(structures: StructureRules, count: int) -> list[StructureRules]:
+    """The three lists of each question of a batch: required shared out, the rest kept."""
+    return [
+        structures.model_copy(update={"required": required}, deep=True)
+        for required in plan_required(structures.required, count)
+    ]
+
+
+def plan_batch(draft: QuestionDraft, count: int) -> list[QuestionDraft]:
+    """One draft per question of a batch, with the required structures shared out.
+
+    The teacher's required list is what the batch covers, not what every
+    question must use (`codeexpert.generation.batch`). Allowed and forbidden hold
+    for every question. Each draft is what that question stores, so its review
+    screen judges it by its own structures and regenerating it repeats them.
+    """
+    return [
+        draft.model_copy(update={"structures": structures}, deep=True)
+        for structures in plan_structures(draft.structures, count)
+    ]

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import {
-  ClosingCall,
   Demo,
   ExecutionProof,
   Faq,
@@ -27,7 +26,6 @@ export function LandingPage() {
       <Demo />
       <Scope />
       <Faq />
-      <ClosingCall />
     </>
   )
 }

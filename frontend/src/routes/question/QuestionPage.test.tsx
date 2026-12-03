@@ -33,7 +33,7 @@ describe('QuestionPage', () => {
     const actions = within(sidebar)
       .getAllByRole('button')
       .map((button) => button.textContent)
-    expect(actions).toEqual(['Retomar geração', 'Gerar de novo'])
+    expect(actions).toEqual(['Retomar geração', 'Gerar de novo', 'Excluir questão'])
     await user.click(screen.getByRole('button', { name: 'Retomar geração' }))
     expect(await screen.findByRole('heading', { name: 'Acompanhar geração' })).toBeInTheDocument()
     const current = screen.getAllByRole('listitem').find((item) => item.ariaCurrent === 'step')

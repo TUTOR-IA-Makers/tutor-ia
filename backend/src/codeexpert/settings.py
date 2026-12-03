@@ -64,7 +64,9 @@ class Settings(BaseSettings):
     session_ttl_hours: int = Field(default=7 * 24, gt=0)
     # Generations one teacher may start in any 24 hours. Each one is paid to the
     # model provider, so the limit is the bill's ceiling, not a courtesy.
-    daily_generation_limit: int = Field(default=20, ge=1)
+    # 0 turns it off, and is the default for now (#88): the team asked for no
+    # quota while the batch is being tried out. Set it again to bring it back.
+    daily_generation_limit: int = Field(default=0, ge=0)
 
     # ── Scope verification ────────────────────────────────────────────────────
     # How many times a solution that breaks the constraints is generated again

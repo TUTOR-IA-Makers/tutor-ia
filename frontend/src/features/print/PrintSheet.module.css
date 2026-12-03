@@ -1,0 +1,217 @@
+/* An exercise list in Milani's look, made for A4 paper. The brand colours are
+   kept when printing (print-color-adjust), but only as accents: text stays dark
+   on white, so it reads well even from a black-and-white printer. */
+.sheet {
+  max-width: 48rem;
+  margin: 0 auto;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  print-color-adjust: exact;
+}
+
+/* Vertical stacks are plain block flow with margins, never grid or flex with
+   gap. Chrome fragments those badly: when an example moves whole to the next
+   page, a grid container does not grow with it, so the next question was drawn
+   over it and an empty page was left at the end. The :not(:first-child) form
+   outranks the `margin: 0` that resets the lists below. */
+.sheet > :not(:first-child) {
+  margin-top: var(--space-6);
+}
+
+.questions > :not(:first-child) {
+  margin-top: var(--space-8);
+}
+
+.text > :not(:first-child) {
+  margin-top: var(--space-2);
+}
+
+.examples > :not(:first-child),
+.exampleList > :not(:first-child) {
+  margin-top: var(--space-2);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-width-strong) solid var(--color-primary);
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-1);
+  text-align: end;
+}
+
+.kicker {
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.title {
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Lines to write on. */
+.student {
+  display: grid;
+  grid-template-columns: 3fr 2fr 1.2fr 1.4fr;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-height: 2rem;
+  border-bottom: var(--border-width) solid var(--color-border-control);
+}
+
+.field dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.field dd {
+  margin: 0;
+}
+
+.instructions {
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-width-strong) solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-tint);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A question may continue on the next page, as long as its title never ends a
+   page alone and no example is cut in half. Keeping whole questions together
+   pushed a long first question to page 2 and left page 1 nearly empty. */
+.labels {
+  break-after: avoid;
+}
+
+.questionHeader {
+  display: flex;
+  align-items: flex-start;
+  break-after: avoid;
+  break-inside: avoid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-round);
+  background: var(--color-primary);
+  color: var(--color-on-fill);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.questionTitle {
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+
+.tags {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.text {
+  line-height: 1.55;
+}
+
+.text p {
+  orphans: 3;
+  white-space: pre-line;
+  widows: 3;
+}
+
+.examples {
+  margin-top: var(--space-4);
+}
+
+.exampleList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Number, input, output: the same layout as the review screen's examples. */
+.row {
+  display: grid;
+  grid-template-columns: 1.5rem repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  break-inside: avoid;
+}
+
+.columnLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.exampleNumber {
+  padding-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  text-align: end;
+}
+
+.sample {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+@media (width < 640px) {
+  .student {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .heading {
+    text-align: start;
+  }
+}

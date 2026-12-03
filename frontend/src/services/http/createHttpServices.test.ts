@@ -29,6 +29,7 @@ const questionDto = {
       expected_output: 'BISSEXTO',
       actual_output: 'BISSEXTO',
       passed: true,
+      visibility: 'publico',
     },
   ],
   structures: { required: ['if-else'], allowed: [], forbidden: ['lacos'] },
@@ -85,6 +86,17 @@ function capture() {
           completed_steps: 2,
           failure_reason: null,
         })
+      }
+      if (url.pathname === '/api/v1/questions/batch/plan') {
+        return HttpResponse.json({
+          questions: [
+            { required: ['for'], allowed: [], forbidden: [] },
+            { required: ['while'], allowed: [], forbidden: [] },
+          ],
+        })
+      }
+      if (url.pathname === '/api/v1/questions/batch') {
+        return HttpResponse.json({ ids: ['q-1', 'q-2'] }, { status: 202 })
       }
       if (url.pathname === '/api/v1/questions' || url.pathname.endsWith('/regenerate')) {
         return HttpResponse.json({ id: 'q-1' }, { status: 202 })
@@ -155,6 +167,7 @@ describe('createHttpServices', () => {
       expectedOutput: 'BISSEXTO',
       actualOutput: 'BISSEXTO',
       passed: true,
+      visibility: 'publico',
     })
     expect(question.constraints[0]).toEqual({
       structureId: 'lacos',
@@ -190,6 +203,67 @@ describe('createHttpServices', () => {
         context: null,
         structures: { required: ['for'], allowed: [], forbidden: [] },
       },
+    })
+  })
+
+  it('cria um lote enviando o rascunho e a quantidade', async () => {
+    const calls = capture()
+    await expect(
+      services.questions.createBatch(
+        {
+          contentId: 'vetores',
+          difficulty: { min: 800, max: 1000 },
+          testCaseCount: 5,
+          testCaseHints: '',
+          context: '',
+          structures: { required: ['for'], allowed: [], forbidden: [] },
+        },
+        2,
+      ),
+    ).resolves.toEqual({ ids: ['q-1', 'q-2'] })
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/batch',
+      csrf: 'codeexpert-web',
+      body: {
+        count: 2,
+        draft: { content_id: 'vetores', test_case_count: 5, test_case_hints: null },
+      },
+    })
+  })
+
+  it('pede a divisão do lote só com as estruturas e a quantidade', async () => {
+    const calls = capture()
+    const structures = { required: ['for', 'while'], allowed: [], forbidden: [] }
+    await expect(services.questions.planBatch(structures, 2)).resolves.toEqual([
+      { required: ['for'], allowed: [], forbidden: [] },
+      { required: ['while'], allowed: [], forbidden: [] },
+    ])
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/batch/plan',
+      body: { structures, count: 2 },
+    })
+  })
+
+  it('exclui a questão com DELETE e o cabeçalho anti-CSRF', async () => {
+    const calls = capture()
+    await expect(services.questions.remove('q-1')).resolves.toBeUndefined()
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      path: '/api/v1/questions/q-1',
+      csrf: 'codeexpert-web',
+    })
+  })
+
+  it('exclui várias questões num pedido só', async () => {
+    const calls = capture()
+    await expect(services.questions.removeMany(['q-1', 'q-2'])).resolves.toBeUndefined()
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/deletions',
+      csrf: 'codeexpert-web',
+      body: { question_ids: ['q-1', 'q-2'] },
     })
   })
 

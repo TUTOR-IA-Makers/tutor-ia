@@ -16,7 +16,7 @@ from pydantic import (
     model_validator,
 )
 
-from codeexpert.api.drafts import StructureRules
+from codeexpert.api.drafts import QuestionDraft, StructureRules
 from codeexpert.domain import (
     CaseCategory,
     CaseVisibility,
@@ -178,6 +178,39 @@ class CreatedResponse(BaseModel):
     id: str
 
 
+BATCH_MAX = 10
+
+
+class BatchRequest(BaseModel):
+    """The body of `POST /api/v1/questions/batch`: one draft, `count` questions from it."""
+
+    draft: QuestionDraft
+    count: int = Field(
+        ge=1,
+        le=BATCH_MAX,
+        description="How many questions to generate from the draft, each one on its own.",
+    )
+
+
+class BatchPlanRequest(BaseModel):
+    """The body of `POST /api/v1/questions/batch/plan`: only what the plan depends on."""
+
+    structures: StructureRules
+    count: int = Field(ge=1, le=BATCH_MAX)
+
+
+class BatchCreatedResponse(BaseModel):
+    ids: list[str] = Field(description="One per question, in the order they will be generated.")
+
+
+class BatchPlanResponse(BaseModel):
+    """What `POST /api/v1/questions/batch` would generate, without generating anything."""
+
+    questions: list[StructureRules] = Field(
+        description="The structures of each question, in the order of the batch's `ids`."
+    )
+
+
 class JobView(BaseModel):
     """The background generation behind a question. See docs/adr/0017.
 
@@ -304,6 +337,10 @@ class TestCaseUpdate(BaseModel):
 
 
 class MoodleExportRequest(BaseModel):
+    question_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class DeletionRequest(BaseModel):
     question_ids: list[str] = Field(min_length=1, max_length=200)
 
 

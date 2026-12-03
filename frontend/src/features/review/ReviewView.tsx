@@ -46,6 +46,7 @@ export function ReviewView({ question }: ReviewViewProps) {
               <div className={styles.stack}>
                 <StatementSection
                   statement={question.statement}
+                  testCases={question.testCases}
                   editable={can(question.status, 'edit')}
                   saving={updateStatement.isPending}
                   onSave={(statement, onSaved) => {

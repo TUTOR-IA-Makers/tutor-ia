@@ -1,6 +1,8 @@
 import { createHttpClient, type HttpClient } from '@/lib/http'
 import type { Services } from '../contracts'
 import {
+  batchCreatedDto,
+  batchPlanDto,
   createdDto,
   structureCatalogDto,
   emptyDto,
@@ -50,12 +52,29 @@ export function createHttpServices({
       get: async (id, options = {}) =>
         toQuestion(await api.get(ENDPOINTS.question(id), questionDto, options)),
       create: (draft) => api.post(ENDPOINTS.questions, createdDto, { body: fromDraft(draft) }),
+      createBatch: (draft, count) =>
+        api.post(ENDPOINTS.questionBatch, batchCreatedDto, {
+          body: { draft: fromDraft(draft), count },
+        }),
+      planBatch: async (structures, count, options = {}) => {
+        const { questions } = await api.post(ENDPOINTS.batchPlan, batchPlanDto, {
+          ...options,
+          body: { structures, count },
+        })
+        return questions
+      },
       generation: async (id, options = {}) =>
         toGeneration(await api.get(ENDPOINTS.generation(id), generationDto, options)),
       runTestCases: async (id) => toQuestion(await api.post(ENDPOINTS.testRuns(id), questionDto)),
       approve: async (id) => toQuestion(await api.post(ENDPOINTS.approve(id), questionDto)),
       reject: async (id) => toQuestion(await api.post(ENDPOINTS.reject(id), questionDto)),
       regenerate: (id) => api.post(ENDPOINTS.regenerate(id), createdDto),
+      remove: async (id) => {
+        await api.delete(ENDPOINTS.question(id), emptyDto)
+      },
+      removeMany: async (ids) => {
+        await api.post(ENDPOINTS.deletions, emptyDto, { body: { question_ids: ids } })
+      },
       resume: async (id) => toGeneration(await api.post(ENDPOINTS.resume(id), generationDto)),
       updateStatement: async (id, statement) =>
         toQuestion(
