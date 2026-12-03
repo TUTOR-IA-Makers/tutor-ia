@@ -349,6 +349,58 @@ Todas as estruturas marcadas chegam ao prompt, inclusive `switch`, `struct` e `p
 
 Erros: `422` (corpo inválido; `detail` é uma lista). Nada é criado nesse caso. Uma falha **durante** a geração não volta nesta resposta: aparece em `/generation`.
 
+### `POST /api/v1/questions/batch` {#post-api-v1-questions-batch}
+
+Várias questões a partir do mesmo pedido (#88). `draft` é o corpo de [`POST /api/v1/questions`](#post-api-v1-questions), com as mesmas regras, e `count` vai de 1 a 10.
+
+```json
+{ "draft": { "content_id": "condicionais", "...": "..." }, "count": 3 }
+```
+
+```json title="202"
+{ "ids": ["20261203T142233Z-1a2b3c4d", "20261203T142233Z-5e6f7a8b", "20261203T142233Z-9c0d1e2f"] }
+```
+
+As **estruturas obrigatórias** do rascunho não são copiadas para todas as questões. Elas são combinadas entre as questões, e juntas as questões cobrem todas (`generation/batch.py`):
+
+- Cada estrutura pertence a uma família: laços (`for`, `while`, `do-while`), dados (`vetor`, `matriz`, `string`, `struct`, `ponteiro`…), decisão (`if`, `switch`…), módulos (`funcao`, `recursao`…) e bibliotecas (`math.h`…). Duas da mesma família são alternativas e nunca formam par. Uma questão combina duas de famílias diferentes (`for` com `matriz`) ou recebe uma só, quando o professor marcou uma família apenas.
+- Algumas estruturas acompanham outra quando as duas foram marcadas: `else` vai com `if`, `break` e `continue` com um laço, `passagem por referencia` e `recursao` com `funcao`, `typedef` com `struct`, `alocacao dinamica` com `ponteiro`, `stdlib.h` com `alocacao dinamica` e `string.h` com `string`.
+- As primeiras questões cobrem todas as obrigatórias. As seguintes usam pares ainda não usados, começando pelas estruturas menos usadas. Com menos questões do que a cobertura pede, os pares se juntam, para que nenhuma obrigatória fique de fora.
+- Permitidas e proibidas valem para todas as questões. Com `count` 1, a questão recebe todas as obrigatórias, como em `POST /questions`.
+
+Exemplo: `for`, `while`, `do-while`, `vetor` e `matriz` obrigatórias, com `count` 5, dão `for + vetor`, `while + matriz`, `do-while + vetor`, `for + matriz` e `while + vetor`.
+
+Cada questão guarda em `draft.json` as estruturas que recebeu. A tela de revisão a julga só por elas, e `/regenerate` as repete.
+
+Cada id é uma questão comum, com o seu próprio job: é acompanhada em `/generation`, retomada, revisada e exportada sozinha. As gerações rodam **uma depois da outra**, na ordem de `ids`; as últimas esperam em `GERANDO` com nenhuma etapa concluída. A quantidade não é guardada em `draft.json`, então [`/regenerate`](#post-api-v1-regenerate) de uma delas gera uma questão só.
+
+O lote é tudo ou nada diante da [cota](#cota): se não houver espaço para todas, a resposta é `429` e nada é criado. Um `count` maior que a própria cota diária é `422`, porque nunca caberia.
+
+Erros: `422` (corpo inválido ou lote maior que a cota), `429`. Nada é criado em nenhum dos dois.
+
+!!! note "Limitação"
+    Fora as estruturas, as questões de um lote recebem o mesmo pedido e o mesmo prompt. Duas com a mesma combinação saem diferentes só porque o modelo não é determinístico; nada impede que fiquem parecidas.
+
+### `POST /api/v1/questions/batch/plan` {#post-api-v1-questions-batch-plan}
+
+A divisão que [`/batch`](#post-api-v1-questions-batch) faria, sem criar nada nem chamar o modelo. O formulário mostra essa prévia enquanto o professor preenche. Por isso a rota recebe só as estruturas, e não um rascunho completo e válido.
+
+```json
+{ "structures": { "required": ["for", "while", "vetor"], "allowed": ["if"], "forbidden": [] }, "count": 3 }
+```
+
+```json title="200"
+{
+  "questions": [
+    { "required": ["for", "vetor"], "allowed": ["if"], "forbidden": [] },
+    { "required": ["while", "vetor"], "allowed": ["if"], "forbidden": [] },
+    { "required": ["for", "vetor"], "allowed": ["if"], "forbidden": [] }
+  ]
+}
+```
+
+Erros: `422` (estrutura fora do catálogo, proibida também marcada em outra lista ou `count` fora de 1 a 10).
+
 ### `GET /api/v1/questions/{id}/generation` {#get-api-v1-generation}
 
 ```json title="200"
@@ -539,6 +591,27 @@ Não muda o estado da questão nem reescreve `expected_output`: a saída esperad
 
 Gera de novo a partir do mesmo pedido (`draft.json`), numa **execução nova**: a antiga fica como está, com o seu histórico. Sem corpo. Responde `202 {"id": "<id novo>"}`, como [`POST /api/v1/questions`](#post-api-v1-questions), e conta na mesma cota diária. Erros: `404`, `409` (a questão ainda está `GERANDO`), `429`.
 
+### `DELETE /api/v1/questions/{id}` {#delete-api-v1-question}
+
+Exclui a questão em qualquer estado, menos `GERANDO`. Sem corpo. Responde `204`.
+
+A questão é **ocultada**, não apagada: `draft.json` ganha `deleted_at`, e a partir daí ela some da biblioteca e todas as rotas de `/api/v1` respondem `404` para ela, como se nunca tivesse existido. A execução continua no banco, por dois motivos: ela segue contando na [cota diária](#cota), senão excluir e gerar de novo contornaria o limite; e fica o registro do que foi gerado. Não existe rota para desfazer a exclusão.
+
+Erros: `404` (questão inexistente, de outro professor ou já excluída), `409` (a questão ainda está `GERANDO`; o job escreveria numa questão que ninguém vê).
+
+### `POST /api/v1/questions/deletions` {#post-api-v1-deletions}
+
+A exclusão em massa da biblioteca: faz o mesmo que [`DELETE /api/v1/questions/{id}`](#delete-api-v1-question), para várias questões de uma vez. Responde `204`.
+
+```json
+{ "question_ids": ["20261203T142233Z-1a2b3c4d", "20261203T142233Z-5e6f7a8b"] }
+```
+
+É tudo ou nada, como a [exportação](#post-api-v1-export). Um id inexistente, de outro professor ou já excluído dá `404`. Se alguma questão ainda estiver `GERANDO`, a resposta é `409`, e a mensagem lista todas as que estão nesse estado. Nos dois casos, nenhuma questão é excluída. Uma lista vazia ou com mais de 200 ids dá `422`.
+
+!!! note "Limitação"
+    As rotas RPC da raiz, sem sessão, não conhecem a exclusão: `GET /questions/{run_id}` ainda lê uma questão excluída.
+
 ### `PATCH /api/v1/questions/{id}/statement` {#patch-api-v1-statement}
 
 A edição do enunciado na tela de revisão. O título não muda; as três partes são juntadas de volta no texto único que a exportação lê.
@@ -601,7 +674,10 @@ De 1 a 200 ids; repetidos contam uma vez. Só questões `APROVADA` saem: se algu
 
 ### Cota de geração {#cota}
 
-Cada professor pode iniciar `CODEEXPERT_DAILY_GENERATION_LIMIT` gerações (padrão 20) em quaisquer 24 horas, contando `POST /questions` e `/regenerate`. A seguinte responde `429` com `Retry-After` em segundos, o tempo até a mais antiga das 24 horas sair da janela. Retomar (`/resume`) não conta, porque não repete chamadas já pagas.
+!!! warning "Desligada por padrão"
+    Por enquanto o padrão é `0`, que desliga a cota (#88): sem a variável definida, nenhuma geração recebe `429`. O texto abaixo vale quando ela está ligada.
+
+Cada professor pode iniciar `CODEEXPERT_DAILY_GENERATION_LIMIT` gerações em quaisquer 24 horas, contando `POST /questions`, cada questão de `POST /questions/batch` e `/regenerate`. A seguinte responde `429` com `Retry-After` em segundos, o tempo até a mais antiga das 24 horas sair da janela. Para um lote, é o tempo até haver espaço para todas as questões dele. Retomar (`/resume`) não conta, porque não repete chamadas já pagas.
 
 ## Sessão e contas {#sessao}
 
@@ -635,6 +711,7 @@ Os serviços levantam exceções de domínio; `api/errors.py` traduz cada uma pe
 | `409` | `InvalidTransitionError` | O estado atual da questão não permite a mudança pedida. A mensagem diz os dois estados |
 | `409` | `JobNotResumableError` | Retomar um job que não está `INTERROMPIDO` |
 | `429` | `TooManyRequestsError` | Tentativas demais ou cota de geração esgotada; o cabeçalho `Retry-After` diz em quantos segundos tentar de novo |
+| `422` | `BatchTooLargeError` | Lote com mais questões que a cota diária inteira; pedir menos resolve, esperar não |
 | `422` | `CompilationError` | A solução não compila; `detail` traz o `stderr` do `gcc` |
 | `422` | `ExecutionError` | Entrada que não terminou no tempo limite, ou `gcc` fora do `PATH` |
 | `422` | validação do Pydantic | Corpo inválido. Aqui `detail` é uma **lista** de objetos, não texto |

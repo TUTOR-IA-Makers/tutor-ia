@@ -1,17 +1,25 @@
 import { FileInput, FileOutput, FileText, Pencil, SquareTerminal } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Field, Icon, Textarea } from '@/components/ui'
-import type { Statement } from '@/domain'
+import type { Statement, TestCase } from '@/domain'
 import styles from './StatementSection.module.css'
 
 export interface StatementSectionProps {
   statement: Statement
+  /** The question's test cases; the first ones are shown as examples. */
+  testCases: readonly TestCase[]
   editable: boolean
   saving: boolean
   onSave: (statement: Statement, onSaved: () => void) => void
 }
 
-export function StatementSection({ statement, editable, saving, onSave }: StatementSectionProps) {
+export function StatementSection({
+  statement,
+  testCases,
+  editable,
+  saving,
+  onSave,
+}: StatementSectionProps) {
   const [draft, setDraft] = useState<Statement | null>(null)
 
   return (
@@ -54,7 +62,7 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
               />
             )}
           </Field>
-          <Field label="Entrada">
+          <Field label="Descrição da entrada">
             {(field) => (
               <Textarea
                 {...field}
@@ -66,7 +74,7 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
               />
             )}
           </Field>
-          <Field label="Saída">
+          <Field label="Descrição da saída">
             {(field) => (
               <Textarea
                 {...field}
@@ -97,53 +105,84 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
           </div>
         </form>
       ) : (
-        <StatementBody statement={statement} />
+        <StatementBody statement={statement} examples={testCases.slice(0, EXAMPLE_COUNT)} />
       )}
     </section>
   )
 }
 
-function StatementBody({ statement }: { statement: Statement }) {
+/** How many test cases the statement shows as examples. */
+export const EXAMPLE_COUNT = 3
+
+function StatementBody({
+  statement,
+  examples,
+}: {
+  statement: Statement
+  examples: readonly TestCase[]
+}) {
+  // The examples show what the program reads and prints, from the first cases:
+  // outputs a student can trust, because they came from running the solution.
+  // The model's own description of the input and output stays with the text.
   return (
     <>
       <div className={styles.text}>
         {statement.text.split(/\n{2,}/).map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
-      </div>
-      <div className={styles.io}>
-        <div className={styles.ioBox}>
-          <p className={styles.ioLabel}>
-            <Icon icon={FileInput} />
-            Entrada
+        {statement.input && (
+          <p>
+            <strong>Entrada: </strong>
+            {statement.input}
           </p>
-          <p>{statement.input}</p>
-        </div>
-        <div className={styles.ioBox}>
-          <p className={styles.ioLabel}>
-            <Icon icon={FileOutput} />
-            Saída
+        )}
+        {statement.output && (
+          <p>
+            <strong>Saída: </strong>
+            {statement.output}
           </p>
-          <p>{statement.output}</p>
-        </div>
+        )}
       </div>
-      {statement.example && (
-        <div className={styles.example}>
-          <p className={styles.exampleTitle}>
+      {examples.length === 0 ? (
+        <p className={styles.noExamples}>
+          Os exemplos de entrada e saída aparecem aqui quando os casos de teste forem gerados.
+        </p>
+      ) : (
+        <section className={styles.examples} aria-labelledby="examples-title">
+          <h3 id="examples-title" className={styles.examplesTitle}>
             <Icon icon={SquareTerminal} />
-            Exemplo de execução
-          </p>
-          <div className={styles.exampleGrid}>
-            <div className={styles.exampleCell}>
-              <span className={styles.exampleLabel}>Entrada</span>
-              <pre className={styles.sample}>{statement.example.input}</pre>
-            </div>
-            <div className={styles.exampleCell}>
-              <span className={styles.exampleLabel}>Saída esperada</span>
-              <pre className={styles.sample}>{statement.example.output}</pre>
-            </div>
+            Exemplos
+          </h3>
+          <div className={styles.row} aria-hidden="true">
+            <span />
+            <span className={styles.blockLabel}>
+              <Icon icon={FileInput} />
+              Entrada
+            </span>
+            <span className={styles.blockLabel}>
+              <Icon icon={FileOutput} />
+              Saída
+            </span>
           </div>
-        </div>
+          <ol className={styles.exampleList}>
+            {examples.map((example, index) => {
+              const number = String(index + 1)
+              return (
+                <li key={example.id} className={styles.row}>
+                  <span className={styles.exampleNumber} aria-hidden="true">
+                    {number}
+                  </span>
+                  <pre className={styles.sample} aria-label={`Entrada do exemplo ${number}`}>
+                    {example.input}
+                  </pre>
+                  <pre className={styles.sample} aria-label={`Saída do exemplo ${number}`}>
+                    {example.expectedOutput}
+                  </pre>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
       )}
     </>
   )

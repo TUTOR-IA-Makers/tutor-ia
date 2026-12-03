@@ -29,17 +29,23 @@ from codeexpert.api.deps import (
     open_run,
     require_web_client,
 )
-from codeexpert.api.drafts import QuestionDraft, to_constraints
+from codeexpert.api.drafts import QuestionDraft, plan_batch, plan_structures, to_constraints
 from codeexpert.api.library import LISTED_ARTIFACTS, PENDING_TITLE, LibraryQuery, list_questions
 from codeexpert.api.ownership import (
+    DELETED_KEY,
     OWNER_KEY,
     generation_retry_after,
     listing_visible_to,
     visible_to,
 )
 from codeexpert.api.schemas import (
+    BatchCreatedResponse,
+    BatchPlanRequest,
+    BatchPlanResponse,
+    BatchRequest,
     ConstraintCheckView,
     CreatedResponse,
+    DeletionRequest,
     GenerationResponse,
     JobView,
     MoodleExportRequest,
@@ -61,7 +67,12 @@ from codeexpert.domain import (
     StructureCheck,
     load_testcases,
 )
-from codeexpert.errors import InvalidTransitionError, RunNotFoundError, TooManyRequestsError
+from codeexpert.errors import (
+    BatchTooLargeError,
+    InvalidTransitionError,
+    RunNotFoundError,
+    TooManyRequestsError,
+)
 from codeexpert.export.moodle import export_questions, read_questions
 from codeexpert.generation.edit import (
     edit_solution,
@@ -172,6 +183,55 @@ def _generation(question_id: str, progress: GenerationProgress) -> GenerationRes
     )
 
 
+def _check_daily_limit(store: ArtifactStore, teacher_id: str, limit: int, requested: int) -> None:
+    """Raise unless the teacher may start `requested` generations now.
+
+    Each generation is paid to the model provider, so a teacher may start `limit`
+    of them in any 24 hours. A batch is all or nothing: a 429 when it does not fit
+    yet, a 422 when it never will. A limit of 0 is no limit.
+    """
+    if limit == 0:
+        return
+    if requested > limit:
+        raise BatchTooLargeError(
+            f"A batch of {requested} questions is more than the daily limit of {limit} "
+            f"generations. Ask for {limit} or fewer."
+        )
+    retry_after = generation_retry_after(
+        store.list_runs((DRAFT,)), teacher_id, limit, datetime.now(UTC), requested
+    )
+    if retry_after is not None:
+        raise TooManyRequestsError(
+            f"Daily limit of {limit} generations reached"
+            + (f"; there is no room for {requested} more." if requested > 1 else "."),
+            retry_after,
+        )
+
+
+def _start_generation(
+    draft: QuestionDraft,
+    background: BackgroundTasks,
+    store: ArtifactStore,
+    llm: LLMDep,
+    runner: RunnerDep,
+    teacher_id: str,
+) -> str:
+    """Create one question from the draft and queue its generation. Returns its id."""
+    constraints = to_constraints(draft)
+    workspace = create_run(store)
+    # The job record first, then the draft: a question is visible from the draft
+    # on, and it must never be visible without a job saying where it stands.
+    start_job(workspace)
+    # Written before the job starts, so a poll that arrives first already finds
+    # a question in GERANDO instead of a 404.
+    # The owner is set here and never read from the body: QuestionDraft has no
+    # such field, so a client cannot create a question in someone else's name.
+    workspace.write_json(DRAFT, {**draft.model_dump(mode="json"), OWNER_KEY: teacher_id})
+    background.add_task(run_generation, workspace, constraints, draft.test_case_count, llm, runner)
+    logger.info("Run %s — generation queued", workspace.run_id)
+    return workspace.run_id
+
+
 @router.post(
     "/questions",
     status_code=status.HTTP_202_ACCEPTED,
@@ -188,34 +248,57 @@ def create_question_resource(
 ) -> CreatedResponse:
     """Start a generation and answer at once; poll `/generation` to follow it.
 
-    Each generation is paid to the model provider, so a teacher may start
-    `daily_generation_limit` of them in any 24 hours; the next is a 429 saying
-    when to try again.
+    A teacher may start `daily_generation_limit` generations in any 24 hours;
+    the next is a 429 saying when to try again.
     """
-    retry_after = generation_retry_after(
-        store.list_runs((DRAFT,)),
-        teacher.id,
-        settings.daily_generation_limit,
-        datetime.now(UTC),
+    _check_daily_limit(store, teacher.id, settings.daily_generation_limit, 1)
+    return CreatedResponse(id=_start_generation(draft, background, store, llm, runner, teacher.id))
+
+
+@router.post(
+    "/questions/batch",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=BatchCreatedResponse,
+)
+def create_question_batch(
+    request: BatchRequest,
+    background: BackgroundTasks,
+    store: StoreDep,
+    llm: LLMDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+    settings: SettingsDep,
+) -> BatchCreatedResponse:
+    """Start `count` generations from one draft and answer at once with their ids.
+
+    The required structures are shared out among the questions, combined
+    across families, as `/batch/plan` previews; allowed and forbidden hold for
+    all of them. Each question is an ordinary one, with its own job and its own
+    draft: it is followed, resumed, reviewed and exported alone. The generations
+    run one after another, in the order of `ids`, so the last ones wait in
+    GERANDO with no step done yet.
+
+    The daily limit counts every question of the batch, and the batch is all or
+    nothing: when there is no room for all of it, nothing is created.
+    """
+    _check_daily_limit(store, teacher.id, settings.daily_generation_limit, request.count)
+    return BatchCreatedResponse(
+        ids=[
+            _start_generation(draft, background, store, llm, runner, teacher.id)
+            for draft in plan_batch(request.draft, request.count)
+        ]
     )
-    if retry_after is not None:
-        raise TooManyRequestsError(
-            f"Daily limit of {settings.daily_generation_limit} generations reached.",
-            retry_after,
-        )
-    constraints = to_constraints(draft)
-    workspace = create_run(store)
-    # The job record first, then the draft: a question is visible from the draft
-    # on, and it must never be visible without a job saying where it stands.
-    start_job(workspace)
-    # Written before the job starts, so a poll that arrives first already finds
-    # a question in GERANDO instead of a 404.
-    # The owner is set here and never read from the body: QuestionDraft has no
-    # such field, so a client cannot create a question in someone else's name.
-    workspace.write_json(DRAFT, {**draft.model_dump(mode="json"), OWNER_KEY: teacher.id})
-    background.add_task(run_generation, workspace, constraints, draft.test_case_count, llm, runner)
-    logger.info("Run %s — generation queued", workspace.run_id)
-    return CreatedResponse(id=workspace.run_id)
+
+
+@router.post("/questions/batch/plan", response_model=BatchPlanResponse)
+def plan_question_batch(request: BatchPlanRequest, _: CurrentTeacher) -> BatchPlanResponse:
+    """The structures each question of the batch would get. Creates nothing and calls no model.
+
+    The form shows it while the teacher fills it in, so it takes only the
+    structures, not a whole valid draft. It is the same function `/batch` uses,
+    so the preview is what will be generated.
+    """
+    return BatchPlanResponse(questions=plan_structures(request.structures, request.count))
 
 
 @router.get("/questions", response_model=QuestionPage)
@@ -446,6 +529,65 @@ def regenerate_question(
     if read_progress(workspace).state is QuestionState.GERANDO:
         raise _conflict(f"Question '{question_id}' is still being generated.", question_id)
     return create_question_resource(draft, background, store, llm, runner, teacher, settings)
+
+
+def _deletable(workspace: RunWorkspace) -> bool:
+    """Whether the question may be deleted: anything but GERANDO."""
+    return read_progress(workspace).state is not QuestionState.GERANDO
+
+
+def _hide(workspace: RunWorkspace) -> None:
+    raw = workspace.read_json(DRAFT)
+    workspace.write_json(DRAFT, {**raw, DELETED_KEY: datetime.now(UTC).isoformat()})
+    logger.info("Run %s — deleted by its teacher", workspace.run_id)
+
+
+@router.delete("/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_question(question_id: str, store: StoreDep, teacher: CurrentTeacher) -> Response:
+    """Hide the question from the library and from every route here, in any state but GERANDO.
+
+    Not removed from the store: it still counts towards the daily limit, and its
+    run stays as the record of what was generated (see `api/ownership.py`). A
+    question still generating is a 409, so a job never writes into a question
+    nobody can see. Deleting it again, like any unknown id, is a 404.
+    """
+    workspace, _ = _open_question(question_id, store, teacher.id)
+    if not _deletable(workspace):
+        raise _conflict(
+            f"Question '{question_id}' is still being generated. Delete it when it finishes.",
+            question_id,
+        )
+    _hide(workspace)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/questions/deletions", status_code=status.HTTP_204_NO_CONTENT)
+def delete_questions(
+    request: DeletionRequest, store: StoreDep, teacher: CurrentTeacher
+) -> Response:
+    """The library's bulk "Excluir": the same as `DELETE /questions/{id}`, for many at once.
+
+    All or nothing, like the export: an id that is not found is a 404, and the
+    409 names every question still generating, so the teacher fixes the
+    selection in one pass. Nothing is deleted in either case.
+    """
+    ids = list(dict.fromkeys(request.question_ids))
+    workspaces = [_open_question(question_id, store, teacher.id)[0] for question_id in ids]
+    generating = [
+        question_id
+        for question_id, workspace in zip(ids, workspaces, strict=True)
+        if not _deletable(workspace)
+    ]
+    if generating:
+        names = ", ".join(f"'{question_id}'" for question_id in generating)
+        raise _conflict(
+            f"Still being generated, so nothing was deleted: {names}. "
+            "Remove them from the selection or wait for them to finish.",
+            generating[0],
+        )
+    for workspace in workspaces:
+        _hide(workspace)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.patch("/questions/{question_id}/statement", response_model=QuestionResource)

@@ -1,0 +1,75 @@
+.page {
+  display: grid;
+  gap: var(--space-8);
+  min-height: 100vh;
+  padding: var(--space-8) var(--space-6);
+  background: var(--color-surface);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: 48rem;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* The paper's margins, drawn by the document itself. The page has none of its
+   own (@page below): with a margin, Chrome prints its own date, title and URL
+   in it. The table's header and footer rows repeat on every printed page, so
+   every page gets the same top and bottom margin. */
+.frame {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.frame td {
+  padding: 0;
+}
+
+.pageFooter {
+  display: none;
+}
+
+/* stylelint-disable scale-unlimited/declaration-strict-value -- paper is measured in mm, not in screen tokens */
+@page {
+  size: a4;
+  margin: 0;
+}
+
+@media print {
+  .page {
+    display: block;
+    min-height: auto;
+    padding: 0 16mm;
+  }
+
+  .toolbar {
+    display: none;
+  }
+
+  .pageTop {
+    height: 14mm;
+  }
+
+  .pageBottom {
+    height: 18mm;
+  }
+
+  /* A fixed element prints on every page: Milani's signature at the foot. */
+  .pageFooter {
+    position: fixed;
+    right: 0;
+    bottom: 8mm;
+    left: 0;
+    display: block;
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+}
+/* stylelint-enable scale-unlimited/declaration-strict-value */

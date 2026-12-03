@@ -133,7 +133,7 @@ Endpoints e DTOs seguem o backend descrito em [Integração front-end](../docs/a
 | `503` | Geração indisponível | Avisar a equipe; a biblioteca continua funcionando |
 | outro `5xx` | Erro no servidor | Tentar de novo e, se continuar, avisar a equipe |
 
-O backend já responde `502` quando o provedor de IA falha (`LLMError`) e `503` quando falta configuração (`ConfigurationError`), em `backend/src/codeexpert/api/errors.py`. Ele responde `429` com `Retry-After` em segundos quando o professor passa da cota diária de gerações (`CODEEXPERT_DAILY_GENERATION_LIMIT`, padrão 20) e quando há tentativas de login demais. O front também aceita `Retry-After` como data HTTP.
+O backend já responde `502` quando o provedor de IA falha (`LLMError`) e `503` quando falta configuração (`ConfigurationError`), em `backend/src/codeexpert/api/errors.py`. Ele responde `429` com `Retry-After` em segundos quando o professor passa da cota diária de gerações (`CODEEXPERT_DAILY_GENERATION_LIMIT`; o padrão é `0`, que por enquanto desliga a cota) e quando há tentativas de login demais. O front também aceita `Retry-After` como data HTTP.
 
 No modo simulado, a questão `q-0142` começa interrompida, para demonstrar o **Retomar geração** sem backend.
 
