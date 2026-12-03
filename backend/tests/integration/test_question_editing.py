@@ -4,6 +4,8 @@ The fake runner prints `out:<input>`, so an expected output that follows the new
 solution or input is proof it was recomputed and not carried over.
 """
 
+from xml.etree import ElementTree
+
 import pytest
 
 from codeexpert.errors import CompilationError
@@ -151,3 +153,122 @@ class TestTestCases:
 
         assert client.patch(route, json={"input": "1\n"}).status_code == 409
         assert client.delete(route).status_code == 409
+
+
+class TestLabels:
+    """Category and visibility (G1-4): the teacher's to set, and kept through every edit."""
+
+    def _patch(self, client, question_id: str, case_id: str, body: dict):
+        return client.patch(f"/api/v1/questions/{question_id}/test-cases/{case_id}", json=body)
+
+    def test_new_cases_are_unclassified_and_split_public_private(self, client, generated) -> None:
+        cases = _cases(client, generated)
+        assert [(c["category"], c["visibility"]) for c in cases] == [
+            (None, "publico"),
+            (None, "privado"),
+        ]
+
+    def test_relabelling_runs_nothing_and_keeps_the_output(self, client, generated) -> None:
+        before = _cases(client, generated)
+        compiled_before = len(client.fake_runner.compiled)
+
+        response = self._patch(
+            client, generated, "caso-2", {"category": "limite", "visibility": "publico"}
+        )
+
+        assert response.status_code == 200
+        after = response.json()["test_cases"]
+        assert (after[1]["category"], after[1]["visibility"]) == ("limite", "publico")
+        assert {k: v for k, v in after[1].items() if k not in ("category", "visibility")} == {
+            k: v for k, v in before[1].items() if k not in ("category", "visibility")
+        }
+        assert after[0] == before[0]
+        assert len(client.fake_runner.compiled) == compiled_before
+        assert _cases(client, generated) == after
+
+    def test_a_field_left_out_is_kept_and_a_null_category_clears_it(
+        self, client, generated
+    ) -> None:
+        self._patch(client, generated, "caso-1", {"category": "borda"})
+        self._patch(client, generated, "caso-1", {"visibility": "privado"})
+        assert (_cases(client, generated)[0]["category"]) == "borda"
+
+        self._patch(client, generated, "caso-1", {"category": None})
+
+        case = _cases(client, generated)[0]
+        assert (case["category"], case["visibility"]) == (None, "privado")
+
+    def test_labels_survive_an_input_edit_a_removal_and_a_solution_edit(
+        self, client, generated
+    ) -> None:
+        self._patch(client, generated, "caso-2", {"category": "invalido"})
+        self._patch(client, generated, "caso-2", {"input": "8\n8\n"})
+        client.patch(f"/api/v1/questions/{generated}/solution", json={"code": NEW_SOLUTION})
+        client.delete(f"/api/v1/questions/{generated}/test-cases/caso-1")
+
+        [case] = _cases(client, generated)
+        assert (case["input"], case["expected_output"]) == ("8\n8\n", "out:8\n8\n")
+        assert (case["category"], case["visibility"]) == ("invalido", "privado")
+
+    def test_input_and_labels_in_one_request(self, client, generated) -> None:
+        response = self._patch(client, generated, "caso-1", {"input": "6\n", "category": "tipico"})
+
+        case = response.json()["test_cases"][0]
+        assert (case["input"], case["expected_output"], case["category"]) == (
+            "6\n",
+            "out:6\n",
+            "tipico",
+        )
+
+    def test_a_new_input_that_does_not_finish_leaves_the_labels_too(
+        self, client, generated
+    ) -> None:
+        before = _cases(client, generated)
+        client.fake_runner.timeout_on = "loop\n"
+
+        response = self._patch(
+            client, generated, "caso-1", {"input": "loop\n", "category": "limite"}
+        )
+
+        assert response.status_code == 422
+        assert _cases(client, generated) == before
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {},
+            {"expected_output": "typed by hand"},
+            {"visibility": None},
+            {"input": None},
+            {"visibility": "secreto"},
+            {"category": "dificil"},
+        ],
+    )
+    def test_an_update_with_nothing_valid_to_change_is_422(self, client, generated, body) -> None:
+        before = _cases(client, generated)
+        assert self._patch(client, generated, "caso-1", body).status_code == 422
+        assert _cases(client, generated) == before
+
+    def test_approval_waits_for_a_public_and_a_private_case(self, client, generated) -> None:
+        self._patch(client, generated, "caso-2", {"visibility": "publico"})
+
+        refused = client.post(f"/api/v1/questions/{generated}/approve")
+        assert refused.status_code == 409
+        assert "has no privado case" in refused.json()["detail"]
+        assert client.get(f"/api/v1/questions/{generated}").json()["status"] == "GERADA"
+
+        self._patch(client, generated, "caso-1", {"visibility": "privado"})
+        assert client.post(f"/api/v1/questions/{generated}/approve").status_code == 200
+
+    def test_the_exported_xml_hides_the_private_cases(self, client, generated) -> None:
+        self._patch(client, generated, "caso-1", {"visibility": "privado"})
+        self._patch(client, generated, "caso-2", {"visibility": "publico"})
+        client.post(f"/api/v1/questions/{generated}/approve")
+
+        response = client.post("/api/v1/exports/moodle", json={"question_ids": [generated]})
+
+        cases = ElementTree.fromstring(response.text).iter("testcase")
+        assert [
+            (c.findtext("stdin/text"), c.get("useasexample"), c.findtext("display/text"))
+            for c in cases
+        ] == [("1\n2", "0", "HIDE"), ("3\n4", "1", "SHOW")]

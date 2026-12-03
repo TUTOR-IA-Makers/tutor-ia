@@ -55,12 +55,13 @@ def test_allowed_structures_get_no_check() -> None:
     assert verdict.detected == {S.FOR: [3]}
 
 
-def test_the_group_defaults_are_checked_too() -> None:
-    # Constraints() forbids repetition, functions and arrays by default (ADR-0020):
-    # the prompt told the model so, and the verdict holds it to that.
+def test_nothing_named_means_nothing_judged() -> None:
+    # Until ADR-0025, Constraints() forbade loops, functions and arrays by default
+    # and this loop was a violation. Now a structure nobody named is free.
     verdict = verify_scope(LOOP, Constraints())
 
-    assert {check.structure for check in verdict.checks if not check.satisfied} == {S.FOR}
+    assert verdict.checks == []
+    assert verdict.satisfied is True
 
 
 def test_an_unmentioned_structure_is_detected_but_not_judged() -> None:

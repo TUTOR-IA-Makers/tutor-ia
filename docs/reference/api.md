@@ -22,7 +22,7 @@
 | <span class="ce-badge ce-badge--post">POST</span> | [`/check_scope`](#post-check_scope) | Etapa 2b — verificação de escopo da solução |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/gen_inputs`](#post-gen_inputs) | Etapa 3 — entradas de teste |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/gen_testcases`](#post-gen_testcases) | Etapa 4 — compila e executa |
-| <span class="ce-badge ce-badge--post">POST</span> | [`/export_moodle_xml_question`](#post-export_moodle_xml_question) | Etapa 5 — acrescenta a questão ao XML |
+| <span class="ce-badge ce-badge--post">POST</span> | [`/export_moodle_xml_question`](#post-export_moodle_xml_question) | Etapa 5 — conclui a execução; o XML só se a questão estiver `APROVADA` |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/create_question`](#post-create_question) | Todas as etapas numa chamada |
 | <span class="ce-badge ce-badge--get">GET</span> | [`/questions/{run_id}`](#get-questions-run_id) | Tudo o que a tela de revisão precisa, de uma questão concluída |
 | <span class="ce-badge ce-badge--post">POST</span> | [`/questions/{run_id}/approve`](#post-questions-run_id-approve) | `GERADA` → `APROVADA`, com quem aprovou e quando |
@@ -100,20 +100,13 @@ Sempre responde `200`: ele informa o problema de configuração, não falha por 
 
 Os ids são os de [`GET /api/v1/structures`](#catalogo-de-estruturas-para-o-formulario) (`CStructure`, o vocabulário da [taxonomia](../product/taxonomy.md#vocabulario-fechado-de-estruturas-c)). Id desconhecido, ou o mesmo id em `forbidden` e em outra lista, é `422`.
 
-`{}` é um pedido válido. As listas guardadas em `meta.json` saem **normalizadas**: sem repetição, na ordem do vocabulário, cada um dos cinco grupos abaixo que o pedido não citou recebe o seu padrão, e um grupo citado só com estruturas proibidas fica proibido inteiro (`forbidden: ["for"]` guarda também `while` e `do-while`, porque o prompt proíbe a repetição toda). Por isso `{}` guarda `if` e `else` em `allowed` e laços, funções, vetores e matrizes em `forbidden`: é o que o prompt pede ao modelo.
+`{}` é um pedido válido e não restringe nada. As listas são guardadas em `meta.json` como vieram, só sem repetição e na ordem do vocabulário (uma estrutura em `required` sai de `allowed`). **Estrutura não marcada é livre**: o prompt não fala dela e a verificação não a julga. As três listas vão inteiras para o prompt do enunciado e para o da solução ([Pipeline](../architecture/pipeline.md#1-enunciado)), são **verificadas** na solução pela [etapa 2b](#post-check_scope), e uma violação regera a solução até `CODEEXPERT_SCOPE_MAX_REGENERATIONS` vezes; esgotadas, a questão fica `FALHOU_VERIFICACAO`.
 
-| Grupo | Estruturas | Padrão |
-| --- | --- | --- |
-| condicional | `if` | permitido |
-| senão | `else` | permitido |
-| repetição | `for`, `while`, `do-while` | proibido |
-| funções | `funcao`, `recursao`, `passagem por referencia` | proibido |
-| vetores ou matrizes | `vetor`, `matriz` | proibido |
-
-O prompt ainda fala por grupo: pedir ou permitir qualquer estrutura do grupo vira `DEVE usar …`; um grupo só com proibidas vira `NÃO deve usar …` (ver [Pipeline](../architecture/pipeline.md#1-enunciado)). As demais estruturas (`goto`, `struct`, `ponteiro`…) são guardadas, mas **ainda não chegam ao prompt**. As restrições são pedidas ao modelo e **verificadas** na solução pela [etapa 2b](#post-check_scope); uma violação regera a solução até `CODEEXPERT_SCOPE_MAX_REGENERATIONS` vezes e, esgotadas, a questão fica `FALHOU_VERIFICACAO`.
+!!! note "Mudança de comportamento (ADR-0025)"
+    Até 03/12/2026, cada grupo que o pedido não citava recebia um padrão: `if` e `else` permitidos; laços (`for`, `while`, `do-while`), funções (`funcao`, `recursao`, `passagem por referencia`) e vetores (`vetor`, `matriz`) **proibidos**. E um grupo citado só em `forbidden` ficava proibido inteiro. Execuções dessa época continuam com essas listas em `meta.json`. Para proibir algo agora, marque em `forbidden`.
 
 !!! info "Os cinco booleanos antigos continuam aceitos"
-    `can_has_if`, `can_has_else`, `can_has_repetition`, `can_has_function` e `can_has_matrix` ainda são aceitos aqui e em `statement_request` de `/create_question`, e execuções antigas com eles em `meta.json` continuam abrindo. Cada um é traduzido para o seu grupo: `true` → `allowed`, `false` → `forbidden`. Podem vir junto com as listas; contradição é `422`. Não aparecem no OpenAPI. Ver [ADR-0020](../adr/0020-named-structure-constraints.md).
+    `can_has_if`, `can_has_else`, `can_has_repetition`, `can_has_function` e `can_has_matrix` ainda são aceitos aqui e em `statement_request` de `/create_question`, e execuções antigas com eles em `meta.json` continuam abrindo. Cada um é traduzido para o seu grupo inteiro: `true` → `allowed`, `false` → `forbidden`; um booleano ausente não restringe nada. Grupos: repetição (`for`, `while`, `do-while`), funções (`funcao`, `recursao`, `passagem por referencia`), vetores ou matrizes (`vetor`, `matriz`), `if` e `else`. Podem vir junto com as listas; contradição é `422`. Não aparecem no OpenAPI. Ver [ADR-0020](../adr/0020-named-structure-constraints.md).
 
 ```json title="200"
 { "run_id": "20260918T221305Z-1a2b3c4d", "name": "Soma de dois numeros", "statement": "Soma de dois numeros\n\nLeia dois..." }
@@ -173,20 +166,29 @@ Uma violação é `200` com `satisfied: false`: a etapa registra, não recusa. E
 **Etapa 4.** Corpo: `{"run_id": "..."}`. Requer as etapas 2 e 3 e `gcc` no `PATH`. Não chama o modelo. É a etapa que verifica a questão: se a solução não compila ou não termina numa entrada, a questão passa a `FALHOU_VERIFICACAO`; chamar de novo numa questão nesse estado a devolve a `GERANDO` antes de tentar.
 
 ```json title="200"
-{ "run_id": "20260918T221305Z-1a2b3c4d", "testcases": [{ "input": "1\n5\n", "output": "5\n" }] }
+{ "run_id": "20260918T221305Z-1a2b3c4d", "testcases": [{ "input": "1\n5\n", "output": "5\n", "category": null, "visibility": "publico" }] }
 ```
 
-`output` é o `stdout` real do binário. Saídas vazias não são erro — geralmente indicam entradas no formato errado. Erros: `404`, `409`, `422` (não compila, entrada que não termina, ou `gcc` ausente).
+`output` é o `stdout` real do binário. `category` e `visibility` são os [rótulos do caso](#rotulos-dos-casos). Saídas vazias não são erro — geralmente indicam entradas no formato errado. Erros: `404`, `409`, `422` (não compila, entrada que não termina, ou `gcc` ausente).
 
 ## `POST /export_moodle_xml_question` {#post-export_moodle_xml_question}
 
 **Etapa 5.** Corpo: `{"run_id": "..."}`. Requer as etapas 1, 2 e 4.
 
-```json title="200"
+Faz duas coisas, nesta ordem. **Conclui a execução**: ela deixa de ser rascunho e a questão passa de `GERANDO` a `GERADA`, podendo ser revisada. Depois **exporta, se a questão estiver `APROVADA`**; em qualquer outro estado responde `409` (G3-4, [ADR-0024](../adr/0024-only-approved-questions-become-xml.md)). Numa execução recém-gerada, a primeira chamada conclui e responde `409`; depois de [aprovar](#post-questions-run_id-approve), a mesma chamada devolve o XML.
+
+```json title="409 (questão ainda não aprovada)"
+{ "detail": "Only APROVADA questions can be exported; not approved: '20260918T221305Z-1a2b3c4d' (GERADA). Approve them or remove them from the selection.", "run_id": "20260918T221305Z-1a2b3c4d" }
+```
+
+```json title="200 (questão aprovada)"
 { "run_id": "20260918T221305Z-1a2b3c4d", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<quiz>\n...</quiz>\n", "question_count": 1 }
 ```
 
-`xml` é um questionário Moodle com esta questão só, numerada 1; `question_count` é quantas questões ele tem. Não grava arquivo no servidor e não depende de exportações anteriores: chamar de novo devolve o mesmo XML, e serve para baixar de novo uma questão já gerada. Erros: `404`, `409`.
+`xml` é um questionário Moodle com esta questão só, numerada 1; `question_count` é quantas questões ele tem. Não grava arquivo no servidor e não depende de exportações anteriores: chamar de novo devolve o mesmo XML. Uma execução sem algum dos artefatos responde `409` dizendo qual etapa falta, e continua rascunho. Erros: `404`, `409`.
+
+!!! note "Mudança de contrato (#73)"
+    Esta rota devolvia o XML de qualquer execução, aprovada ou não, com a etiqueta `Nao revisado`. Agora só uma questão `APROVADA` vira XML, e a etiqueta é sempre `Revisado`.
 
 !!! note "Mudança de contrato (#43)"
     A resposta trazia `file_path`, o caminho de `var/questions/Moodle_Questionnaire.xml`, ao qual cada exportação acrescentava a questão. O arquivo não existe mais; `xml` substitui `file_path`.
@@ -218,10 +220,14 @@ Todas as etapas em sequência, a 2b inclusive, numa execução nova (ou na indic
   "code": "#include <stdio.h>\n...",
   "scope": { "analyzer": "tree-sitter-c 0.24.2", "detected": { "for": [6] }, "checks": [], "syntax_errors": false, "satisfied": true },
   "inputs": ["5\n1\n2\n3\n4\n5\n"],
-  "testcases": [{ "input": "5\n1\n2\n3\n4\n5\n", "output": "6\n" }],
-  "export": { "run_id": "20260918T221305Z-1a2b3c4d", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<quiz>\n...</quiz>\n", "question_count": 1 }
+  "testcases": [{ "input": "5\n1\n2\n3\n4\n5\n", "output": "6\n", "category": null, "visibility": "privado" }]
 }
 ```
+
+Não há XML na resposta: a questão termina `GERADA`, e só uma `APROVADA` é exportada. Para o XML, aprove ([`POST /questions/{run_id}/approve`](#post-questions-run_id-approve)) e chame [`/export_moodle_xml_question`](#post-export_moodle_xml_question).
+
+!!! note "Mudança de contrato (#73)"
+    A resposta trazia `export`, com o XML da questão recém-gerada. O campo saiu.
 
 Se uma etapa falha, o erro dela é devolvido com o mesmo status do endpoint individual, e o que já foi gerado fica no disco. Nesse caso a resposta de erro traz também o `run_id`, para retomar etapa por etapa — ver [Gerar uma questão](../guides/generate-a-question.md#retomar-depois-de-uma-falha). Não é idempotente: cada chamada cria uma execução nova.
 
@@ -279,7 +285,7 @@ O registro fica gravado: o `GET /questions/{run_id}` seguinte traz `state: "APRO
 
 **Idempotente.** Aprovar uma questão que já está `APROVADA` responde `200` com o registro **da primeira aprovação**, mesmo que o corpo traga outro nome. Nada é regravado. Se dois professores aprovam ao mesmo tempo, os dois recebem `200` e fica o nome de quem gravou primeiro.
 
-Erros: `404` (`run_id` desconhecido), `422` (sem `approved_by`), `409` (`GERANDO`, `FALHOU_VERIFICACAO` ou `REJEITADA`). Uma recusa não grava nada.
+Erros: `404` (`run_id` desconhecido), `422` (sem `approved_by`), `409` (`GERANDO`, `FALHOU_VERIFICACAO` ou `REJEITADA`, ou casos de teste sem ao menos um `publico` e um `privado` — ver [Rótulos dos casos](#rotulos-dos-casos)). Uma recusa não grava nada.
 
 ```json title="409"
 { "detail": "Question '20260918T221305Z-1a2b3c4d' is FALHOU_VERIFICACAO and cannot become APROVADA. A question that failed verification cannot be approved. Fix or regenerate the solution and run the test cases again (POST /gen_testcases)." }
@@ -336,10 +342,10 @@ O corpo é validado e traduzido em restrições (`api/drafts.py`) antes de qualq
 | `content_id` | Um dos dez conteúdos do formulário (`frontend/src/domain/contents.ts`) | `axis`: `entrada-saida` → fundamentos; `condicionais`, `repeticao` → controle de fluxo; `vetores`, `matrizes`, `strings`, `ponteiros`, `structs` → estruturas de dados e ponteiros; `funcoes`, `recursao` → modularização |
 | `difficulty_min`, `difficulty_max` | Inteiros de 500 a 3500, `min ≤ max` | `difficulty`: a faixa de `difficulty_max` (até 950 muito fácil, 1350 fácil, 1850 médio, 2350 difícil, acima disso muito difícil) |
 | `test_case_count` | 1 a 20 | Número de entradas pedidas ao modelo |
-| `structures` | Ids de `GET /api/v1/structures`; um id não pode estar em `forbidden` e em outra lista | As mesmas três listas de [`/gen_statement`](#post-gen_statement), sem perda, com os grupos não citados no padrão |
+| `structures` | Ids de `GET /api/v1/structures`; um id não pode estar em `forbidden` e em outra lista | As mesmas três listas de [`/gen_statement`](#post-gen_statement), sem perda. Estrutura não marcada é livre |
 | `test_case_hints` (até 1000), `context` (até 300) | Opcionais | Guardados em `draft.json`. **Ainda não chegam ao prompt** |
 
-Estruturas fora dos cinco grupos (`switch`, `struct`, `ponteiro`…) chegam às restrições da execução, mas não ao prompt. Usar a faixa de `difficulty_max` é provisório, à espera da decisão da equipe (#38).
+Todas as estruturas marcadas chegam ao prompt, inclusive `switch`, `struct` e `ponteiro`. Usar a faixa de `difficulty_max` é provisório, à espera da decisão da equipe (#38).
 
 Erros: `422` (corpo inválido; `detail` é uma lista). Nada é criado nesse caso. Uma falha **durante** a geração não volta nesta resposta: aparece em `/generation`.
 
@@ -470,6 +476,7 @@ Responde em qualquer estado, porque o front carrega a questão antes de escolher
 | `description`, `content_id`, `difficulty_*`, `structures` | O pedido original, guardado em `draft.json` |
 | `solution` | `solution.c`, ou `null` antes da etapa 2 |
 | `test_cases[].expected_output` | A saída real da execução da solução (etapa 4), nunca do modelo |
+| `test_cases[].category`, `visibility` | Os [rótulos do caso](#rotulos-dos-casos) |
 | `code` | O próprio `run_id`; o backend não numera questões |
 | `statement.input`, `statement.output` | Os blocos `[Descricao das entradas]` e `[Descricao das saidas]` do texto gerado, separados na leitura. Vazios quando o texto não os traz |
 | `statement.example`, `compilation` | Sempre `null`: nada os produz ainda |
@@ -516,7 +523,7 @@ front substitui a sua cópia por ela.
 }
 ```
 
-Erros: `404` (id desconhecido, execução sem `draft.json` ou questão de outro professor), `409`.
+Erros: `404` (id desconhecido, execução sem `draft.json` ou questão de outro professor), `409` (estado que não permite aprovar, ou casos sem ao menos um `publico` e um `privado` — ver [Rótulos dos casos](#rotulos-dos-casos)).
 
 ### `POST /api/v1/questions/{id}/test-runs` {#post-api-v1-test-runs}
 
@@ -554,13 +561,29 @@ Responde com a [questão inteira](#get-api-v1-question), já com `actual_output`
 
 ### `PATCH /api/v1/questions/{id}/test-cases/{case_id}` {#patch-api-v1-test-case}
 
-Troca a entrada de um caso (`case_id` é o `id` de `test_cases`, como `caso-2`). A saída esperada é recalculada rodando a solução guardada; um `expected_output` no corpo é ignorado.
+Muda um caso (`case_id` é o `id` de `test_cases`, como `caso-2`): a entrada, a categoria, a visibilidade, ou qualquer combinação. Campo ausente não muda.
 
 ```json title="Corpo"
-{ "input": "9\n9\n" }
+{ "input": "9\n9\n", "category": "limite", "visibility": "privado" }
 ```
 
-Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`. Erros: `404` (questão ou caso desconhecido), `409`, `422` (a solução não termina nessa entrada; nada é gravado).
+- **`input`**: a saída esperada é recalculada rodando a solução guardada; um `expected_output` no corpo é ignorado.
+- **`category`**, **`visibility`**: os [rótulos do caso](#rotulos-dos-casos). Não executam nada, e a saída não muda. `"category": null` apaga a categoria; `visibility` não aceita `null`.
+
+Com entrada e rótulos juntos, a entrada vem primeiro: se ela não termina, nada é gravado, nem os rótulos. Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`. Erros: `404` (questão ou caso desconhecido), `409`, `422` (corpo sem nenhum dos três campos, valor fora do vocabulário, ou a solução não termina na entrada nova; nada é gravado).
+
+### Rótulos dos casos {#rotulos-dos-casos}
+
+Cada caso de teste tem dois rótulos (G1-4), em `test_cases[]` de [`GET /api/v1/questions/{id}`](#get-api-v1-question) e em `testcases[]` das rotas RPC:
+
+| Campo | Valores | Efeito |
+| --- | --- | --- |
+| `category` | `tipico`, `limite`, `borda`, `invalido` ou `null` | Só informativo por enquanto. `null` até alguém classificar: a etapa 3 ainda não classifica as entradas (G2-5, <span class="ce-badge ce-status--planned">Planejado</span>), então todo caso gerado nasce `null` |
+| `visibility` | `publico`, `privado` | No XML, `publico` é exemplo para o aluno (`useasexample="1"`, `display` `SHOW`) e `privado` fica oculto (`useasexample="0"`, `display` `HIDE`) |
+
+**Padrão.** Um caso gerado recebe a visibilidade pela posição: os três primeiros são `publico`, mas nunca o último. Assim uma questão com dois ou mais casos já nasce aprovável. Casos gravados antes dos rótulos existirem são lidos com a mesma regra. Editar a entrada, editar a solução ou remover outro caso mantém os rótulos.
+
+**Para aprovar**, a questão precisa de pelo menos um caso `publico` e um `privado`; senão a aprovação é `409`, dizendo qual falta. Uma questão com um caso só não pode ser aprovada.
 
 ### `DELETE /api/v1/questions/{id}/test-cases/{case_id}` {#delete-api-v1-test-case}
 
@@ -574,7 +597,7 @@ Um arquivo XML do Moodle CodeRunner com as questões escolhidas, na própria res
 { "question_ids": ["20261105T142233Z-1a2b3c4d", "20261105T150010Z-5e6f7a8b"] }
 ```
 
-De 1 a 200 ids; repetidos contam uma vez. Só questões `APROVADA` saem: se alguma não for, a resposta é `409`, o `detail` cita todas as que não estão aprovadas com o estado de cada uma, o `run_id` é a primeira delas e nada é exportado. Erros: `404`, `409`, `422`.
+De 1 a 200 ids; repetidos contam uma vez. Só questões `APROVADA` saem: se alguma não for, a resposta é `409`, o `detail` cita todas as que não estão aprovadas com o estado de cada uma (o mesmo que a biblioteca mostra), o `run_id` é a primeira delas e nada é exportado. A recusa é do próprio exportador, não desta rota, então vale para qualquer caminho até o XML ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)). Os casos `privado` saem ocultos ([Rótulos dos casos](#rotulos-dos-casos)). Erros: `404`, `409`, `422`.
 
 ### Cota de geração {#cota}
 

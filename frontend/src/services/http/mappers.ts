@@ -1,12 +1,13 @@
-import type {
-  Generation,
-  LibraryFilters,
-  LoginCredentials,
-  Question,
-  QuestionDraft,
-  QuestionSummary,
-  Registration,
-  Statement,
+import {
+  stepFromJob,
+  type Generation,
+  type LibraryFilters,
+  type LoginCredentials,
+  type Question,
+  type QuestionDraft,
+  type QuestionSummary,
+  type Registration,
+  type Statement,
 } from '@/domain'
 import type { Query } from '@/lib/http'
 import type { GenerationDto, QuestionDto, QuestionSummaryDto } from './dto'
@@ -56,7 +57,13 @@ export function toGeneration(dto: GenerationDto): Generation {
     completedSteps: dto.completed_steps,
     failureReason: dto.failure_reason,
     resumable: dto.job?.resumable ?? false,
+    ...stoppedAt(dto),
   }
+}
+
+function stoppedAt(dto: GenerationDto): Pick<Generation, 'stoppedAt'> {
+  const step = stepFromJob(dto.job?.step)
+  return step ? { stoppedAt: step } : {}
 }
 
 export function fromDraft(draft: QuestionDraft) {

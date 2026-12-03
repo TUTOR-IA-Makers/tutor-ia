@@ -54,6 +54,35 @@ export interface Generation {
   completedSteps: number
   failureReason: string | null
   resumable: boolean
+  /** The step the backend says was running when the job stopped, when it says so. */
+  stoppedAt?: GenerationStepId
+}
+
+/**
+ * The backend's job steps (`JobRecord.step`) on the five steps of this screen.
+ * The scope check has no slot of its own: a violation is a verification failure,
+ * so it maps to "Compilar e testar" and not to the step that would come next.
+ */
+const JOB_STEPS: Readonly<Record<string, GenerationStepId>> = {
+  statement: 'statement',
+  code: 'solution',
+  scope: 'verification',
+  inputs: 'testcases',
+  testcases: 'verification',
+  export: 'export',
+}
+
+export function stepFromJob(step: string | null | undefined): GenerationStepId | undefined {
+  return step ? JOB_STEPS[step] : undefined
+}
+
+function stopIndex(generation: Generation): number {
+  const reported = generation.stoppedAt
+    ? GENERATION_STEPS.findIndex((step) => step.id === generation.stoppedAt)
+    : -1
+  if (reported >= 0) return reported
+  // No step reported (older backend, mock): the first step not completed.
+  return Math.min(generation.completedSteps, GENERATION_STEPS.length - 1)
 }
 
 export type StepState = 'done' | 'current' | 'pending' | 'failed'
@@ -68,9 +97,12 @@ export function currentStep(generation: Generation): GenerationStep | null {
 }
 
 export function stepState(generation: Generation, index: number): StepState {
+  if (generation.status === 'FALHOU_VERIFICACAO') {
+    if (index === stopIndex(generation)) return 'failed'
+    return index < generation.completedSteps ? 'done' : 'pending'
+  }
   if (index < generation.completedSteps) return 'done'
   if (index > generation.completedSteps) return 'pending'
-  if (generation.status === 'FALHOU_VERIFICACAO') return 'failed'
   return generation.status === 'GERANDO' ? 'current' : 'done'
 }
 
@@ -81,7 +113,7 @@ export function progressPercent(generation: Generation): number {
 
 export function failedStep(generation: Generation): GenerationStep | null {
   if (generation.status !== 'FALHOU_VERIFICACAO') return null
-  return GENERATION_STEPS[Math.min(generation.completedSteps, GENERATION_STEPS.length - 1)] ?? null
+  return GENERATION_STEPS[stopIndex(generation)] ?? null
 }
 
 export function stepPosition(step: GenerationStep): number {

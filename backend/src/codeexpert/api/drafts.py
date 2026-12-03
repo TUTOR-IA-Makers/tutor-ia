@@ -86,8 +86,8 @@ def difficulty_from_rating(rating: int) -> Difficulty:
 def to_constraints(draft: QuestionDraft) -> Constraints:
     """Translate the form into what the pipeline runs with.
 
-    The three lists pass through unchanged; `Constraints` fills in the groups the
-    teacher did not mention (see its docstring).
+    The three lists pass through unchanged, and a structure the teacher did not
+    name stays free (docs/adr/0025).
 
     Difficulty takes the band of `difficulty_max`. Provisional: requiring
     `min == max` would reject the form's own default range. See issue #38.

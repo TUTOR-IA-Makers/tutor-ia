@@ -128,7 +128,7 @@ var/runs/20260918T221305Z-1a2b3c4d/
 | 2b `check_scope` | `solution.c`, `meta.json` | `scope.json`, `meta.json` |
 | 3 `gen_inputs` | `statement.json`, `solution.c` | `inputs.json` |
 | 4 `gen_testcases` | `solution.c`, `inputs.json` | `testcases.json` |
-| 5 `export_moodle_xml_question` | `statement.json`, `solution.c`, `testcases.json`, `meta.json` | nada — o XML vai na resposta |
+| 5 `export_moodle_xml_question` | `statement.json`, `solution.c`, `testcases.json`, `meta.json` | nada — conclui a execução, e o XML vai na resposta só se a questão estiver `APROVADA` |
 
 - **`run_id`** é `<timestamp UTC>-<8 hex>`, então `ls var/runs/` lista em ordem cronológica. O cliente envia o `run_id` e ele vira caminho no disco; `RunWorkspace.open()` valida o formato antes, e qualquer outra coisa (inclusive `../../etc`) é `404`.
 - **Concorrência:** duas execuções escrevem em diretórios diferentes e não se misturam ([ADR-0003](../adr/0003-one-workspace-per-run.md)). A exportação também não compartilha nada: devolve o XML em vez de acrescentá-lo a um arquivo.

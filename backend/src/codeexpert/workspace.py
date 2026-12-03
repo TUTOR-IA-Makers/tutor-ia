@@ -16,9 +16,9 @@ from datetime import UTC, datetime
 from typing import Any, NoReturn
 from uuid import uuid4
 
-from codeexpert.domain import JobRecord, JobState, QuestionState, RunMetadata
+from codeexpert.domain import JobRecord, JobState, QuestionState, RunMetadata, load_testcases
 from codeexpert.errors import InvalidTransitionError, MissingArtefactError, RunNotFoundError
-from codeexpert.lifecycle import check_transition
+from codeexpert.lifecycle import check_approvable, check_transition
 from codeexpert.store import ArtifactStore
 
 STATEMENT = "statement.json"
@@ -129,12 +129,14 @@ class RunWorkspace:
         Idempotent: on a question that is already `APROVADA` nothing is written
         and the first approval's record is returned, whoever asks. Every other
         state is judged by `codeexpert.lifecycle`, so `FALHOU_VERIFICACAO` and the
-        rest raise `InvalidTransitionError`.
+        rest raise `InvalidTransitionError`, and so does a question without both a
+        public and a private test case.
         """
         current = self.state
         if current is QuestionState.APROVADA:
             return self.read_metadata()
         check_transition(self.run_id, current, QuestionState.APROVADA)
+        check_approvable(self.run_id, load_testcases(self.read_json(TESTCASES)["testcases"]))
 
         metadata = self.read_metadata().model_copy(
             update={

@@ -346,4 +346,16 @@ describe('toGeneration', () => {
     })
     expect(toGeneration(interrupted).resumable).toBe(true)
   })
+
+  it('lê do job em que etapa a geração parou', () => {
+    const scope = generationDto.parse({
+      question_id: 'q-1',
+      run_id: 'run-1',
+      status: 'FALHOU_VERIFICACAO',
+      completed_steps: 2,
+      failure_reason: 'A solução gerada violou as restrições pedidas (vetor).',
+      job: { state: 'FALHOU', step: 'scope', resumable: false, updated_at: 'x' },
+    })
+    expect(toGeneration(scope).stoppedAt).toBe('verification')
+  })
 })

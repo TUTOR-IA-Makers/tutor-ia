@@ -7,10 +7,19 @@ so a client can drive the pipeline one step at a time.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from codeexpert.api.drafts import StructureRules
 from codeexpert.domain import (
+    CaseCategory,
+    CaseVisibility,
     Constraints,
     Difficulty,
     JobState,
@@ -106,7 +115,6 @@ class CreateQuestionResponse(BaseModel):
     scope: ScopeVerdict
     inputs: list[str]
     testcases: list[TestCase]
-    export: ExportResponse
 
 
 class QuestionDetail(BaseModel):
@@ -255,13 +263,44 @@ class SolutionUpdate(BaseModel):
         return value
 
 
+_CATEGORY = "tipico, limite, borda or invalido. Null when nothing has classified the case yet."
+_VISIBILITY = (
+    "publico: shown to the student as an example in Moodle. privado: hidden; the student "
+    "sees only whether it passed. A question needs one of each to be approved."
+)
+
+
 class TestCaseUpdate(BaseModel):
-    """`PATCH /api/v1/questions/{id}/test-cases/{case_id}`: only the input is the teacher's."""
+    """`PATCH /api/v1/questions/{id}/test-cases/{case_id}`: input, category, visibility.
+
+    Send any of the three; a field left out is not changed. `category: null`
+    clears the category.
+    """
 
     # No `expected_output` field, and extras are dropped: an output is never taken from a client.
     model_config = ConfigDict(extra="ignore")
 
-    input: str = Field(max_length=10_000)
+    input: str | None = Field(default=None, max_length=10_000)
+    category: CaseCategory | None = Field(default=None, description=_CATEGORY)
+    visibility: CaseVisibility | None = Field(default=None, description=_VISIBILITY)
+
+    @model_validator(mode="after")
+    def _something_to_change(self) -> "TestCaseUpdate":
+        if not self.model_fields_set & {"input", "category", "visibility"}:
+            raise ValueError("Send at least one of input, category or visibility.")
+        if "input" in self.model_fields_set and self.input is None:
+            raise ValueError("input cannot be null; leave it out to keep it.")
+        if "visibility" in self.model_fields_set and self.visibility is None:
+            raise ValueError("visibility cannot be null; it is publico or privado.")
+        return self
+
+    def labels(self) -> dict[str, CaseCategory | CaseVisibility | None]:
+        """The category and visibility this update sets, only the ones it sends."""
+        return {
+            name: getattr(self, name)
+            for name in ("category", "visibility")
+            if name in self.model_fields_set
+        }
 
 
 class MoodleExportRequest(BaseModel):
@@ -278,6 +317,8 @@ class TestCaseView(BaseModel):
     passed: bool | None = Field(
         default=None, description="Null until the cases are run (POST .../test-runs)."
     )
+    category: CaseCategory | None = Field(default=None, description=_CATEGORY)
+    visibility: CaseVisibility = Field(description=_VISIBILITY)
 
 
 class ConstraintCheckView(BaseModel):

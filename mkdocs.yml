@@ -156,6 +156,8 @@ nav:
           - 0021 — Accounts, sessions and ownership: adr/0021-accounts-sessions-and-question-ownership.md
           - 0022 — Scope check with tree-sitter-c: adr/0022-scope-check-with-tree-sitter-c.md
           - 0023 — Regenerate on scope violation: adr/0023-regenerate-on-scope-violation.md
+          - 0024 — Only approved questions become XML: adr/0024-only-approved-questions-become-xml.md
+          - 0025 — Structure rules stated as lists: adr/0025-structure-rules-stated-as-lists.md
           - Modelo: adr/0000-template.md
   - Design:
       - Identidade visual: design/identidade.md

@@ -81,6 +81,9 @@ class TestSuccess:
                 "expected_output": "out:1\n2\n",
                 "actual_output": "out:1\n2\n",
                 "passed": True,
+                # G1-4: nothing classified it yet; the positional default makes it public.
+                "category": None,
+                "visibility": "publico",
             },
             {
                 "id": "caso-2",
@@ -88,6 +91,8 @@ class TestSuccess:
                 "expected_output": "out:3\n4\n",
                 "actual_output": "out:3\n4\n",
                 "passed": True,
+                "category": None,
+                "visibility": "privado",
             },
         ]
         assert body["test_case_count"] == 2
@@ -156,7 +161,9 @@ class TestSuccess:
         assert metadata.constraints is not None
         assert metadata.constraints.axis == "controle de fluxo"
         assert metadata.constraints.difficulty == "medio"
-        assert metadata.constraints.can_has_repetition is False
+        # Exactly the draft's lists: no group filled in (ADR-0025).
+        assert metadata.constraints.required == DRAFT_BODY["structures"]["required"]
+        assert metadata.constraints.forbidden == DRAFT_BODY["structures"]["forbidden"]
         assert metadata.input_quantity == 2
 
     def test_the_rpc_route_still_serves_the_same_run(self, client, question_id) -> None:
