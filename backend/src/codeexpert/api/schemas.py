@@ -240,6 +240,30 @@ class StatementUpdate(BaseModel):
         return value
 
 
+class SolutionUpdate(BaseModel):
+    """`PATCH /api/v1/questions/{id}/solution`: the C source that replaces the stored one."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    code: str = Field(max_length=50_000)
+
+    @field_validator("code")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("The solution must not be blank.")
+        return value
+
+
+class TestCaseUpdate(BaseModel):
+    """`PATCH /api/v1/questions/{id}/test-cases/{case_id}`: only the input is the teacher's."""
+
+    # No `expected_output` field, and extras are dropped: an output is never taken from a client.
+    model_config = ConfigDict(extra="ignore")
+
+    input: str = Field(max_length=10_000)
+
+
 class MoodleExportRequest(BaseModel):
     question_ids: list[str] = Field(min_length=1, max_length=200)
 

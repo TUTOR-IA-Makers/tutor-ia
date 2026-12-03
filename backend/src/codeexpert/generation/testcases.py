@@ -31,10 +31,14 @@ class CaseResult(BaseModel):
     passed: bool
 
 
-def _run_solution(workspace: RunWorkspace, runner: CodeRunner) -> list[TestCase]:
-    code = workspace.read_text(SOLUTION)
-    inputs: list[str] = workspace.read_json(INPUTS)["inputs"]
+def _execute(
+    workspace: RunWorkspace, runner: CodeRunner, code: str, inputs: list[str]
+) -> list[TestCase]:
+    """Compile `code` and run it on each input; the output is whatever it printed.
 
+    Writes nothing to the run, so a caller that fails here leaves the stored
+    question as it was.
+    """
     # The compiler needs a file, and nothing else does: the disk is scratch space
     # for this step alone, and the directory is gone when it ends, failed or not.
     # Cleanup errors are ignored so they never replace the step's own error: on
@@ -60,6 +64,13 @@ def _run_solution(workspace: RunWorkspace, runner: CodeRunner) -> list[TestCase]
                 )
             testcases.append(TestCase(input=stdin, output=outcome.stdout))
     return testcases
+
+
+def _run_solution(workspace: RunWorkspace, runner: CodeRunner) -> list[TestCase]:
+    # The solution first: a run with no code yet is told to generate code, not inputs.
+    code = workspace.read_text(SOLUTION)
+    inputs: list[str] = workspace.read_json(INPUTS)["inputs"]
+    return _execute(workspace, runner, code, inputs)
 
 
 def generate_testcases(workspace: RunWorkspace, runner: CodeRunner) -> list[TestCase]:

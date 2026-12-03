@@ -542,6 +542,30 @@ A edição do enunciado na tela de revisão. O título não muda; as três parte
 
 `text` é obrigatório e não pode ser só espaços; `input` e `output` podem vir vazios. Responde com a [questão inteira](#get-api-v1-question). Só `GERADA` é editável: uma questão aprovada é final. Erros: `404`, `409`, `422`.
 
+### `PATCH /api/v1/questions/{id}/solution` {#patch-api-v1-solution}
+
+A edição da solução. O código novo só é gravado depois de passar pelo que a etapa 2b e a etapa 4 fazem: verificação de escopo contra as estruturas pedidas, compilação e execução em cada entrada guardada. As saídas esperadas passam a ser o que a solução nova imprime; as antigas não são herdadas, e o corpo nunca as aceita.
+
+```json title="Corpo"
+{ "code": "#include <stdio.h>\nint main(void) { ... }" }
+```
+
+Responde com a [questão inteira](#get-api-v1-question), já com `actual_output` e `passed` refeitos. Só `GERADA` é editável. Erros: `404`, `409`, `422` (não compila, viola o escopo ou não termina numa entrada). Em qualquer `422` nada é gravado. Diferente da geração, uma violação de escopo aqui **não** gera de novo: a solução é do professor, então é recusada.
+
+### `PATCH /api/v1/questions/{id}/test-cases/{case_id}` {#patch-api-v1-test-case}
+
+Troca a entrada de um caso (`case_id` é o `id` de `test_cases`, como `caso-2`). A saída esperada é recalculada rodando a solução guardada; um `expected_output` no corpo é ignorado.
+
+```json title="Corpo"
+{ "input": "9\n9\n" }
+```
+
+Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`. Erros: `404` (questão ou caso desconhecido), `409`, `422` (a solução não termina nessa entrada; nada é gravado).
+
+### `DELETE /api/v1/questions/{id}/test-cases/{case_id}` {#delete-api-v1-test-case}
+
+Remove um caso; os seguintes são renumerados (`caso-1`, `caso-2`, ...). Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`, e o último caso não pode ser removido (`409`): troque a entrada em vez disso. Erros: `404`, `409`.
+
 ### `POST /api/v1/exports/moodle` {#post-api-v1-export}
 
 Um arquivo XML do Moodle CodeRunner com as questões escolhidas, na própria resposta (`Content-Type: application/xml`, `Content-Disposition: attachment; filename="questoes_milani.xml"`). Nada é gravado em disco.
