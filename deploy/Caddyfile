@@ -1,19 +1,18 @@
-# TLS for $DOMAIN, obtained and renewed by Caddy. Everything except /health asks
-# for a password until invite-based access (G8-1) exists: .agents/rules/security.md
-# forbids exposing the service without authentication.
+# TLS for $DOMAIN, obtained and renewed by Caddy.
 #
-# An empty BASIC_AUTH_HASH makes this file fail to load, so the proxy cannot come
-# up open by mistake.
+# TEMPORARILY OPEN: basic auth was removed by team decision, against
+# .agents/rules/security.md, which forbids exposing the service without
+# authentication. Invites are still format-only (G8-1), so anyone can register.
+# To restore it, put this back inside the site block below — BASIC_AUTH_USER and
+# BASIC_AUTH_HASH are still required by compose.yaml and set in production.env:
+#
+#	@protected not path /health
+#	basic_auth @protected {
+#		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+#	}
 
 {$DOMAIN} {
 	encode zstd gzip
-
-	# Open on purpose: the deploy job checks the commit here, and it reveals
-	# only the version and the SHA, both public on GitHub.
-	@protected not path /health
-	basic_auth @protected {
-		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
-	}
 
 	reverse_proxy api:8000
 }
