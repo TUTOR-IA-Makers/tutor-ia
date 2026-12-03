@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from codeexpert.domain import QuestionState, TestCase
+from codeexpert.domain import QuestionState, TestCase, default_visibility, load_testcases
 from codeexpert.errors import CompilationError, ExecutionError
 from codeexpert.execution import CodeRunner
 from codeexpert.generation._trace import record_step
@@ -95,7 +95,14 @@ def generate_testcases(workspace: RunWorkspace, runner: CodeRunner) -> list[Test
             workspace.transition(QuestionState.FALHOU_VERIFICACAO)
         raise
 
-    workspace.write_json(TESTCASES, {"testcases": [case.model_dump() for case in testcases]})
+    # Nothing has chosen a visibility for these cases yet: the positional default.
+    testcases = [
+        case.model_copy(update={"visibility": default_visibility(index, len(testcases))})
+        for index, case in enumerate(testcases)
+    ]
+    workspace.write_json(
+        TESTCASES, {"testcases": [case.model_dump(mode="json") for case in testcases]}
+    )
     record_step(workspace, "testcases")
 
     # A second, independent execution right away: the teacher sees obtained
@@ -120,7 +127,7 @@ def rerun_testcases(workspace: RunWorkspace, runner: CodeRunner) -> list[CaseRes
     longer compiles raises `CompilationError`.
     """
     code = workspace.read_text(SOLUTION)
-    cases = [TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]]
+    cases = load_testcases(workspace.read_json(TESTCASES)["testcases"])
 
     results: list[CaseResult] = []
     with tempfile.TemporaryDirectory(

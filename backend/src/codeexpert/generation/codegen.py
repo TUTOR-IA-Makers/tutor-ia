@@ -4,6 +4,7 @@ import logging
 import re
 
 from codeexpert.domain import Statement
+from codeexpert.errors import MissingArtefactError
 from codeexpert.generation._trace import record_step
 from codeexpert.generation.prompts import CODE_SYSTEM, PROMPT_VERSIONS, build_code_prompt
 from codeexpert.llm import LLMClient, usage_of
@@ -27,9 +28,16 @@ def strip_code_fences(raw: str) -> str:
 
 def generate_code(workspace: RunWorkspace, llm: LLMClient) -> str:
     statement = Statement.model_validate(workspace.read_json(STATEMENT))
+    # The rules the scope check will apply to this solution; step 1 records them.
+    constraints = workspace.read_metadata().constraints
+    if constraints is None:
+        raise MissingArtefactError(
+            f"Run {workspace.run_id} records no constraints. "
+            "Generate a statement first (POST /gen_statement)."
+        )
 
     before = usage_of(llm)
-    raw = llm.complete(system=CODE_SYSTEM, user=build_code_prompt(statement.statement))
+    raw = llm.complete(system=CODE_SYSTEM, user=build_code_prompt(statement.statement, constraints))
     after = usage_of(llm)
     cost = after - before if before is not None and after is not None else None
     code = strip_code_fences(raw)

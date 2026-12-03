@@ -1,6 +1,7 @@
 import { FileCode2, ListChecks } from 'lucide-react'
 import { BackLink, PageHeader, Tab, TabList, TabPanel, Tabs } from '@/components/ui'
 import { can, type Question } from '@/domain'
+import { useStructureCatalog } from '@/features/generate'
 import { QuestionTags, useUpdateStatement } from '@/features/questions'
 import { ConstraintsList } from './ConstraintsList'
 import { ReviewSidebar } from './ReviewSidebar'
@@ -17,6 +18,10 @@ export interface ReviewViewProps {
 export function ReviewView({ question }: ReviewViewProps) {
   const { tab, select } = useReviewTab()
   const updateStatement = useUpdateStatement(question.id)
+  // The backend's labels ("função", "passagem por referência"); until they load,
+  // or if the catalog fails, the list shows the ids.
+  const catalog = useStructureCatalog()
+  const labels = Object.fromEntries((catalog.data ?? []).map(({ id, label }) => [id, label]))
 
   return (
     <div className={styles.page}>
@@ -53,7 +58,11 @@ export function ReviewView({ question }: ReviewViewProps) {
             <TabPanel value="testes">
               <div className={styles.stack}>
                 <TestCasesTable questionId={question.id} testCases={question.testCases} />
-                <ConstraintsList structures={question.structures} checks={question.constraints} />
+                <ConstraintsList
+                  structures={question.structures}
+                  checks={question.constraints}
+                  labels={labels}
+                />
               </div>
             </TabPanel>
           </Tabs>

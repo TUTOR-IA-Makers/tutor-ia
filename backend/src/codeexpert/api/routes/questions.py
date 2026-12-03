@@ -31,7 +31,7 @@ from codeexpert.api.schemas import (
     StatementResponse,
     TestCaseResponse,
 )
-from codeexpert.domain import Constraints, QuestionState, ScopeVerdict, Statement, TestCase
+from codeexpert.domain import Constraints, QuestionState, ScopeVerdict, Statement, load_testcases
 from codeexpert.errors import RunNotFoundError
 from codeexpert.export import export_run
 from codeexpert.generation import (
@@ -100,7 +100,11 @@ async def gen_testcases(
 
 @router.post("/export_moodle_xml_question", response_model=ExportResponse)
 async def export_moodle_xml_question(request: RunRequest, store: StoreDep) -> ExportResponse:
-    """Step 5. Returns the run's question as a Moodle XML of its own; writes no file."""
+    """Step 5: completes the run, then returns its question as Moodle XML if it is APROVADA.
+
+    A run just generated is completed (it becomes GERADA and can be reviewed) and
+    the XML is refused with 409 until it is approved. Writes no file.
+    """
     workspace = open_run(request.run_id, store)
     result = export_run(workspace)
     return ExportResponse(
@@ -117,7 +121,7 @@ async def create_question_endpoint(
     llm: LLMDep,
     runner: RunnerDep,
 ) -> CreateQuestionResponse:
-    """Every step in one call."""
+    """Every step in one call. No XML: the question is GERADA until someone approves it."""
     workspace = (
         open_run(request.statement_request.run_id, store)
         if request.statement_request.run_id
@@ -137,11 +141,6 @@ async def create_question_endpoint(
         scope=result.scope,
         inputs=result.inputs,
         testcases=result.testcases,
-        export=ExportResponse(
-            run_id=result.run_id,
-            xml=result.export.xml,
-            question_count=result.export.question_count,
-        ),
     )
 
 
@@ -166,9 +165,7 @@ async def get_question(run_id: str, store: StoreDep) -> QuestionDetail:
             else None
         ),
         inputs=workspace.read_json(INPUTS)["inputs"],
-        testcases=[
-            TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]
-        ],
+        testcases=load_testcases(workspace.read_json(TESTCASES)["testcases"]),
         metadata=workspace.read_metadata(),
     )
 

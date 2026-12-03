@@ -110,9 +110,9 @@ class JobRecord(BaseModel):
 
 
 # The five booleans `Constraints` used to be, and the structures each stood for.
-# They survive in two places only: old requests and old runs still carry them
-# (translated on the way in), and the statement prompt still speaks in them
-# (derived on the way out). See docs/adr/0020.
+# They survive only as input: old requests and old runs still carry them, and
+# they are translated on the way in. Nothing reads them as flags any more: the
+# prompts state the three lists. See docs/adr/0020 and docs/adr/0025.
 FLAG_GROUPS: dict[str, frozenset[CStructure]] = {
     "can_has_if": frozenset({CStructure.IF}),
     "can_has_else": frozenset({CStructure.ELSE}),
@@ -120,18 +120,8 @@ FLAG_GROUPS: dict[str, frozenset[CStructure]] = {
     "can_has_function": frozenset(
         {CStructure.FUNCTION, CStructure.RECURSION, CStructure.PASS_BY_REFERENCE}
     ),
-    # The prompt line for this flag reads "vetores ou matrizes".
+    # The old prompt line for this flag read "vetores ou matrizes".
     "can_has_matrix": frozenset({CStructure.ARRAY_1D, CStructure.ARRAY_2D}),
-}
-
-# What each group gets when a request says nothing about it: the old flag
-# defaults. The prompt has always asked for these, so they are stored as asked.
-FLAG_DEFAULTS: dict[str, bool] = {
-    "can_has_if": True,
-    "can_has_else": True,
-    "can_has_repetition": False,
-    "can_has_function": False,
-    "can_has_matrix": False,
 }
 
 _BOOL = TypeAdapter(bool)
@@ -155,14 +145,14 @@ def check_exclusive(
 class Constraints(BaseModel):
     """The pedagogical restrictions an exercise must respect, by structure name.
 
-    Named in the vocabulary of docs/product/taxonomy.md (`CStructure`), so a
-    scope check (G2-2) can compare them with the structures found in the
-    solution's AST. `required` must appear, `forbidden` must not, `allowed` may.
+    Named in the vocabulary of docs/product/taxonomy.md (`CStructure`), so the
+    scope check compares them with the structures found in the solution's AST.
+    `required` must appear, `forbidden` must not, `allowed` may. A structure in
+    none of the three is free: no prompt mentions it and no check judges it.
 
-    After validation every flag group is mentioned in some list: a group the
-    request left out gets its old default, and a group with only forbidden
-    structures is forbidden whole. That keeps what is stored equal to what the
-    prompt asked for.
+    Until docs/adr/0025 a group the request left out was stored with the old
+    flag default (loops, functions and arrays forbidden), because the statement
+    prompt could only say "DEVE" or "NÃO deve". Runs from then keep those lists.
     """
 
     required: list[CStructure] = Field(default_factory=list)
@@ -194,50 +184,12 @@ class Constraints(BaseModel):
     @model_validator(mode="after")
     def _normalise(self) -> Self:
         check_exclusive(self.required, self.allowed, self.forbidden)
-        required, allowed, forbidden = set(self.required), set(self.allowed), set(self.forbidden)
-        mentioned = required | allowed | forbidden
-        for flag, group in FLAG_GROUPS.items():
-            if not group & mentioned:
-                (allowed if FLAG_DEFAULTS[flag] else forbidden).update(group)
-            elif not group & (required | allowed):
-                # Only prohibitions in this group, so its flag is off and the
-                # prompt forbids the whole group. Store the unnamed siblings as
-                # forbidden too, or the scope check would accept a `while` the
-                # prompt told the model not to write because only `for` was named.
-                forbidden.update(group)
+        required = set(self.required)
         self.required = _in_vocabulary_order(required)
         # Required already permits; listing it twice would only invite drift.
-        self.allowed = _in_vocabulary_order(allowed - required)
-        self.forbidden = _in_vocabulary_order(forbidden)
+        self.allowed = _in_vocabulary_order(set(self.allowed) - required)
+        self.forbidden = _in_vocabulary_order(set(self.forbidden))
         return self
-
-    def _flag(self, flag: str) -> bool:
-        # Asking for or allowing any structure of a group turns its flag on, even
-        # if another one of the group is forbidden: the solution must be able to
-        # use what was asked for.
-        return bool(FLAG_GROUPS[flag] & (set(self.required) | set(self.allowed)))
-
-    # Read-only views for the statement prompt, which still speaks in flags.
-    # Not fields: they are never stored and never accepted as such.
-    @property
-    def can_has_if(self) -> bool:
-        return self._flag("can_has_if")
-
-    @property
-    def can_has_else(self) -> bool:
-        return self._flag("can_has_else")
-
-    @property
-    def can_has_repetition(self) -> bool:
-        return self._flag("can_has_repetition")
-
-    @property
-    def can_has_function(self) -> bool:
-        return self._flag("can_has_function")
-
-    @property
-    def can_has_matrix(self) -> bool:
-        return self._flag("can_has_matrix")
 
 
 class Statement(BaseModel):
@@ -245,9 +197,64 @@ class Statement(BaseModel):
     statement: str = ""
 
 
+class CaseCategory(StrEnum):
+    """What kind of input a test case exercises. G2-5 will have step 3 fill it in."""
+
+    TIPICO = "tipico"
+    LIMITE = "limite"
+    BORDA = "borda"
+    INVALIDO = "invalido"
+
+
+class CaseVisibility(StrEnum):
+    """Whether the student sees a test case in Moodle (an example) or only its verdict."""
+
+    PUBLICO = "publico"
+    PRIVADO = "privado"
+
+
+# Before cases had a visibility, the exporter showed the first three as examples.
+PUBLIC_CASE_LIMIT = 3
+
+
+def default_visibility(index: int, count: int) -> CaseVisibility:
+    """The visibility a case gets when nobody chose one: the old positional rule.
+
+    The first `PUBLIC_CASE_LIMIT` cases are public, but never the last one, so a
+    question with two or more cases has one of each and can be approved as
+    generated. A question with one case cannot; the teacher decides which it is.
+    """
+    public = index < PUBLIC_CASE_LIMIT and index < count - 1
+    return CaseVisibility.PUBLICO if public else CaseVisibility.PRIVADO
+
+
 class TestCase(BaseModel):
     input: str
     output: str
+    # None until something classifies the case: step 3 does not yet (G2-5), and
+    # a default of "tipico" would claim a classification nobody made.
+    category: CaseCategory | None = None
+    # Read stored lists through `load_testcases`, which gives cases saved before
+    # this field existed their positional default instead of this one.
+    visibility: CaseVisibility = CaseVisibility.PRIVADO
+
+
+def load_testcases(items: Iterable[Any]) -> list[TestCase]:
+    """Stored test cases as models, with the positional default where none was saved.
+
+    Cases written before G1-4 have no visibility; without this they would all
+    read as private, and a question approved last week could no longer be
+    approved or show its examples.
+    """
+    raw = [dict(item) for item in items]
+    return [
+        TestCase.model_validate(
+            item
+            if item.get("visibility") is not None
+            else {**item, "visibility": default_visibility(index, len(raw))}
+        )
+        for index, item in enumerate(raw)
+    ]
 
 
 class StructureCheck(BaseModel):

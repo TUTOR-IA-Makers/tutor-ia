@@ -9,7 +9,7 @@ from codeexpert.api.drafts import (
     difficulty_from_rating,
     to_constraints,
 )
-from codeexpert.domain import Constraints, ContentAxis, CStructure, Difficulty
+from codeexpert.domain import ContentAxis, CStructure, Difficulty
 from codeexpert.generation.prompts import build_statement_prompt
 
 
@@ -97,54 +97,27 @@ class TestDifficulty:
 
 
 class TestStructures:
-    def test_nothing_mentioned_keeps_the_defaults(self) -> None:
+    def test_nothing_mentioned_restricts_nothing(self) -> None:
         constraints = to_constraints(_draft(structures=_rules()))
-        defaults = Constraints()
-        assert constraints.can_has_if == defaults.can_has_if
-        assert constraints.can_has_else == defaults.can_has_else
-        assert constraints.can_has_repetition == defaults.can_has_repetition
-        assert constraints.can_has_function == defaults.can_has_function
-        assert constraints.can_has_matrix == defaults.can_has_matrix
+        assert (constraints.required, constraints.allowed, constraints.forbidden) == ([], [], [])
 
-    def test_required_and_allowed_turn_flags_on(self) -> None:
+    def test_the_lists_pass_through_unchanged(self) -> None:
+        """No group is filled in or widened: what the form sent is what is checked."""
         constraints = to_constraints(
-            _draft(structures=_rules(required=["while"], allowed=["funcao", "vetor"]))
+            _draft(structures=_rules(required=["for"], allowed=["funcao"], forbidden=["while"]))
         )
-        assert constraints.can_has_repetition is True
-        assert constraints.can_has_function is True
-        assert constraints.can_has_matrix is True
+        assert constraints.required == [CStructure.FOR]
+        assert constraints.allowed == [CStructure.FUNCTION]
+        assert constraints.forbidden == [CStructure.WHILE]
 
-    def test_forbidden_turns_flags_off(self) -> None:
-        constraints = to_constraints(
-            _draft(structures=_rules(required=["for"], forbidden=["if", "else"]))
+    def test_every_named_structure_reaches_the_prompt(self) -> None:
+        # Before ADR-0025 structures outside the five flag groups were stored but
+        # never reached the prompt.
+        prompt = build_statement_prompt(
+            to_constraints(_draft(structures=_rules(required=["struct"], forbidden=["goto"])))
         )
-        assert constraints.can_has_if is False
-        assert constraints.can_has_else is False
-
-    def test_asking_for_one_of_a_group_wins_over_forbidding_another(self) -> None:
-        # The flag can only say "loops yes" or "loops no"; a required `for` needs yes.
-        constraints = to_constraints(
-            _draft(structures=_rules(required=["for"], forbidden=["while"]))
-        )
-        assert constraints.can_has_repetition is True
-
-    def test_forbidding_one_function_structure_forbids_the_group(self) -> None:
-        # The prompt says "NÃO deve usar funções"; recursion must not slip through.
-        constraints = to_constraints(_draft(structures=_rules(forbidden=["funcao"])))
-        assert constraints.can_has_function is False
-        assert CStructure.RECURSION in constraints.forbidden
-        assert CStructure.PASS_BY_REFERENCE in constraints.forbidden
-
-    def test_structures_without_a_flag_are_kept_but_leave_the_prompt_alone(self) -> None:
-        # Before G2-1 these were dropped on the way to the pipeline. Now they are
-        # stored for the scope check; the prompt still speaks only in flags.
-        plain = to_constraints(_draft(structures=_rules()))
-        with_struct = to_constraints(
-            _draft(structures=_rules(required=["struct"], forbidden=["goto"]))
-        )
-        assert CStructure.STRUCT in with_struct.required
-        assert CStructure.GOTO in with_struct.forbidden
-        assert build_statement_prompt(with_struct) == build_statement_prompt(plain)
+        assert "struct" in prompt
+        assert "goto" in prompt
 
     def test_the_lists_reach_the_constraints(self) -> None:
         constraints = to_constraints(

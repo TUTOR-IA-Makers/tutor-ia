@@ -25,25 +25,22 @@ flowchart TD
 | 2b | `POST /check_scope` | `generation/scope.py` | `tree-sitter-c` | `scope.json` |
 | 3 | `POST /gen_inputs` | `generation/inputs.py` | Modelo | `inputs.json` |
 | 4 | `POST /gen_testcases` | `generation/testcases.py` | `gcc` | `solution`, `testcases.json` |
-| 5 | `POST /export_moodle_xml_question` | `export/moodle.py` | — | o XML |
+| 5 | `POST /export_moodle_xml_question` | `export/moodle.py` | aprovação, para o XML | conclui a execução; o XML só de questão `APROVADA` |
 
-`POST /create_question` roda todas em ordem (`generation/pipeline.py`). `POST /api/v1/questions` também, mas fora do pedido, como um job — ver [Geração em segundo plano](#geracao-em-segundo-plano).
+`POST /create_question` roda todas em ordem (`generation/pipeline.py`). Nele e no job, a etapa 5 só conclui a execução e não monta XML: a questão termina `GERADA`, e só uma `APROVADA` vira XML ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)). `POST /api/v1/questions` também, mas fora do pedido, como um job — ver [Geração em segundo plano](#geracao-em-segundo-plano).
 
 ## 1 · Enunciado
 
-Cria a execução (a resposta traz o `run_id`) e gera o enunciado. As restrições são três listas de estruturas (`required`, `allowed`, `forbidden`, ver [API](../reference/api.md#post-gen_statement)), mas o prompt ainda fala em cinco grupos. `Constraints` (`domain.py`) deriva de cada grupo uma flag — ligada se alguma estrutura do grupo for pedida ou permitida — e `describe_constraints()` transforma as flags em linhas de requisito:
+Cria a execução (a resposta traz o `run_id`) e gera o enunciado. As restrições são três listas de estruturas (`required`, `allowed`, `forbidden`, ver [API](../reference/api.md#post-gen_statement)), e o prompt as diz como estão: `describe_structures()` (`prompts.py`) escreve uma linha por lista não vazia, cada estrutura com o que ela significa em C (`STRUCTURE_MEANING`):
 
-| Flag (grupo) | Linha no prompt |
+| Lista | Linha no prompt |
 | --- | --- |
-| `can_has_if` desligada (`if`) | `NÃO deve usar estruturas condicionais (if)` |
-| `can_has_if` ligada, `can_has_else` desligada (`else`) | `DEVE usar if mas NÃO deve usar else` |
-| `can_has_if` e `can_has_else` ligadas | `DEVE usar estruturas condicionais completas (if e else)` |
-| `can_has_repetition` (`for`, `while`, `do-while`) | `DEVE` / `NÃO deve usar estruturas de repetição` |
-| `can_has_function` (`funcao`, `recursao`, `passagem por referencia`) | `DEVE` / `NÃO deve usar funções` |
-| `can_has_matrix` (`vetor`, `matriz`) | `DEVE` / `NÃO deve usar vetores ou matrizes` |
+| `required` | `DEVE usar cada uma destas estruturas: for (laço for); …` |
+| `forbidden` | `NÃO PODE usar nenhuma destas estruturas: vetor (vetores …); …` |
+| `allowed` | `PODE usar, se ajudar: funcao (funções além da main); …` |
 | `difficulty` | `A questão deve ser de nivel …` (conjunto fechado; valor fora dele é `422`) |
 
-Note que uma estrutura só **permitida** já vira `DEVE` no prompt. No sentido oposto, um grupo citado só em `forbidden` é guardado proibido inteiro, porque é isso que a linha `NÃO deve usar …` pede. Estruturas fora dos cinco grupos (`goto`, `struct`…) ficam guardadas em `meta.json` e não aparecem no prompt — um prompt que cite cada lista é mudança em `prompts.py`, ainda não feita ([ADR-0020](../adr/0020-named-structure-constraints.md)).
+**Estrutura não marcada é livre**: nenhuma linha fala dela e a etapa 2b não a julga. As mesmas linhas vão para o prompt da solução (etapa 2), então enunciado, solução e verificação seguem as mesmas regras. Até a versão `2026-09-18.1` o prompt falava em cinco booleanos: uma estrutura só permitida virava `DEVE`, e laços, funções e vetores não citados ficavam proibidos por padrão, sem o professor ver ([ADR-0025](../adr/0025-structure-rules-stated-as-lists.md)).
 
 O prompt pede blocos `[Título]`, `[Descrição]`, `[Entradas]`, `[Saídas]`, sem exemplos, sem markdown e sem acentos (o texto acaba em arquivos lidos por código C). `parse_statement` abre um bloco a cada linha `[…]`; o título é a primeira linha não vazia.
 
@@ -52,7 +49,9 @@ O prompt pede blocos `[Título]`, `[Descrição]`, `[Entradas]`, `[Saídas]`, se
 
 ## 2 · Solução
 
-Recebe o enunciado e pede C puro, que lê de `stdin` sem imprimir mensagens. `strip_code_fences` remove uma cerca ` ```c ` se o modelo a incluir apesar da instrução — era a causa mais comum de falha de compilação.
+Recebe o enunciado **e as restrições de `meta.json`** e pede C puro, que lê de `stdin` sem imprimir mensagens. `strip_code_fences` remove uma cerca ` ```c ` se o modelo a incluir apesar da instrução — era a causa mais comum de falha de compilação.
+
+O prompt traz as mesmas linhas de estruturas do enunciado (`describe_structures`), que são as listas que a etapa 2b vai conferir. Até a versão `2026-09-18.1` ele não recebia restrição nenhuma e mandava "use function for input"; com funções proibidas pelo padrão de então, quase toda solução violava o escopo, e a regeração repetia o erro. Para o pedido "só `for` obrigatório, nível médio", enunciado e solução gerados de ponta a ponta: 0 de 3 dentro do escopo com os prompts antigos, 3 de 3 com `2026-12-03.1`.
 
 A etapa seguinte, 2b, confere se a solução respeitou as estruturas pedidas.
 
@@ -136,6 +135,8 @@ Cada execução roda no próprio grupo de processos; ao estourar o tempo, o grup
 
 ## 5 · Exportação Moodle XML {#5-exportacao-moodle-xml}
 
+**Só o aprovado vira XML** (G3-4). `export_questions` recusa com `NotApprovedError` (`409`) qualquer questão que não esteja `APROVADA`, citando todas as recusadas com o estado de cada uma, e não monta nada. A recusa fica no exportador, não nas rotas, para que nenhum caminho até o XML possa esquecê-la ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)).
+
 Três templates em `backend/src/codeexpert/export/templates/`, lidos via `importlib.resources`:
 
 | Template | Papel |
@@ -153,10 +154,10 @@ Três templates em `backend/src/codeexpert/export/templates/`, lidos via `import
 | `Macro_CoderunnerType` | `c_program` |
 | `Macro_Hidden` | `0` |
 | `Macro_TestCases` | Os `<testcase>` concatenados |
-| `Macro_Tags` | `Gerado por IA`, a dificuldade, e `Revisado` ou `Nao revisado` conforme `meta.json` |
+| `Macro_Tags` | `Gerado por IA`, a dificuldade e `Revisado` — verdadeiro, porque só questão aprovada chega aqui |
 | `Macro_StdIn`, `Macro_OutputExpected` | Entrada e saída, com `strip()` e escape XML |
-| `Macro_UseAsExample` | `"1"` nos três primeiros casos, `"0"` nos demais |
-| `Macro_Display` | vazio |
+| `Macro_UseAsExample` | `"1"` nos casos `publico`, `"0"` nos `privado` ([rótulos dos casos](../reference/api.md#rotulos-dos-casos)) |
+| `Macro_Display` | `SHOW` nos casos `publico`, `HIDE` nos `privado`: o aluno vê só se passou |
 
 **Função pura, sem arquivo compartilhado.** O XML é montado em memória e devolvido; nada é lido nem gravado fora da execução. A interface, em `codeexpert.export`, é pensada para ser reutilizada pela exportação de uma seleção (G1-6):
 
@@ -165,21 +166,24 @@ Três templates em `backend/src/codeexpert/export/templates/`, lidos via `import
 class ExportQuestion:          # o que o XML de uma questão precisa, e só isso
     statement: Statement
     code: str
-    testcases: tuple[TestCase, ...]
-    metadata: RunMetadata      # dificuldade e `reviewed`, para as tags
+    testcases: tuple[TestCase, ...]  # com categoria e visibilidade
+    metadata: RunMetadata      # a dificuldade, para as tags
+    state: QuestionState       # só APROVADA é exportada
 
 def read_question(workspace: RunWorkspace) -> ExportQuestion: ...
+def read_questions(workspaces, state_of=...) -> list[ExportQuestion]: ...
 def export_questions(questions: Sequence[ExportQuestion]) -> str: ...
-def export_run(workspace: RunWorkspace) -> ExportResult: ...  # a etapa 5
+def export_run(workspace: RunWorkspace) -> ExportResult: ...  # a etapa 5 pela rota RPC
 ```
 
 | Função | Faz | Não faz |
 | --- | --- | --- |
-| `export_questions` | Devolve um `<quiz>` com as questões na ordem recebida, numeradas 1, 2, 3… pela posição na lista. A mesma lista dá sempre o mesmo XML. Lista vazia é `ValueError` | Ler ou gravar arquivo, consultar o store, recusar questão não aprovada (isso é do chamador, G3-4) |
-| `read_question` | Lê `statement.json`, `solution.c`, `testcases.json` e `meta.json` da execução. Artefato ausente é `MissingArtefactError` (`409`) | Validar o estado da questão |
-| `export_run` | A etapa 5: `export_questions([read_question(ws)])`, marca a execução como concluída e devolve `ExportResult(xml, question_count=1)` | Gravar o XML. Chamar de novo devolve o mesmo XML |
+| `export_questions` | Recusa (`NotApprovedError`) se alguma questão não está `APROVADA`. Senão, devolve um `<quiz>` com as questões na ordem recebida, numeradas 1, 2, 3… pela posição na lista. A mesma lista dá sempre o mesmo XML. Lista vazia é `ValueError` | Ler ou gravar arquivo, consultar o store |
+| `read_question` | Lê `statement.json`, `solution.c`, `testcases.json`, `meta.json` e o estado da execução. Artefato ausente é `MissingArtefactError` (`409`) | Recusar: quem recusa é `export_questions` |
+| `read_questions` | Julga os estados **antes** de ler qualquer artefato e recusa citando todas as não aprovadas; só então lê cada uma. `state_of` diz como ler o estado (a API passa o mesmo que a biblioteca mostra) | — |
+| `export_run` | A etapa 5 de `/export_moodle_xml_question`: lê a execução (artefato ausente = `409`, e ela continua rascunho), marca como concluída e só então exporta, recusando se não estiver aprovada | Gravar o XML. Chamar de novo devolve o mesmo XML |
 
-Uma seleção é `export_questions([read_question(ws) for ws in selecionadas])`: a numeração sai da ordem da lista, não de um arquivo pré-existente.
+Uma seleção é `export_questions(read_questions(selecionadas))`: a numeração sai da ordem da lista, não de um arquivo pré-existente.
 
 ```mermaid
 flowchart LR
@@ -189,7 +193,7 @@ flowchart LR
 
 Duas exportações ao mesmo tempo não interferem: não há estado compartilhado. Até o G1-8 (#43), a etapa 5 lia `var/questions/Moodle_Questionnaire.xml` inteiro, contava as questões para se numerar e reescrevia o arquivo — com mais de um worker, uma questão sumia sem erro.
 
-Limitações atuais: só C (`c_program` fixo), sem categoria de banco de questões, `generalfeedback` vazio, exemplos escolhidos por posição.
+Limitações atuais: só C (`c_program` fixo), sem categoria de banco de questões, `generalfeedback` vazio. A visibilidade padrão de um caso é por posição até o professor mudá-la; a categoria do caso ainda não muda nada no XML (pesos ficam para depois).
 
 ## Geração em segundo plano {#geracao-em-segundo-plano}
 

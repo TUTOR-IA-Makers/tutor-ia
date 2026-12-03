@@ -3,7 +3,8 @@
 <p class="lead">Toda questão tem um estado explícito, de <code>GERANDO</code> até a decisão de um professor. O que pode ir para o aluno é <code>APROVADA</code>: uma coluna, não uma convenção. Esta é a entrega de G3-1 (#39).</p>
 
 <span class="ce-badge ce-status--done">Implementado</span> Os cinco estados, a tabela de transições, a persistência nos dois backends, os endpoints `approve` e `reject`, e o registro de quem aprovou e quando (G3-2, #40).
-<span class="ce-badge ce-status--planned">Planejado</span> Edição antes de aprovar (G3-3) e exportação só do que está aprovado (G3-4) — ver [Roadmap](../product/roadmap.md#revisao-e-aprovacao).
+<span class="ce-badge ce-status--done">Implementado</span> Só o aprovado vira XML (G3-4, #73), e aprovar exige ao menos um caso de teste público e um privado (G1-4, #74).
+<span class="ce-badge ce-status--planned">Planejado</span> Edição antes de aprovar (G3-3) — ver [Roadmap](../product/roadmap.md#revisao-e-aprovacao).
 
 ## Estados
 
@@ -52,7 +53,7 @@ transição não é permitida.
 | Etapa 4 falha ao compilar ou por tempo | `generate_testcases()` | `GERANDO` → `FALHOU_VERIFICACAO` |
 | Etapa 4 roda numa questão que falhou | `generate_testcases()` | `FALHOU_VERIFICACAO` → `GERANDO` |
 | Etapa 5 conclui | `RunWorkspace.complete()` | `GERANDO` → `GERADA` |
-| Professor aprova | rotas `approve` → `RunWorkspace.approve()` | `GERADA` → `APROVADA` com o registro; já `APROVADA` não muda nada; o resto é `409` |
+| Professor aprova | rotas `approve` → `RunWorkspace.approve()` | `GERADA` → `APROVADA` com o registro; já `APROVADA` não muda nada; o resto é `409`. Também `409` se os casos não têm ao menos um `publico` e um `privado` (`check_approvable`, no mesmo `lifecycle.py`) |
 | Professor rejeita | rota `reject` | conforme a tabela, ou `409` |
 
 Alguns casos não mudam o estado, de propósito:
@@ -61,6 +62,8 @@ Alguns casos não mudam o estado, de propósito:
   como estava.
 - **Concluir a etapa 5 de novo** numa questão já `GERADA`, `APROVADA`,
   `REJEITADA` ou `FALHOU_VERIFICACAO` não muda o estado.
+- **Exportar** não muda o estado, e só `APROVADA` é exportada: o exportador
+  recusa as outras com `409` ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)).
 - **A etapa 4 falhar** numa questão já revisada não muda o estado: a falha não
   grava nada, e a questão guardada continua a mesma.
 

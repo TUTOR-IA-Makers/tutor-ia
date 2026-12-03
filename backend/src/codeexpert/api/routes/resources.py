@@ -59,11 +59,16 @@ from codeexpert.domain import (
     ScopeVerdict,
     Statement,
     StructureCheck,
-    TestCase,
+    load_testcases,
 )
 from codeexpert.errors import InvalidTransitionError, RunNotFoundError, TooManyRequestsError
-from codeexpert.export.moodle import export_questions, read_question
-from codeexpert.generation.edit import edit_solution, edit_testcase, remove_testcase
+from codeexpert.export.moodle import export_questions, read_questions
+from codeexpert.generation.edit import (
+    edit_solution,
+    edit_testcase,
+    relabel_testcase,
+    remove_testcase,
+)
 from codeexpert.generation.job import (
     GenerationProgress,
     claim_resume,
@@ -320,7 +325,7 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
         else None
     )
     cases = (
-        [TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]]
+        load_testcases(workspace.read_json(TESTCASES)["testcases"])
         if workspace.exists(TESTCASES)
         else []
     )
@@ -344,6 +349,8 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
                 expected_output=case.output,
                 actual_output=result.actual_output if result else None,
                 passed=result.passed if result else None,
+                category=case.category,
+                visibility=case.visibility,
             )
             for index, (case, result) in enumerate(zip(cases, results, strict=True), start=1)
         ],
@@ -487,9 +494,18 @@ def update_test_case(
     runner: RunnerDep,
     teacher: CurrentTeacher,
 ) -> QuestionResource:
-    """Change a GERADA question's test case input; the output is recomputed by running the solution."""
+    """Change a GERADA question's test case: its input, category or visibility.
+
+    A new input has its output recomputed by running the solution. Category and
+    visibility are labels and run nothing. Both together: the input first, so a
+    new input that does not finish (422) leaves the labels unchanged as well.
+    """
     workspace, draft = _open_editable(question_id, store, teacher.id)
-    edit_testcase(workspace, _case_index(workspace, question_id, case_id), update.input, runner)
+    index = _case_index(workspace, question_id, case_id)
+    if update.input is not None:
+        edit_testcase(workspace, index, update.input, runner)
+    if labels := update.labels():
+        relabel_testcase(workspace, index, labels)
     return _resource(question_id, workspace, draft)
 
 
@@ -522,27 +538,19 @@ def export_moodle(
 ) -> Response:
     """One Moodle CodeRunner XML file with the chosen questions, for download.
 
-    Only APROVADA questions are exported. If any is not, the 409 names every one
-    of them, so the teacher fixes the selection in one pass instead of one
-    refusal per question, and nothing is sent.
+    Only APROVADA questions are exported, and the exporter is what refuses the
+    rest: the 409 names every one of them, so the teacher fixes the selection in
+    one pass instead of one refusal per question, and nothing is sent.
     """
-    workspaces = []
-    refused: list[tuple[str, QuestionState]] = []
-    for question_id in dict.fromkeys(request.question_ids):
-        workspace, _ = _open_question(question_id, store, teacher.id)
-        state = read_progress(workspace).state
-        if state is not QuestionState.APROVADA:
-            refused.append((question_id, state))
-        workspaces.append(workspace)
-    if refused:
-        names = ", ".join(f"'{question_id}' ({state.value})" for question_id, state in refused)
-        raise _conflict(
-            f"Only APROVADA questions can be exported; not approved: {names}. "
-            "Approve them or remove them from the selection.",
-            refused[0][0],
-        )
+    workspaces = [
+        _open_question(question_id, store, teacher.id)[0]
+        for question_id in dict.fromkeys(request.question_ids)
+    ]
     return Response(
-        content=export_questions([read_question(workspace) for workspace in workspaces]),
+        # Named by the state the library shows: a stopped generation reads FALHOU_VERIFICACAO.
+        content=export_questions(
+            read_questions(workspaces, lambda workspace: read_progress(workspace).state)
+        ),
         media_type="application/xml",
         headers={"Content-Disposition": f'attachment; filename="{EXPORT_FILENAME}"'},
     )

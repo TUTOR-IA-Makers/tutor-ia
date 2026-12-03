@@ -28,7 +28,6 @@ from codeexpert.errors import (
     ScopeViolationError,
 )
 from codeexpert.execution import CodeRunner
-from codeexpert.export.moodle import export_run
 from codeexpert.generation.codegen import generate_code
 from codeexpert.generation.inputs import generate_inputs
 from codeexpert.generation.scope import enforce_scope
@@ -140,7 +139,9 @@ def _run_step(
         case "testcases":
             generate_testcases(workspace, runner)
         case "export":
-            export_run(workspace)
+            # Named for what step 5 used to do; it completes the run and renders
+            # no XML, which only an approved question may become (docs/adr/0024).
+            workspace.complete()
         case _:
             raise ValueError(f"Unknown generation step '{step}'.")
 

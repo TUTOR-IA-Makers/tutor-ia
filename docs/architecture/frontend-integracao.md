@@ -20,7 +20,7 @@ O front-end chama uma API de recursos sob `/api/v1` (`frontend/src/services/http
 | `POST /api/v1/questions/{id}/approve` | o mesmo, sem corpo: quem aprova é o professor da sessão ([API](../reference/api.md#post-api-v1-approve)) | nada |
 | `POST /api/v1/questions/{id}/reject`, `/regenerate` | os dois; `/regenerate` cria uma execução nova a partir do mesmo pedido e o front abre o id novo ([API](../reference/api.md#post-api-v1-regenerate)) | nada |
 | `PATCH /api/v1/questions/{id}/statement` | o mesmo, só em `GERADA` ([API](../reference/api.md#patch-api-v1-statement)) | nada |
-| `PATCH /api/v1/questions/{id}/solution`, `PATCH`/`DELETE /api/v1/questions/{id}/test-cases/{case_id}` | só em `GERADA`; refazem escopo, compilação e saídas esperadas executando a solução ([API](../reference/api.md#patch-api-v1-solution)) | a tela de revisão ainda não chama estas rotas |
+| `PATCH /api/v1/questions/{id}/solution`, `PATCH`/`DELETE /api/v1/questions/{id}/test-cases/{case_id}` | só em `GERADA`; refazem escopo, compilação e saídas esperadas executando a solução ([API](../reference/api.md#patch-api-v1-solution)). O `PATCH` de um caso também muda categoria e visibilidade ([rótulos](../reference/api.md#rotulos-dos-casos)) | a tela de revisão ainda não chama estas rotas nem mostra os rótulos |
 | `POST /api/v1/exports/moodle` com `question_ids` | o mesmo, com o XML na resposta ([API](../reference/api.md#post-api-v1-export)) | nada |
 | `GET /api/v1/session`, `POST /api/v1/session`, `POST /api/v1/session/logout` | os três ([API](../reference/api.md#sessao)) | nada |
 | `POST /api/v1/accounts` com `invite_code` | o cadastro, conferindo só o formato do convite | convites de verdade: quem emite, validade, uso único |
