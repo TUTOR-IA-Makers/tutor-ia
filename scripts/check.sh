@@ -74,12 +74,21 @@ run_front() {
   ./scripts/front-check.sh
 }
 
+run_extension() {
+  if ! command -v node >/dev/null 2>&1; then
+    echo "  node not installed — skipping (see frontend/README.md)"
+    return 0
+  fi
+  node --test 'extension/test/*.test.*'
+}
+
 step "no runtime artefacts or secrets tracked" guard_artifacts
 step "no credentials in the working tree"      guard_secrets
 step "formatting"                              run_format
 step "lint"                                    run_lint
 step "tests"                                   run_tests
 step "front-end"                               run_front
+step "browser extension"                       run_extension
 [[ $FAST -eq 1 ]] || step "documentation builds in strict mode" run_docs
 
 printf '\n'

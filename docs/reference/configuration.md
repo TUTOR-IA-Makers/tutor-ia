@@ -21,6 +21,9 @@ O `Makefile` só chama os scripts em `scripts/`, então pessoas, agentes e CI ro
 | `make front-build` | Build de produção em `frontend/dist` | — |
 | `make front-check` | Gate do front-end, também chamado pelo `make check` | `scripts/front-check.sh` |
 | `make front-e2e` | Playwright com axe-core contra o build de produção, em 1280px e 320px | — |
+| `make extension SITE=https://…` | Gera a extensão do Aprender 3 em `extension/dist/`, ligada ao domínio dado | `extension/scripts/build.mjs` |
+| `make extension-dev` | A mesma extensão, ligada só ao Vite e ao `make run` locais | `extension/scripts/build.mjs` |
+| `make extension-test` | Testes da extensão com `node --test`, também chamados pelo `make check` | `extension/test/` |
 | `make clean` | Apaga `backend/var/`, `.dist/`, caches de ferramentas, `__pycache__` e as saídas de build e teste do front-end | — |
 
 Outras formas de iniciar a API, sem recarga: `backend/.venv/bin/codeexpert`, `python -m codeexpert` ou `python main.py` (dentro de `backend/`) — as três escutam em `0.0.0.0:8000`. Em container: [Rodar com Docker](../guides/docker.md).
