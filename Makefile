@@ -2,7 +2,8 @@
 # commands work identically whether they are typed, run by CI, or run by an agent.
 .DEFAULT_GOAL := help
 .PHONY: help setup run check check-fast fix test docs task clean \
-        front-install front-dev front-build front-check front-e2e
+        front-install front-dev front-build front-check front-e2e \
+        catalog catalog-regenerate import_acervo
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -19,6 +20,15 @@ check: ## The gate — run before every push (same checks as CI)
 
 check-fast: ## The gate without the documentation build
 	@./scripts/check.sh --fast
+
+catalog: ## Check data/catalog/: schema, coverage, outputs re-run with gcc
+	@backend/.venv/bin/python scripts/validate_catalog.py
+
+catalog-regenerate: ## Rewrite catalog outputs by running each solution — review the diff
+	@backend/.venv/bin/python scripts/validate_catalog.py --regenerate
+
+import-acervo: ## Validate and load data/catalog/ into the store
+	@backend/.venv/bin/python scripts/import_acervo.py
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh
