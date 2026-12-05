@@ -46,6 +46,14 @@ test('only Moodle 4.5 is supported', () => {
   assert.equal(moodle.isSupportedRelease(null), false)
 })
 
+test('a release that could not be read is unknown, not supported', () => {
+  // The submit is automatic only on a confirmed 4.5. Unknown must not pass as
+  // supported, or a missing /UPGRADING.md would import with no version check.
+  assert.equal(moodle.releaseCheck('4.5'), 'supported')
+  assert.equal(moodle.releaseCheck('5.0'), 'unsupported')
+  assert.equal(moodle.releaseCheck(null), 'unknown')
+})
+
 test('the form marker matches the namespaced class of Moodle 4.5 and the old name', () => {
   // On the Aprender 3 (4.5.5+) the old exact name did not match, and every
   // import stopped at "Esta página de importação não está como a extensão espera".

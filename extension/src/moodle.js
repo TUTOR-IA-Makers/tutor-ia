@@ -59,6 +59,16 @@
   }
 
   /**
+   * 'supported', 'unsupported', or 'unknown' when the release notes could not
+   * be read. Unknown is its own answer because the caller treats it apart: it
+   * may attach the file, but it must not submit the form by itself.
+   */
+  function releaseCheck(release) {
+    if (release === null || release === undefined) return 'unknown'
+    return isSupportedRelease(release) ? 'supported' : 'unsupported'
+  }
+
+  /**
    * The names of the parts of the import form that are missing. Empty means
    * the page looks like the one this file was written against.
    *
@@ -177,6 +187,7 @@
     isImportPage,
     parseRelease,
     isSupportedRelease,
+    releaseCheck,
     missingFormParts,
     filepickerOptions,
     uploadTarget,

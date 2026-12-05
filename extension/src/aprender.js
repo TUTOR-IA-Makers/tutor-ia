@@ -14,6 +14,8 @@
   // If the page is still here this long after the submit, Moodle's own
   // validation stopped it, and the teacher has to look.
   const SUBMIT_GRACE_MS = 8000
+  const VERSION_UNKNOWN =
+    'mas não foi possível confirmar a versão do Aprender 3, então a extensão não importou sozinha.'
 
   // A failure whose message is written for the teacher.
   class Failure extends Error {}
@@ -28,7 +30,8 @@
 
   try {
     const release = await fetchRelease()
-    if (release !== null && !moodle.isSupportedRelease(release)) {
+    const releaseCheck = moodle.releaseCheck(release)
+    if (releaseCheck === 'unsupported') {
       throw new Failure(
         `Este Aprender 3 está no Moodle ${release}, e a extensão foi feita para o Moodle ${moodle.SUPPORTED_RELEASE}. ` +
           'Para não enviar nada errado, ela parou aqui.',
@@ -75,6 +78,12 @@
       askForTheClick(submit, uploaded.file)
       return
     }
+    if (releaseCheck === 'unknown') {
+      // The form looks right, but nothing confirmed this is Moodle 4.5. The
+      // import is not something to undo by hand, so the teacher decides.
+      askForTheClick(submit, uploaded.file, VERSION_UNKNOWN)
+      return
+    }
 
     banner.show('info', `Milani: importando as questões de ${uploaded.file}…`)
     window.setTimeout(() => {
@@ -91,11 +100,11 @@
     banner.show('erro', `Milani: ${message} Você pode baixar o XML e importar à mão.`, pending)
   }
 
-  function askForTheClick(submit, filename) {
+  function askForTheClick(submit, filename, reason = 'mas a importação não começou sozinha.') {
     banner.show(
       'ok',
       `Milani: o arquivo ${filename} foi anexado e o formato Moodle XML está selecionado, ` +
-        'mas a importação não começou sozinha. Confira a página e clique em "Importar".',
+        `${reason} Confira a página e clique em "Importar".`,
     )
     submit.scrollIntoView({ block: 'center' })
     submit.focus()
@@ -173,13 +182,17 @@
       erro: { background: '#fdeeee', color: '#6b1a1a', borderColor: '#c53030' },
     }
 
+    let downloadUrl = null
+
     return {
       show(tone, text, file) {
         Object.assign(element.style, tones[tone])
         element.replaceChildren(document.createTextNode(text))
         if (file) {
           const link = document.createElement('a')
-          link.href = URL.createObjectURL(new Blob([file.xml], { type: 'text/xml' }))
+          if (downloadUrl) URL.revokeObjectURL(downloadUrl)
+          downloadUrl = URL.createObjectURL(new Blob([file.xml], { type: 'text/xml' }))
+          link.href = downloadUrl
           link.download = file.filename
           link.textContent = ` Baixar ${file.filename}`
           link.style.marginLeft = '8px'
