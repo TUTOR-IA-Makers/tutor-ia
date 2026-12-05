@@ -52,9 +52,10 @@ imports the teacher's selection into the chosen course:
 5. **It submits the form only if every step above succeeded.** It uses
    `requestSubmit` on the Import button, so Moodle's own validation runs. Moodle
    then shows its result page with the imported questions, which is the
-   teacher's receipt. If the page is still there a few seconds later, or if
-   Moodle's callback was not found, the extension asks the teacher to click
-   Import instead.
+   teacher's receipt. If the page is still there a few seconds later, if
+   Moodle's callback was not found, or if the release could not be read (no
+   `/UPGRADING.md`, or nothing usable in it), the extension asks the teacher to
+   click Import instead. An unknown release never submits by itself.
 
 Everything that depends on Moodle's HTML lives in one file,
 `extension/src/moodle.js`. If the release is not 4.5, or the form is not as

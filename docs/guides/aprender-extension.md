@@ -35,7 +35,9 @@
    para a categoria padrão do curso.
 5. Se a faixa ficar:
     - **verde**, o arquivo foi anexado, mas a importação não começou sozinha.
-      Confira a página e clique em **Importar**;
+      Isso acontece quando o Moodle recusou o envio automático ou quando a
+      extensão não conseguiu confirmar a versão do Aprender 3. Confira a página e
+      clique em **Importar**;
     - **vermelha**, a extensão parou antes de importar. A faixa diz o motivo e
       oferece o XML para baixar.
 

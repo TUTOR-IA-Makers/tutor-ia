@@ -25,7 +25,7 @@ Carregar: `chrome://extensions` → Modo do desenvolvedor → Carregar sem compa
 
 ## Quando o Aprender 3 mudar de versão
 
-Mude só o `src/moodle.js` e os testes dele. A extensão confere a versão em `/UPGRADING.md` e se recusa a agir fora do `SUPPORTED_RELEASE`. No Moodle 5.x a importação deixa de ser por curso (`courseid`) e passa a ser pelo banco de questões, que vira uma atividade do curso (`cmid`).
+Mude só o `src/moodle.js` e os testes dele. A extensão confere a versão em `/UPGRADING.md` e se recusa a agir fora do `SUPPORTED_RELEASE`. Se não consegue ler a versão, anexa o arquivo mas não clica em Importar: o professor decide. No Moodle 5.x a importação deixa de ser por curso (`courseid`) e passa a ser pelo banco de questões, que vira uma atividade do curso (`cmid`).
 
 ## Teste manual (obrigatório antes de considerar pronto)
 
