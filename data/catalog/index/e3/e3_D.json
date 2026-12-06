@@ -1,0 +1,233 @@
+{
+  "eixo": "E3",
+  "nivel": "D",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E3-D-001",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1187 (Área Superior)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-001",
+      "enunciado": "Leia um caractere maiúsculo, que indica uma operação que deve ser realizada e uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média considerando somente aqueles elementos que estão na área superior da matriz (estritamente acima da diagonal principal e estritamente acima da diagonal secundária), com 1 casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char op;\n    double m[12][12];\n    if (scanf(\" %c\", &op) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (scanf(\"%lf\", &m[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    double soma = 0.0;\n    int qtd = 0;\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (j > i && j < 11 - i) {\n                soma += m[i][j];\n                qtd++;\n            }\n        }\n    }\n    if (op == 'S') {\n        printf(\"%.1f\\n\", soma);\n    } else {\n        printf(\"%.1f\\n\", soma / qtd);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "S\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n",
+          "saida": "30.0\n"
+        },
+        {
+          "entrada": "M\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n",
+          "saida": "3.0\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-002",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1189 (Área Esquerda)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-002",
+      "enunciado": "Leia um caractere maiúsculo, que indica uma operação que deve ser realizada e uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média considerando somente aqueles elementos que estão na área esquerda da matriz (estritamente abaixo da diagonal principal e estritamente acima da diagonal secundária), com 1 casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char op;\n    double m[12][12];\n    if (scanf(\" %c\", &op) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (scanf(\"%lf\", &m[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    double soma = 0.0;\n    int qtd = 0;\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (j < i && j < 11 - i) {\n                soma += m[i][j];\n                qtd++;\n            }\n        }\n    }\n    if (op == 'S') {\n        printf(\"%.1f\\n\", soma);\n    } else {\n        printf(\"%.1f\\n\", soma / qtd);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "S\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n",
+          "saida": "60.0\n"
+        },
+        {
+          "entrada": "M\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n4 4 4 4 4 4 4 4 4 4 4 4\n",
+          "saida": "4.0\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-003",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz",
+        "while"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1435 (Matriz Quadrada I)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-003",
+      "enunciado": "Escreva um algoritmo que leia um inteiro `N` ($0 \\le N \\le 100$), correspondente a ordem de uma matriz `M` de inteiros, e construa a matriz em camadas concêntricas (com `1` na borda externa, `2` no segundo anel e assim sucessivamente). A entrada contém vários valores de `N` e encerra quando `N = 0`. Para cada matriz, imprima os elementos justificados à direita em um campo de tamanho 3 separados por um espaço simples, seguidos de uma linha em branco após cada matriz.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    int m[100][100];\n    while (scanf(\"%d\", &n) == 1 && n != 0) {\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                int dist = i;\n                if (j < dist) {\n                    dist = j;\n                }\n                if (n - 1 - i < dist) {\n                    dist = n - 1 - i;\n                }\n                if (n - 1 - j < dist) {\n                    dist = n - 1 - j;\n                }\n                m[i][j] = dist + 1;\n            }\n        }\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                if (j == 0) {\n                    printf(\"%3d\", m[i][j]);\n                } else {\n                    printf(\" %3d\", m[i][j]);\n                }\n            }\n            printf(\"\\n\");\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n2\n3\n4\n5\n0\n",
+          "saida": "  1\n\n  1   1\n  1   1\n\n  1   1   1\n  1   2   1\n  1   1   1\n\n  1   1   1   1\n  1   2   2   1\n  1   2   2   1\n  1   1   1   1\n\n  1   1   1   1   1\n  1   2   2   2   1\n  1   2   3   2   1\n  1   2   2   2   1\n  1   1   1   1   1\n\n"
+        },
+        {
+          "entrada": "6\n0\n",
+          "saida": "  1   1   1   1   1   1\n  1   2   2   2   2   1\n  1   2   3   3   2   1\n  1   2   3   3   2   1\n  1   2   2   2   2   1\n  1   1   1   1   1   1\n\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-004",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz",
+        "ternario",
+        "while"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1478 (Matriz Quadrada II)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-004",
+      "enunciado": "Escreva um algoritmo que leia um inteiro `N` ($0 \\le N \\le 100$), correspondente a ordem de uma matriz `M` de inteiros, e construa a matriz de modo que a diagonal principal contenha `1`, as diagonais imediatamente adjacentes contenham `2`, e assim sucessivamente (`M[i][j] = |i - j| + 1`). A entrada contém vários valores de `N` e encerra quando `N = 0`. Imprima cada matriz com campos de largura 3 justificados à direita separados por espaço simples, seguida de uma linha em branco.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    int m[100][100];\n    while (scanf(\"%d\", &n) == 1 && n != 0) {\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                int diff = i >= j ? i - j : j - i;\n                m[i][j] = diff + 1;\n            }\n        }\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                if (j == 0) {\n                    printf(\"%3d\", m[i][j]);\n                } else {\n                    printf(\" %3d\", m[i][j]);\n                }\n            }\n            printf(\"\\n\");\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n2\n3\n4\n0\n",
+          "saida": "  1\n\n  1   2\n  2   1\n\n  1   2   3\n  2   1   2\n  3   2   1\n\n  1   2   3   4\n  2   1   2   3\n  3   2   1   2\n  4   3   2   1\n\n"
+        },
+        {
+          "entrada": "5\n0\n",
+          "saida": "  1   2   3   4   5\n  2   1   2   3   4\n  3   2   1   2   3\n  4   3   2   1   2\n  5   4   3   2   1\n\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-005",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "string",
+        "string.h",
+        "struct",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 2312 (Quadro De Medalhas)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-005",
+      "enunciado": "Alguém deixou o quadro de medalhas das olimpíadas fora de ordem. Seu programa deve colocar os países na ordem correta. A ordem dos países no quadro de medalhas é dada pelo número de medalhas de ouro. Se há empate em medalhas de ouro, a nação que tiver mais medalhas de prata fica a frente. Havendo empate em medalhas de ouro e prata, fica mais bem colocado o país com mais medalhas de bronze. Se dois ou mais países empatarem nos três tipos de medalhas, seu programa deve mostrá-los em ordem alfabética.\n\nA entrada é dada pelo número de países participantes `N` ($0 \\le N \\le 500$) seguido pela lista dos países, com suas medalhas de ouro `O`, prata `P` e bronze `B`. A saída deve ser a lista de países ordenada com suas respectivas medalhas.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nstruct Pais {\n    char nome[105];\n    int ouro;\n    int prata;\n    int bronze;\n};\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    struct Pais paises[505];\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%100s %d %d %d\", paises[i].nome, &paises[i].ouro, &paises[i].prata, &paises[i].bronze) != 4) {\n            return 0;\n        }\n    }\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - 1 - i; j++) {\n            int trocar = 0;\n            if (paises[j].ouro != paises[j + 1].ouro) {\n                trocar = paises[j].ouro < paises[j + 1].ouro;\n            } else if (paises[j].prata != paises[j + 1].prata) {\n                trocar = paises[j].prata < paises[j + 1].prata;\n            } else if (paises[j].bronze != paises[j + 1].bronze) {\n                trocar = paises[j].bronze < paises[j + 1].bronze;\n            } else {\n                trocar = strcmp(paises[j].nome, paises[j + 1].nome) > 0;\n            }\n            if (trocar) {\n                struct Pais tmp = paises[j];\n                paises[j] = paises[j + 1];\n                paises[j + 1] = tmp;\n            }\n        }\n    }\n    for (int i = 0; i < n; i++) {\n        printf(\"%s %d %d %d\\n\", paises[i].nome, paises[i].ouro, paises[i].prata, paises[i].bronze);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "8\nBelgica 2 2 2\nBrasil 7 6 6\nFranca 10 18 14\nItalia 8 12 8\nAustralia 8 11 10\nColombia 3 2 3\nSuica 3 2 2\nTailandia 2 2 2\n",
+          "saida": "Franca 10 18 14\nItalia 8 12 8\nAustralia 8 11 10\nBrasil 7 6 6\nColombia 3 2 3\nSuica 3 2 2\nBelgica 2 2 2\nTailandia 2 2 2\n"
+        },
+        {
+          "entrada": "4\nJapao 5 5 5\nAlemanha 5 5 5\nCanada 5 5 6\nCoreia 5 6 0\n",
+          "saida": "Coreia 5 6 0\nCanada 5 5 6\nAlemanha 5 5 5\nJapao 5 5 5\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-006",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "break",
+        "for",
+        "if",
+        "string",
+        "string.h",
+        "struct",
+        "vetor",
+        "while"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1244 (Ordenação por Tamanho)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-006",
+      "enunciado": "Crie um programa para ordenar um conjunto de strings pelo seu tamanho. Seu programa deve receber um conjunto de strings e retornar este mesmo conjunto ordenado pelo tamanho das palavras, se o tamanho das strings for igual, deve-se manter a ordem original do conjunto.\n\nA primeira linha da entrada possui um único inteiro `N`, que indica o número de casos de teste. Cada caso de teste poderá conter de 1 a 50 strings inclusive, e cada uma das strings poderá conter entre 1 e 50 caracteres inclusive. Os caracteres poderão ser espaços, letras ou números.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nstruct Palavra {\n    char texto[55];\n    int tamanho;\n};\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    int ch = getchar();\n    while (ch != '\\n' && ch != EOF) {\n        ch = getchar();\n    }\n    char linha[3000];\n    struct Palavra palavras[60];\n    for (int tc = 0; tc < n; tc++) {\n        if (fgets(linha, sizeof(linha), stdin) == NULL) {\n            return 0;\n        }\n        linha[strcspn(linha, \"\\r\\n\")] = '\\0';\n        int qtd = 0;\n        int i = 0;\n        while (linha[i] != '\\0') {\n            while (linha[i] == ' ') {\n                i++;\n            }\n            if (linha[i] == '\\0') {\n                break;\n            }\n            int k = 0;\n            while (linha[i] != '\\0' && linha[i] != ' ') {\n                palavras[qtd].texto[k++] = linha[i++];\n            }\n            palavras[qtd].texto[k] = '\\0';\n            palavras[qtd].tamanho = k;\n            qtd++;\n        }\n        for (int a = 0; a < qtd - 1; a++) {\n            for (int b = 0; b < qtd - 1 - a; b++) {\n                if (palavras[b].tamanho < palavras[b + 1].tamanho) {\n                    struct Palavra tmp = palavras[b];\n                    palavras[b] = palavras[b + 1];\n                    palavras[b + 1] = tmp;\n                }\n            }\n        }\n        for (int a = 0; a < qtd; a++) {\n            if (a > 0) {\n                printf(\" \");\n            }\n            printf(\"%s\", palavras[a].texto);\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\nTop Coder comp Wedn at midnight\none three five\nI love Cpp\nsj a sa df r e w f d s a v c x z sd fd\n",
+          "saida": "midnight Coder comp Wedn Top at\nthree five one\nlove Cpp I\nsj sa df sd fd a r e w f d s a v c x z\n"
+        },
+        {
+          "entrada": "2\nabcd efgh ijkl\na bb ccc dddd\n",
+          "saida": "abcd efgh ijkl\ndddd ccc bb a\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-007",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "break",
+        "for",
+        "if",
+        "ponteiro",
+        "string",
+        "string.h",
+        "struct",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1281 (Ida à Feira)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-007",
+      "enunciado": "Dona Parcinova costuma ir regularmente à feira para comprar frutas e legumes. Ela pediu então à sua filha, Mangojata, que a ajudasse com as contas e que fizesse um programa que calculasse o valor que precisa levar para poder comprar tudo que está em sua lista de compras, considerando a quantidade de cada tipo de fruta ou legume e os preços destes itens.\n\nA primeira linha de entrada contém um inteiro `N` que indica a quantidade de idas à feira. Em seguida, para cada caso, há um inteiro `M` com a quantidade de produtos disponíveis seguidos de `M` linhas contendo o nome do produto (até 50 caracteres sem espaços) e seu preço. Depois há um inteiro `P` indicando a quantidade de produtos desejados, seguidos de `P` linhas com o nome do produto e a quantidade desejada. Imprima o valor gasto no formato `R$ X.XX`.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nstruct Produto {\n    char nome[55];\n    double preco;\n};\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    struct Produto catalogo[1005];\n    for (int tc = 0; tc < n; tc++) {\n        int m;\n        if (scanf(\"%d\", &m) != 1) {\n            return 0;\n        }\n        for (int i = 0; i < m; i++) {\n            if (scanf(\"%50s %lf\", catalogo[i].nome, &catalogo[i].preco) != 2) {\n                return 0;\n            }\n        }\n        int p;\n        if (scanf(\"%d\", &p) != 1) {\n            return 0;\n        }\n        double total = 0.0;\n        char item[55];\n        int qtd;\n        for (int i = 0; i < p; i++) {\n            if (scanf(\"%50s %d\", item, &qtd) != 2) {\n                return 0;\n            }\n            for (const struct Produto *ptr = catalogo; ptr < catalogo + m; ptr++) {\n                if (strcmp(ptr->nome, item) == 0) {\n                    total += ptr->preco * qtd;\n                    break;\n                }\n            }\n        }\n        printf(\"R$ %.2f\\n\", total);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2\n4\nmamao 2.19\ncebola 3.10\ntomate 2.80\nuva 2.73\n3\nmamao 2\ntomate 1\nuva 3\n5\nmorango 6.70\nrepolho 1.12\nbrocolis 1.71\ntomate 2.80\ncebola 2.81\n4\nmorango 2\nrepolho 2\nbrocolis 5\ntomate 1\n",
+          "saida": "R$ 15.37\nR$ 26.99\n"
+        },
+        {
+          "entrada": "1\n2\nbanana 1.50\nmaca 3.25\n2\nmaca 4\nbanana 2\n",
+          "saida": "R$ 16.00\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-D-008",
+      "eixo": "E3",
+      "nivel": "D",
+      "estruturas": [
+        "for",
+        "if",
+        "ponteiro",
+        "string"
+      ],
+      "origem": "Codeforces — Problema 339A (Helpful Maths)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-D-008",
+      "enunciado": "Xenia, a matemática iniciante, está aprendendo a somar números. O professor escreveu uma soma contendo apenas os algarismos `1`, `2` e `3` separados pelo sinal `+` (por exemplo, `3+2+1`). Porém, Xenia só consegue calcular a soma se os números estiverem em ordem não decrescente (`1+2+3`).\n\nEscreva um programa em C que leia a string representando a soma (de 1 a 100 caracteres, sem espaços) e imprima a nova soma com os números reorganizados em ordem não decrescente.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char s[105];\n    if (scanf(\"%100s\", s) != 1) {\n        return 0;\n    }\n    for (char *p = s; *p != '\\0'; p += 2) {\n        for (char *q = p + 2; *q != '\\0'; q += 2) {\n            if (*q < *p) {\n                char tmp = *p;\n                *p = *q;\n                *q = tmp;\n            }\n        }\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3+2+1\n",
+          "saida": "1+2+3\n"
+        },
+        {
+          "entrada": "1+1+3+1+3\n",
+          "saida": "1+1+1+3+3\n"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "2\n"
+        }
+      ]
+    }
+  ]
+}
