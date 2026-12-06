@@ -204,29 +204,31 @@
       "eixo": "E3",
       "nivel": "MF",
       "estruturas": [
+        "else",
+        "if",
         "vetor"
       ],
-      "origem": "Beecrowd (URI Online Judge) — Problema 1038 (Lanche)",
+      "origem": "Beecrowd (URI Online Judge) — Problema 3047 (A idade de Dona Mônica)",
       "direitos_restritos": true,
       "path": "questions/e3/E3-MF-007",
-      "enunciado": "Com base na tabela abaixo (1: Cachorro Quente R$ 4.00; 2: X-Salada R$ 4.50; 3: X-Bacon R$ 5.00; 4: Torrada simples R$ 2.00; 5: Refrigerante R$ 1.50), escreva um programa que leia o código de um item e a quantidade deste item. A seguir, calcule e mostre o valor da conta a pagar no formato `Total: R$ <valor>`.\n",
-      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    double precos[5] = {4.00, 4.50, 5.00, 2.00, 1.50};\n    int codigo, qtd;\n    (void)!scanf(\"%d %d\", &codigo, &qtd);\n    printf(\"Total: R$ %.2f\\n\", precos[codigo - 1] * qtd);\n    return 0;\n}\n",
+      "enunciado": "Dona Mônica é mãe de três filhos que têm idades diferentes. Ela notou que, neste ano, a soma das idades dos seus três filhos é igual à idade dela. Sabe-se a idade de Dona Mônica e as idades de dois dos filhos.\n\nDados três inteiros `M` (idade de Dona Mônica), `A` e `B` (idades de dois dos filhos), escreva um programa que calcule a idade do terceiro filho e imprima a idade do filho mais velho entre os três.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int m;\n    int filhos[3];\n    (void)!scanf(\"%d %d %d\", &m, &filhos[0], &filhos[1]);\n    filhos[2] = m - filhos[0] - filhos[1];\n    int mais_velho = filhos[0];\n    if (filhos[1] > mais_velho) {\n        mais_velho = filhos[1];\n    }\n    if (filhos[2] > mais_velho) {\n        mais_velho = filhos[2];\n    }\n    printf(\"%d\\n\", mais_velho);\n    return 0;\n}\n",
       "casos_teste": [
         {
-          "entrada": "3 2\n",
-          "saida": "Total: R$ 10.00\n"
+          "entrada": "52\n14\n18\n",
+          "saida": "20\n"
         },
         {
-          "entrada": "4 3\n",
-          "saida": "Total: R$ 6.00\n"
+          "entrada": "47\n21\n9\n",
+          "saida": "21\n"
         },
         {
-          "entrada": "2 3\n",
-          "saida": "Total: R$ 13.50\n"
+          "entrada": "60\n25\n15\n",
+          "saida": "25\n"
         },
         {
-          "entrada": "1 5\n",
-          "saida": "Total: R$ 20.00\n"
+          "entrada": "40\n10\n12\n",
+          "saida": "18\n"
         }
       ]
     },
