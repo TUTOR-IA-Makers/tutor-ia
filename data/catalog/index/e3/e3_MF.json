@@ -1,0 +1,265 @@
+{
+  "eixo": "E3",
+  "nivel": "MF",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E3-MF-001",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "string",
+        "string.h",
+        "ternario"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 2160 (Nome no Formulário)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-001",
+      "enunciado": "Preencher formulários é uma tarefa simples. Mas é preciso conferir se o espaço reservado para os dados é suficiente.\n\nSua tarefa é, dada uma linha de texto, indicar se ele cabe ou não cabe em um formulário com 80 caracteres (`YES` ou `NO`).\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char texto[505];\n    (void)!fgets(texto, sizeof(texto), stdin);\n    texto[strcspn(texto, \"\\r\\n\")] = '\\0';\n    printf(\"%s\\n\", strlen(texto) <= 80 ? \"YES\" : \"NO\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "Fulano de Tal\n",
+          "saida": "YES\n"
+        },
+        {
+          "entrada": "Pedro de Alcantara Francisco Antonio Joao Carlos Xavier de Paula Miguel Rafael Joaquim Jose Gonzaga Pascoal Cipriano Serafim\n",
+          "saida": "NO\n"
+        },
+        {
+          "entrada": "12345678901234567890123456789012345678901234567890123456789012345678901234567890\n",
+          "saida": "YES\n"
+        },
+        {
+          "entrada": "123456789012345678901234567890123456789012345678901234567890123456789012345678901\n",
+          "saida": "NO\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-002",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "string",
+        "string.h",
+        "ternario"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 2165 (Tuitando)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-002",
+      "enunciado": "O microblog Twitter é conhecido por limitar as postagens em 140 caracteres. Conferir se um texto vai caber em um tuíte é sua tarefa.\n\nDada uma linha de texto, imprima `TWEET` se o texto tiver até 140 caracteres, ou `MUTE` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char texto[505];\n    (void)!fgets(texto, sizeof(texto), stdin);\n    texto[strcspn(texto, \"\\r\\n\")] = '\\0';\n    printf(\"%s\\n\", strlen(texto) <= 140 ? \"TWEET\" : \"MUTE\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "RT @rodrigo: tweet curto de teste\n",
+          "saida": "TWEET\n"
+        },
+        {
+          "entrada": "Este texto foi escrito propositalmente para ultrapassar o limite maximo de cento e quarenta caracteres exigido pela plataforma de microblogging neste exercicio.\n",
+          "saida": "MUTE\n"
+        },
+        {
+          "entrada": "A\n",
+          "saida": "TWEET\n"
+        },
+        {
+          "entrada": "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890\n",
+          "saida": "TWEET\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-003",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "string",
+        "string.h",
+        "ternario"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 3303 (Palavrão)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-003",
+      "enunciado": "Recentemente Juquinha aprendeu a falar palavrões. Espantada com a descoberta do garoto, sua mãe o proibiu de falar qualquer palavrão, sobre o risco de o menino perder sua mesada.\n\nComo Juquinha distrai-se com facilidade, mesmo nas aulas de português, ele não sabe exatamente o que é um palavrão e o que não é. Para ajudá-lo, faça um programa que leia uma palavra (com até 20 caracteres) e imprima `palavrao` caso ela possua 10 ou mais caracteres, ou `palavrinha` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char palavra[25];\n    (void)!scanf(\"%24s\", palavra);\n    printf(\"%s\\n\", strlen(palavra) >= 10 ? \"palavrao\" : \"palavrinha\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "paralelepipedo\n",
+          "saida": "palavrao\n"
+        },
+        {
+          "entrada": "carro\n",
+          "saida": "palavrinha\n"
+        },
+        {
+          "entrada": "computador\n",
+          "saida": "palavrao\n"
+        },
+        {
+          "entrada": "casa\n",
+          "saida": "palavrinha\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-004",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "string",
+        "string.h",
+        "ternario"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 3224 (Aaah!)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-004",
+      "enunciado": "Jon Marius gritou muito no recente show de Justin Bieber, e agora precisa ir ao médico por causa de sua dor de garganta. As instruções do médico são para dizer \"aaah\". Infelizmente, os médicos às vezes precisam que Jon Marius diga \"aaah\" por um tempo, o que Jon nunca foi bom. Cada médico requer um certo nível de \"aah\" — alguns requerem \"aaaaaah\", enquanto outros podem realmente diagnosticar sua garganta com apenas um \"h\". (Eles costumam diagnosticar erradamente, mas isso está além do escopo deste problema.) Como Jon Marius não quer ir ao médico e perder tempo, ele quer comparar quanto tempo consegue segurar o \"aaah\" com os requisitos do médico.\n\nA entrada consiste em duas linhas: a primeira contém o \"aaah\" que Jon Marius é capaz de dizer naquele dia e a segunda contém o \"aah\" que o médico quer ouvir. Imprima `go` se Jon Marius puder ir ao médico, e `no` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char jon[1005], medico[1005];\n    (void)!scanf(\"%1004s %1004s\", jon, medico);\n    printf(\"%s\\n\", strlen(jon) >= strlen(medico) ? \"go\" : \"no\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "aaah\naaaaah\n",
+          "saida": "no\n"
+        },
+        {
+          "entrada": "aaah\nah\n",
+          "saida": "go\n"
+        },
+        {
+          "entrada": "h\nh\n",
+          "saida": "go\n"
+        },
+        {
+          "entrada": "aaaaah\naaaaaah\n",
+          "saida": "no\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-005",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "string",
+        "string.h",
+        "ternario"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 3299 (Números Má Sorte Pequenos)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-005",
+      "enunciado": "Um número 3 é de má sorte se contém um 1 seguido por um 3 entre seus dígitos. Por exemplo, o número 341329 é de má sorte, enquanto o número 26771 não é.\n\nDado um inteiro N, seu programa terá que determinar se N é azarado ou não, imprimindo `<N> es de Mala Suerte` caso contenha a sequência `13`, ou `<N> NO es de Mala Suerte` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char n[25];\n    (void)!scanf(\"%24s\", n);\n    printf(\"%s %s\\n\", n, strstr(n, \"13\") != NULL ? \"es de Mala Suerte\" : \"NO es de Mala Suerte\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "13\n",
+          "saida": "13 es de Mala Suerte\n"
+        },
+        {
+          "entrada": "12321\n",
+          "saida": "12321 NO es de Mala Suerte\n"
+        },
+        {
+          "entrada": "341329\n",
+          "saida": "341329 es de Mala Suerte\n"
+        },
+        {
+          "entrada": "26771\n",
+          "saida": "26771 NO es de Mala Suerte\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-006",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "string"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 3157 (Viva a Ciência!)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-006",
+      "enunciado": "Abdias é um jovem que gosta muito de usar as redes sociais para expressar suas opiniões a respeito de diversos temas que surgem na mídia. Recentemente ele tem discutido bastante sobre como a ciência tem apresentado diversos fatos que contribuem para a melhoria da qualidade de vida das pessoas. Entretanto, algumas pessoas que comentam em suas publicações estão duvidando dos fatos científicos apresentados e falando todo tipo de baboseiras. Como são muitos comentários, ele pediu para que você desenvolva um programa que, dada uma linha de texto com a opinião de uma pessoa, imprima a resposta padrão `Nao se refuta ciencia com opiniao`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char opiniao[300];\n    (void)!fgets(opiniao, sizeof(opiniao), stdin);\n    printf(\"Nao se refuta ciencia com opiniao\\n\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "A terra eh plana\n",
+          "saida": "Nao se refuta ciencia com opiniao\n"
+        },
+        {
+          "entrada": "Nao acredito nos dados apresentados\n",
+          "saida": "Nao se refuta ciencia com opiniao\n"
+        },
+        {
+          "entrada": "Teste de opiniao\n",
+          "saida": "Nao se refuta ciencia com opiniao\n"
+        },
+        {
+          "entrada": "Qualquer texto\n",
+          "saida": "Nao se refuta ciencia com opiniao\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-007",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1038 (Lanche)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-007",
+      "enunciado": "Com base na tabela abaixo (1: Cachorro Quente R$ 4.00; 2: X-Salada R$ 4.50; 3: X-Bacon R$ 5.00; 4: Torrada simples R$ 2.00; 5: Refrigerante R$ 1.50), escreva um programa que leia o código de um item e a quantidade deste item. A seguir, calcule e mostre o valor da conta a pagar no formato `Total: R$ <valor>`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    double precos[5] = {4.00, 4.50, 5.00, 2.00, 1.50};\n    int codigo, qtd;\n    (void)!scanf(\"%d %d\", &codigo, &qtd);\n    printf(\"Total: R$ %.2f\\n\", precos[codigo - 1] * qtd);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3 2\n",
+          "saida": "Total: R$ 10.00\n"
+        },
+        {
+          "entrada": "4 3\n",
+          "saida": "Total: R$ 6.00\n"
+        },
+        {
+          "entrada": "2 3\n",
+          "saida": "Total: R$ 13.50\n"
+        },
+        {
+          "entrada": "1 5\n",
+          "saida": "Total: R$ 20.00\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MF-008",
+      "eixo": "E3",
+      "nivel": "MF",
+      "estruturas": [
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 2936 (Quanta Mandioca?)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MF-008",
+      "enunciado": "Todo ano bissexto é realizado o Festival de Mandioca de Curupira. Os cinco convidados possuem porções fixas: Curupira come 300 g, Boitatá come 1500 g, Boto come 600 g, Mapinguari come 1000 g e Iara come 150 g. Dona Chica prepara ainda 225 g extras para si mesma. Dados cinco inteiros representando quantas porções cada um dos cinco convidados irá comer, calcule e imprima o total de mandioca em gramas.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int pesos[5] = {300, 1500, 600, 1000, 150};\n    int qtd[5];\n    (void)!scanf(\"%d %d %d %d %d\", &qtd[0], &qtd[1], &qtd[2], &qtd[3], &qtd[4]);\n    int total = 225\n        + qtd[0] * pesos[0]\n        + qtd[1] * pesos[1]\n        + qtd[2] * pesos[2]\n        + qtd[3] * pesos[3]\n        + qtd[4] * pesos[4];\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n1\n1\n1\n1\n",
+          "saida": "3775\n"
+        },
+        {
+          "entrada": "2\n2\n2\n2\n2\n",
+          "saida": "7325\n"
+        },
+        {
+          "entrada": "0\n0\n0\n0\n0\n",
+          "saida": "225\n"
+        },
+        {
+          "entrada": "3\n1\n0\n2\n4\n",
+          "saida": "5225\n"
+        }
+      ]
+    }
+  ]
+}
