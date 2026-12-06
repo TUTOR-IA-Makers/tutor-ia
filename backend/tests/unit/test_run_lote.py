@@ -35,9 +35,9 @@ class FakeLLM:
             return (
                 "#include <stdio.h>\n"
                 "int main(void) {\n"
-                "    int a, b;\n"
-                '    if (scanf("%d %d", &a, &b) != 2) return 0;\n'
-                '    printf("%d\\n", a + b);\n'
+                "    int n;\n"
+                '    scanf("%d", &n);\n'
+                '    printf("%d\\n", n);\n'
                 "    return 0;\n"
                 "}\n"
             )
@@ -53,7 +53,13 @@ class FakeRunner:
         binary.write_text("fake-binary", encoding="utf-8")
 
     def run(self, binary: Path, stdin: str) -> SimpleNamespace:
-        return SimpleNamespace(stdout="5\n", timed_out=False)
+        return SimpleNamespace(
+            exit_code=0,
+            stdout="42\n",
+            stderr="",
+            timed_out=False,
+            truncated=False,
+        )
 
 
 def test_pedidos_json_covers_all_20_axis_difficulty_combinations() -> None:
