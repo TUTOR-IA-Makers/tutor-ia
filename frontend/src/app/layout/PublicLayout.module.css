@@ -18,17 +18,7 @@
 
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
   text-decoration: none;
-}
-
-.logo {
-  width: var(--size-logo);
-  height: auto;
 }
 
 .nav {
@@ -102,9 +92,6 @@
 
 .footerBrand {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-weight: var(--weight-semibold);
 }
 
 .footerLinks {
@@ -136,29 +123,11 @@
     padding: var(--space-2) var(--space-4);
   }
 
-  .brand {
-    gap: var(--space-2);
-    font-size: var(--text-md);
-  }
-
   .actions {
     gap: var(--space-2);
   }
 
   .footerInner {
     padding: var(--space-8) var(--space-4);
-  }
-}
-
-/* Brand, "Entrar" and "Pedir acesso" do not fit side by side on the
-   narrowest phones. The name leaves the screen but stays as the link's name. */
-@media (width < 480px) {
-  .brandName {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }

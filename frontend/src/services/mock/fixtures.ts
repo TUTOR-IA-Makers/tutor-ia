@@ -1,4 +1,4 @@
-import type { Question, Teacher } from '@/domain'
+import { defaultVisibility, type Question, type Teacher } from '@/domain'
 
 export const MOCK_TEACHER: Teacher = {
   name: 'Profa. Dra. Helena Silveira',
@@ -180,6 +180,7 @@ function cases(rows: readonly (readonly [string, string])[]) {
     expectedOutput,
     actualOutput: expectedOutput,
     passed: true,
+    visibility: defaultVisibility(index, rows.length),
   }))
 }
 
@@ -401,15 +402,37 @@ export function seedQuestions(): Question[] {
       },
       solution: FACTORIAL_WITH_LOOP,
       testCases: [
-        { id: 'caso-1', input: '5', expectedOutput: '120', actualOutput: '120', passed: true },
-        { id: 'caso-2', input: '0', expectedOutput: '1', actualOutput: '1', passed: true },
-        { id: 'caso-3', input: '1', expectedOutput: '1', actualOutput: '1', passed: true },
+        {
+          id: 'caso-1',
+          input: '5',
+          expectedOutput: '120',
+          actualOutput: '120',
+          passed: true,
+          visibility: 'publico',
+        },
+        {
+          id: 'caso-2',
+          input: '0',
+          expectedOutput: '1',
+          actualOutput: '1',
+          passed: true,
+          visibility: 'publico',
+        },
+        {
+          id: 'caso-3',
+          input: '1',
+          expectedOutput: '1',
+          actualOutput: '1',
+          passed: true,
+          visibility: 'publico',
+        },
         {
           id: 'caso-4',
           input: '20',
           expectedOutput: '2432902008176640000',
           actualOutput: '2432902008176640000',
           passed: true,
+          visibility: 'privado',
         },
       ],
       structures: { required: ['recursao'], allowed: ['scanf-printf'], forbidden: ['lacos'] },

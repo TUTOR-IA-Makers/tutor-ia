@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router'
-import logo from '@/assets/brand/logo.svg'
+import { Brand } from '@/components/ui'
 import { UserMenu } from '@/features/session'
 import { cx } from '@/lib/cx'
 import { NAV_ITEMS } from './navItems'
@@ -10,8 +10,7 @@ export function Navbar() {
     <header className={styles.header}>
       <div className={styles.bar}>
         <Link to="/biblioteca" className={styles.brand}>
-          <img src={logo} alt="" width={38} height={24} className={styles.logo} />
-          <span>CodeExpert</span>
+          <Brand />
         </Link>
         <nav aria-label="Principal" className={styles.nav}>
           <ul className={styles.list}>

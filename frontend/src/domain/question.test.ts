@@ -9,7 +9,13 @@ describe('question', () => {
   })
 
   it('conta só os casos que passaram', () => {
-    const base = { id: 'c', input: '', expectedOutput: '', actualOutput: null }
+    const base = {
+      id: 'c',
+      input: '',
+      expectedOutput: '',
+      actualOutput: null,
+      visibility: 'publico' as const,
+    }
     expect(
       passedCount([
         { ...base, passed: true },

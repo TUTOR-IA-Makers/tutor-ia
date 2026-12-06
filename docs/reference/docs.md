@@ -81,7 +81,7 @@ Use os componentes que já existem; o `extra.css` é curto de propósito.
 | ` ```mermaid ` | Diagramas: `flowchart` para fluxo, `sequenceDiagram` para troca entre componentes. Só quando o texto não basta |
 | `.ce-hero` | Só na página inicial |
 
-Cores: preto como primária, índigo `#4B4EDE` como destaque (o mesmo do favicon), fontes Inter e JetBrains Mono, modos claro e escuro.
+Cores: preto como primária, índigo `#4B4EDE` como destaque, fontes Inter e JetBrains Mono, modos claro e escuro. O logo e o favicon são o símbolo do Milani ([identidade visual](../design/identidade.md#3-logo)): `assets/logo.svg` é a versão branca, para o cabeçalho escuro, e `assets/favicon.svg` a colorida.
 
 ## Quando o código muda
 

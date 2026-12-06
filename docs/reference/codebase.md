@@ -44,6 +44,7 @@ backend/tests/unit/      funções puras — sem rede, sem compilador
 backend/tests/integration/ vários módulos juntos — ainda offline
 scripts/                 check.sh (gate), front-check.sh, dev-setup.sh, fix.sh, new-task.sh
 frontend/                SPA em React + Vite; ver frontend/README.md
+extension/               extensão do Chrome que anexa o XML no Aprender 3 (ADR-0026)
 docs/                    este site; docs/adr/ em inglês
 .agents/                 regras, workflows e arquivos de tarefa (ver Harness)
 backend/main.py          atalho de compatibilidade para `python main.py`

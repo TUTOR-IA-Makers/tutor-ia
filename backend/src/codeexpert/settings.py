@@ -57,6 +57,22 @@ class Settings(BaseSettings):
     # `/run/secrets/codeexpert_database_url` and never needs to be in the environment.
     database_url: SecretStr | None = None
 
+    # ── Teachers and sessions ─────────────────────────────────────────────────
+    # Off only for plain-http development on a host browsers do not treat as
+    # secure. localhost and 127.0.0.1 are secure contexts, so `make run` keeps it.
+    session_cookie_secure: bool = True
+    session_ttl_hours: int = Field(default=7 * 24, gt=0)
+    # Generations one teacher may start in any 24 hours. Each one is paid to the
+    # model provider, so the limit is the bill's ceiling, not a courtesy.
+    # 0 turns it off, and is the default for now (#88): the team asked for no
+    # quota while the batch is being tried out. Set it again to bring it back.
+    daily_generation_limit: int = Field(default=0, ge=0)
+
+    # ── Scope verification ────────────────────────────────────────────────────
+    # How many times a solution that breaks the constraints is generated again
+    # before the question fails. 0 turns regeneration off. See docs/adr/0023.
+    scope_max_regenerations: int = Field(default=2, ge=0, le=5)
+
     # ── Filesystem ────────────────────────────────────────────────────────────
     workspace_root: Path = Path("var/runs")
 

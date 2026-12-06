@@ -1,0 +1,28 @@
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.number {
+  min-width: 6.5em;
+  color: var(--color-text-muted);
+}
+
+.structures {
+  font-family: var(--font-mono);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+}

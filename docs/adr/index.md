@@ -30,6 +30,13 @@
 | [0017](0017-resumable-generation-job.md) | Keep the generation job's state on runs, interrupt it on startup, and resume from the last recorded step | Proposed |
 | [0018](0018-library-filters-in-python.md) | List the library with one store call and filter it in Python | Proposed |
 | [0019](0019-pure-exporter-no-shared-file.md) | Export renders XML in memory and returns it; no shared questionnaire file | Proposed |
+| [0020](0020-named-structure-constraints.md) | Constraints are three named lists of structures; the five booleans become a translation | Proposed |
+| [0021](0021-accounts-sessions-and-question-ownership.md) | Teacher accounts with scrypt, opaque cookie sessions and per-teacher questions | Proposed |
+| [0022](0022-scope-check-with-tree-sitter-c.md) | The solution's scope is checked on its tree-sitter-c syntax tree, in a step of its own | Proposed |
+| [0023](0023-regenerate-on-scope-violation.md) | A solution that violates the scope is regenerated, then fails verification | Proposed |
+| [0024](0024-only-approved-questions-become-xml.md) | Only an approved question becomes XML; step 5 completes the run and renders nothing | Proposed |
+| [0025](0025-structure-rules-stated-as-lists.md) | Prompts state the three structure lists; a structure nobody named is free | Proposed |
+| [0026](0026-browser-extension-attaches-xml-to-aprender.md) | A browser extension imports the exported XML into an Aprender 3 course, and stops at the first check that fails | Proposed |
 
 Para escrever uma nova, ver [`.agents/workflows/add-adr.md`](https://github.com/HugoRosa29/coderunner_v2/blob/main/.agents/workflows/add-adr.md) e o [modelo](0000-template.md).
 

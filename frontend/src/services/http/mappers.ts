@@ -1,12 +1,13 @@
-import type {
-  Generation,
-  LibraryFilters,
-  LoginCredentials,
-  Question,
-  QuestionDraft,
-  QuestionSummary,
-  Registration,
-  Statement,
+import {
+  stepFromJob,
+  type Generation,
+  type LibraryFilters,
+  type LoginCredentials,
+  type Question,
+  type QuestionDraft,
+  type QuestionSummary,
+  type Registration,
+  type Statement,
 } from '@/domain'
 import type { Query } from '@/lib/http'
 import type { GenerationDto, QuestionDto, QuestionSummaryDto } from './dto'
@@ -35,6 +36,7 @@ export function toQuestion(dto: QuestionDto): Question {
       expectedOutput: testCase.expected_output,
       actualOutput: testCase.actual_output,
       passed: testCase.passed,
+      visibility: testCase.visibility,
     })),
     structures: dto.structures,
     constraints: dto.constraints.map((check) => ({
@@ -55,7 +57,14 @@ export function toGeneration(dto: GenerationDto): Generation {
     status: dto.status,
     completedSteps: dto.completed_steps,
     failureReason: dto.failure_reason,
+    resumable: dto.job?.resumable ?? false,
+    ...stoppedAt(dto),
   }
+}
+
+function stoppedAt(dto: GenerationDto): Pick<Generation, 'stoppedAt'> {
+  const step = stepFromJob(dto.job?.step)
+  return step ? { stoppedAt: step } : {}
 }
 
 export function fromDraft(draft: QuestionDraft) {
@@ -89,11 +98,16 @@ export function fromStatement(statement: Statement) {
   return statement
 }
 
+// MAX_PAGE_SIZE in backend/src/codeexpert/api/library.py.
+export const LIBRARY_PAGE_SIZE = 100
+
 export function toQuery(filters: LibraryFilters): Query {
   return {
     q: filters.search.trim(),
     content: filters.contentId,
     difficulty: filters.difficulty,
     status: filters.status,
+    // The screen has no pages yet; ask for the server's largest page.
+    page_size: LIBRARY_PAGE_SIZE,
   }
 }

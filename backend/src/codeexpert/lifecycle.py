@@ -6,7 +6,9 @@ it. Every caller that changes a state goes through `check_transition`, so a rule
 changes here and nowhere else. See docs/adr/0015.
 """
 
-from codeexpert.domain import QuestionState
+from collections.abc import Sequence
+
+from codeexpert.domain import CaseVisibility, QuestionState, TestCase
 from codeexpert.errors import InvalidTransitionError
 
 INITIAL_STATE = QuestionState.GERANDO
@@ -37,6 +39,22 @@ def _reason(current: QuestionState, target: QuestionState) -> str:
     if not allowed:
         return f"{current} is final."
     return "From here it can only become " + ", ".join(sorted(allowed)) + "."
+
+
+def check_approvable(run_id: str, cases: Sequence[TestCase]) -> None:
+    """Raise `InvalidTransitionError` unless the cases include a public and a private one.
+
+    A question with no public case gives the student no example of the expected
+    format; one with no private case can be passed by printing the examples back.
+    """
+    visibilities = {case.visibility for case in cases}
+    missing = [v.value for v in CaseVisibility if v not in visibilities]
+    if missing:
+        raise InvalidTransitionError(
+            f"Question '{run_id}' cannot be approved: it needs at least one publico and one "
+            f"privado test case, and has no {' or '.join(missing)} case. Change the "
+            "visibility of a case first."
+        )
 
 
 def can_transition(current: QuestionState, target: QuestionState) -> bool:
