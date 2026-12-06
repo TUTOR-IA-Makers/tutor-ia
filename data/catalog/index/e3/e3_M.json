@@ -1,0 +1,228 @@
+{
+  "eixo": "E3",
+  "nivel": "M",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E3-M-001",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "for",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1176 (Fibonacci em Vetor)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-001",
+      "enunciado": "Faça um programa que leia um valor e apresente o número de Fibonacci correspondente a este valor lido. Lembre-se que os 2 primeiros elementos da série de Fibonacci são 0 e 1 e cada próximo termo é a soma dos 2 anteriores a ele. Todos os valores de Fibonacci calculados neste problema devem caber em um inteiro de 64 bits sem sinal.\n\nA primeira linha da entrada contém um inteiro `T`, indicando o número de casos de teste. Cada caso de teste contém um único inteiro `N` ($0 \\le N \\le 60$), correspondente ao N-ésimo termo da série de Fibonacci. Para cada caso de teste, imprima a mensagem `Fib(N) = X`, onde `X` é o N-ésimo termo da série.\n",
+      "solucao_referencia": "#include <inttypes.h>\n#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n    uint64_t fib[61];\n    fib[0] = 0;\n    fib[1] = 1;\n    for (int i = 2; i <= 60; i++) {\n        fib[i] = fib[i - 1] + fib[i - 2];\n    }\n    int t;\n    if (scanf(\"%d\", &t) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < t; i++) {\n        int n;\n        if (scanf(\"%d\", &n) != 1) {\n            return 0;\n        }\n        printf(\"Fib(%d) = %\" PRIu64 \"\\n\", n, fib[n]);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n0\n4\n2\n",
+          "saida": ""
+        },
+        {
+          "entrada": "3\n1\n10\n60\n",
+          "saida": ""
+        },
+        {
+          "entrada": "2\n40\n50\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-002",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "for",
+        "if",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1180 (Menor e Posição)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-002",
+      "enunciado": "Faça um programa que leia um valor `N`. Este `N` será o tamanho de um vetor `X[N]`. A seguir, leia cada um dos valores de `X`, encontre o menor elemento deste vetor e a sua posição dentro do vetor, mostrando esta informação na saída no formato `Menor valor: <valor>` na primeira linha e `Posicao: <indice>` na segunda linha.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    int x[1005];\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &x[i]) != 1) {\n            return 0;\n        }\n    }\n    int menor = x[0];\n    int pos = 0;\n    for (int i = 1; i < n; i++) {\n        if (x[i] < menor) {\n            menor = x[i];\n            pos = i;\n        }\n    }\n    printf(\"Menor valor: %d\\nPosicao: %d\\n\", menor, pos);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "10\n1 2 3 4 -5 6 7 8 9 10\n",
+          "saida": ""
+        },
+        {
+          "entrada": "5\n10 20 30 40 50\n",
+          "saida": ""
+        },
+        {
+          "entrada": "6\n5 2 2 8 1 1\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-003",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1181 (Linha na Matriz)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-003",
+      "enunciado": "Neste problema você deve ler um número, indicando uma linha da matriz na qual uma operação deve ser realizada, um caractere maiúsculo, indicando a operação que será realizada, e todos os elementos de uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média dos elementos que estão na área verde da matriz, conforme for o caso (todos os 12 elementos da linha `L` informada), com 1 casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int linha;\n    char op;\n    double m[12][12];\n    if (scanf(\"%d %c\", &linha, &op) != 2) {\n        return 0;\n    }\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (scanf(\"%lf\", &m[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    double soma = 0.0;\n    for (int j = 0; j < 12; j++) {\n        soma += m[linha][j];\n    }\n    if (op == 'S') {\n        printf(\"%.1f\\n\", soma);\n    } else {\n        printf(\"%.1f\\n\", soma / 12.0);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2\nS\n1 1 1 1 1 1 1 1 1 1 1 1\n2 2 2 2 2 2 2 2 2 2 2 2\n3 3 3 3 3 3 3 3 3 3 3 3\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n",
+          "saida": ""
+        },
+        {
+          "entrada": "0\nM\n12 12 12 12 12 12 12 12 12 12 12 12\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n0 0 0 0 0 0 0 0 0 0 0 0\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-004",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1182 (Coluna na Matriz)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-004",
+      "enunciado": "Neste problema você deve ler um número que indica uma coluna de uma matriz na qual uma operação deve ser realizada, um caractere maiúsculo, indicando a operação que será realizada, e todos os elementos de uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média dos elementos que estão na coluna `C` informada, com 1 casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int coluna;\n    char op;\n    double m[12][12];\n    if (scanf(\"%d %c\", &coluna, &op) != 2) {\n        return 0;\n    }\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (scanf(\"%lf\", &m[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    double soma = 0.0;\n    for (int i = 0; i < 12; i++) {\n        soma += m[i][coluna];\n    }\n    if (op == 'S') {\n        printf(\"%.1f\\n\", soma);\n    } else {\n        printf(\"%.1f\\n\", soma / 12.0);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\nS\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n0 2 0 0 0 0 0 0 0 0 0 0\n",
+          "saida": ""
+        },
+        {
+          "entrada": "0\nM\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n6 0 0 0 0 0 0 0 0 0 0 0\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-005",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1183 (Acima da Diagonal Principal)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-005",
+      "enunciado": "Leia um caractere maiúsculo, que indica uma operação que deve ser realizada e uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média considerando somente aqueles elementos que estão acima da diagonal principal da matriz (onde o índice da coluna é estritamente maior que o índice da linha), com 1 casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char op;\n    double m[12][12];\n    if (scanf(\" %c\", &op) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (scanf(\"%lf\", &m[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    double soma = 0.0;\n    int qtd = 0;\n    for (int i = 0; i < 12; i++) {\n        for (int j = i + 1; j < 12; j++) {\n            soma += m[i][j];\n            qtd++;\n        }\n    }\n    if (op == 'S') {\n        printf(\"%.1f\\n\", soma);\n    } else {\n        printf(\"%.1f\\n\", soma / qtd);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "S\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n",
+          "saida": ""
+        },
+        {
+          "entrada": "M\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-006",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "matriz"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1184 (Abaixo da Diagonal Principal)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-006",
+      "enunciado": "Leia um caractere maiúsculo, que indica uma operação que deve ser realizada e uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média considerando somente aqueles elementos que estão abaixo da diagonal principal da matriz (onde o índice da coluna é estritamente menor que o índice da linha), com 1 casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char op;\n    double m[12][12];\n    if (scanf(\" %c\", &op) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < 12; j++) {\n            if (scanf(\"%lf\", &m[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    double soma = 0.0;\n    int qtd = 0;\n    for (int i = 0; i < 12; i++) {\n        for (int j = 0; j < i; j++) {\n            soma += m[i][j];\n            qtd++;\n        }\n    }\n    if (op == 'S') {\n        printf(\"%.1f\\n\", soma);\n    } else {\n        printf(\"%.1f\\n\", soma / qtd);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "S\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1 1 1\n",
+          "saida": ""
+        },
+        {
+          "entrada": "M\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n3 3 3 3 3 3 3 3 3 3 3 3\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-007",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "string",
+        "string.h",
+        "ternario"
+      ],
+      "origem": "Codeforces — Problema 112A (Petya and Strings)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-007",
+      "enunciado": "O pequeno Petya adora presentes. Sua mãe comprou para ele duas strings de mesmo tamanho compostas por letras latinas maiúsculas e minúsculas. Agora Petya quer comparar essas duas strings lexicograficamente, sem diferenciar letras maiúsculas de minúsculas.\n\nEscreva um programa em C que leia duas strings de mesmo comprimento (de 1 a 100 caracteres) e imprima `-1` se a primeira string for menor que a segunda, `1` se a segunda string for menor que a primeira, ou `0` se ambas forem iguais.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[105], b[105];\n    if (scanf(\"%100s %100s\", a, b) != 2) {\n        return 0;\n    }\n    size_t len = strlen(a);\n    for (size_t i = 0; i < len; i++) {\n        char ca = a[i] >= 'A' && a[i] <= 'Z' ? (char)(a[i] + ('a' - 'A')) : a[i];\n        char cb = b[i] >= 'A' && b[i] <= 'Z' ? (char)(b[i] + ('a' - 'A')) : b[i];\n        if (ca < cb) {\n            printf(\"-1\\n\");\n            return 0;\n        }\n        if (ca > cb) {\n            printf(\"1\\n\");\n            return 0;\n        }\n    }\n    printf(\"0\\n\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "aaaa\naaaA\n",
+          "saida": ""
+        },
+        {
+          "entrada": "abs\nAbz\n",
+          "saida": ""
+        },
+        {
+          "entrada": "abcdefg\nAbCdEfF\n",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "id": "E3-M-008",
+      "eixo": "E3",
+      "nivel": "M",
+      "estruturas": [
+        "if",
+        "string"
+      ],
+      "origem": "Codeforces — Problema 281A (Word Capitalization)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-M-008",
+      "enunciado": "Capitalização é escrever uma palavra com sua primeira letra em maiúscula, mantendo todas as demais letras inalteradas.\n\nDada uma palavra não vazia composta por letras latinas maiúsculas e minúsculas (com comprimento de até 1000 caracteres), escreva um programa em C que leia a palavra, garanta que seu primeiro caractere seja maiúsculo e imprima a palavra resultante.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char s[1005];\n    if (scanf(\"%1000s\", s) != 1) {\n        return 0;\n    }\n    if (s[0] >= 'a' && s[0] <= 'z') {\n        s[0] = (char)(s[0] - ('a' - 'A'));\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "ApPLe\n",
+          "saida": ""
+        },
+        {
+          "entrada": "konjac\n",
+          "saida": ""
+        },
+        {
+          "entrada": "c\n",
+          "saida": ""
+        }
+      ]
+    }
+  ]
+}
