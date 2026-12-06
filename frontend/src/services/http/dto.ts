@@ -18,6 +18,10 @@ export const healthDto = z.object({ status: z.string(), version: z.string() })
 
 export const createdDto = z.object({ id: z.string() })
 
+export const batchCreatedDto = z.object({ ids: z.array(z.string()) })
+
+export const batchPlanDto = z.object({ questions: z.array(rules) })
+
 export const teacherDto = z.object({ name: z.string(), department: z.string() })
 
 export const questionSummaryDto = z.object({
@@ -49,6 +53,7 @@ export const questionDto = z.extend(questionSummaryDto, {
       expected_output: z.string(),
       actual_output: z.nullable(z.string()),
       passed: z.nullable(z.boolean()),
+      visibility: z.enum(['publico', 'privado']),
     }),
   ),
   structures: rules,
@@ -72,6 +77,7 @@ export const generationDto = z.object({
   status,
   completed_steps: z.number(),
   failure_reason: z.nullable(z.string()),
+  job: z.optional(z.object({ resumable: z.boolean(), step: z.optional(z.nullable(z.string())) })),
 })
 
 export const emptyDto = z.optional(z.unknown())

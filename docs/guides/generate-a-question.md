@@ -21,11 +21,9 @@ curl -X POST http://127.0.0.1:8000/create_question \
   -d '{
         "statement_request": {
           "difficulty": "facil",
-          "can_has_if": true,
-          "can_has_else": true,
-          "can_has_repetition": true,
-          "can_has_function": false,
-          "can_has_matrix": false
+          "required": ["for"],
+          "allowed": ["if", "else"],
+          "forbidden": ["funcao", "vetor", "matriz"]
         },
         "qty": 5
       }'
@@ -68,7 +66,7 @@ H="Content-Type: application/json"
 
 # 1. Enunciado — cria a execução e devolve o run_id
 RUN=$(curl -sX POST $API/gen_statement -H "$H" \
-  -d '{"difficulty": "facil", "can_has_repetition": true}' | jq -r .run_id)
+  -d '{"difficulty": "facil", "allowed": ["for", "while"]}' | jq -r .run_id)
 $EDITOR var/runs/$RUN/statement.json        # opcional: ajustar título ou texto
 
 # 2. Solução em C
@@ -82,16 +80,21 @@ $EDITOR var/runs/$RUN/inputs.json           # opcional: acrescentar zero, negati
 # 4. Casos de teste — compila e executa; não chama o modelo
 curl -X POST $API/gen_testcases -H "$H" -d "{\"run_id\": \"$RUN\"}"
 
-# 5. Exportar: o XML vem no campo `xml` da resposta
+# 5. Concluir: a questão vira GERADA. O XML ainda é recusado (409): falta aprovar
+curl -X POST $API/export_moodle_xml_question -H "$H" -d "{\"run_id\": \"$RUN\"}"
+
+# Revisar, aprovar e exportar: o XML vem no campo `xml` da resposta
+curl -X POST $API/questions/$RUN/approve -H "$H" -d '{"approved_by": "Profa. Ana Lima"}'
 curl -s -X POST $API/export_moodle_xml_question -H "$H" -d "{\"run_id\": \"$RUN\"}" | jq -r .xml > questao.xml
 ```
 
 - Chamar uma etapa antes da anterior devolve `409`, dizendo qual arquivo falta e qual endpoint o produz.
+- Só questão `APROVADA` vira XML, e aprovar exige ao menos um caso de teste `publico` e um `privado`. Com duas ou mais entradas isso já vem pronto; veja [Rótulos dos casos](../reference/api.md#rotulos-dos-casos).
 - Se você escrever a própria solução em `solution.c`, as saídas esperadas passam a refletir o seu código — dá para usar o serviço só como gerador de casos de teste.
 - Entradas precisam seguir exatamente o formato que os `scanf` da solução leem. Números separados por espaço quando o programa espera um por linha geram saídas vazias, sem erro.
 
 !!! note "Exportar não grava arquivo"
-    A etapa 5 devolve o XML de uma questão só, numerada 1, e não escreve nada no servidor. Chamá-la de novo para o mesmo `run_id` devolve o mesmo XML; duas exportações simultâneas não interferem uma na outra.
+    Para uma questão aprovada, a etapa 5 devolve o XML de uma questão só, numerada 1, e não escreve nada no servidor. Chamá-la de novo para o mesmo `run_id` devolve o mesmo XML; duas exportações simultâneas não interferem uma na outra.
 
 ## Retomar depois de uma falha {#retomar-depois-de-uma-falha}
 
@@ -121,12 +124,12 @@ Um `200` não garante uma boa questão. Antes de importar:
 
 ```bash
 cat var/runs/$RUN/meta.json | jq .constraints              # o que foi pedido
-grep -nE "\b(for|while|do)\b" var/runs/$RUN/solution.c     # usou repetição? (acha comentários também)
+jq '.checks[] | select(.satisfied | not)' var/runs/$RUN/scope.json   # o que a solução violou, com as linhas
 grep -nE "rand\(|srand\(|time\(NULL\)" var/runs/$RUN/solution.c   # é determinística?
 jq '[.testcases[] | select(.output | test("^\\s*$"))] | length' var/runs/$RUN/testcases.json   # saídas vazias
 ```
 
-- [ ] A solução respeita as restrições pedidas. **Hoje nada verifica isso** — <span class="ce-badge ce-status--planned">Planejado</span> no G2 ([Roadmap](../product/roadmap.md#verificacao-de-escopo)).
+- [ ] A solução respeita as restrições pedidas: `scope.json → satisfied` é `true` (ver [verificação de escopo](../architecture/pipeline.md#2b-verificacao-de-escopo)). Uma violação gera a solução de novo (até `CODEEXPERT_SCOPE_MAX_REGENERATIONS`, padrão 2); esgotadas as tentativas a questão fica `FALHOU_VERIFICACAO`, nunca `GERADA`.
 - [ ] A solução é determinística. Com `rand()` ou `time(NULL)`, nenhuma submissão passa, nem a própria resposta.
 - [ ] Nenhuma saída esperada está vazia.
 - [ ] O enunciado descreve a entrada no formato que a solução lê.

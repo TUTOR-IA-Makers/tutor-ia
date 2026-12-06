@@ -1,4 +1,9 @@
 .band {
+  /* The first screen is all hero: the band fills the viewport under the header,
+     with the content centred in it, so no strip of the next section shows. */
+  display: grid;
+  align-content: center;
+  min-height: calc(100svh - var(--header-height));
   overflow-x: clip;
   background: linear-gradient(
     110deg,
@@ -32,7 +37,7 @@
   border-left: var(--border-width-strong) solid var(--color-on-fill);
   font-family: var(--font-sans);
   font-size: var(--text-md);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-body);
 }
 

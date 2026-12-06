@@ -1,15 +1,16 @@
 # Pipeline de geração
 
-<p class="lead">Cinco etapas: três chamam o modelo, uma compila e executa, uma monta o XML. Esta página descreve o que cada etapa pede, como interpreta a resposta e onde pode falhar em silêncio.</p>
+<p class="lead">Cinco etapas e uma verificação: três chamam o modelo, uma lê a árvore sintática da solução, uma compila e executa, uma monta o XML. Esta página descreve o que cada etapa pede, como interpreta a resposta e onde pode falhar em silêncio.</p>
 
-<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página. Mudanças previstas — verificação de escopo entre as etapas 2 e 3, entradas categorizadas — estão no [Roadmap](../product/roadmap.md#verificacao-de-escopo).
+<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página. Mudanças previstas — entradas categorizadas — estão no [Roadmap](../product/roadmap.md#verificacao-de-escopo).
 
 ```mermaid
 flowchart TD
     R["POST /gen_statement<br/><small>cria a execução</small>"] --> S1
 
     S1["1 · statement<br/><small>LLM</small>"] -->|statement.json| S2["2 · code<br/><small>LLM</small>"]
-    S2 -->|solution.c| S3["3 · inputs<br/><small>LLM</small>"]
+    S2 -->|solution.c| SC["2b · scope<br/><small>tree-sitter-c</small>"]
+    SC -->|scope.json| S3["3 · inputs<br/><small>LLM</small>"]
     S3 -->|inputs.json| S4["4 · testcases<br/><small>gcc + execução</small>"]
     S4 -->|testcases.json| S5["5 · export<br/><small>templates</small>"]
     S5 --> X["XML na resposta<br/><small>nenhum arquivo</small>"]
@@ -21,27 +22,25 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | 1 | `POST /gen_statement` | `generation/statement.py` | Modelo | `statement.json` |
 | 2 | `POST /gen_code` | `generation/codegen.py` | Modelo | `solution.c` |
+| 2b | `POST /check_scope` | `generation/scope.py` | `tree-sitter-c` | `scope.json` |
 | 3 | `POST /gen_inputs` | `generation/inputs.py` | Modelo | `inputs.json` |
 | 4 | `POST /gen_testcases` | `generation/testcases.py` | `gcc` | `solution`, `testcases.json` |
-| 5 | `POST /export_moodle_xml_question` | `export/moodle.py` | — | o XML |
+| 5 | `POST /export_moodle_xml_question` | `export/moodle.py` | aprovação, para o XML | conclui a execução; o XML só de questão `APROVADA` |
 
-`POST /create_question` roda as cinco em ordem (`generation/pipeline.py`). `POST /api/v1/questions` também, mas fora do pedido, como um job — ver [Geração em segundo plano](#geracao-em-segundo-plano).
+`POST /create_question` roda todas em ordem (`generation/pipeline.py`). Nele e no job, a etapa 5 só conclui a execução e não monta XML: a questão termina `GERADA`, e só uma `APROVADA` vira XML ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)). `POST /api/v1/questions` também, mas fora do pedido, como um job — ver [Geração em segundo plano](#geracao-em-segundo-plano).
 
 ## 1 · Enunciado
 
-Cria a execução (a resposta traz o `run_id`) e gera o enunciado. As restrições viram linhas de requisito no prompt, em `describe_constraints()`:
+Cria a execução (a resposta traz o `run_id`) e gera o enunciado. As restrições são três listas de estruturas (`required`, `allowed`, `forbidden`, ver [API](../reference/api.md#post-gen_statement)), e o prompt as diz como estão: `describe_structures()` (`prompts.py`) escreve uma linha por lista não vazia, cada estrutura com o que ela significa em C (`STRUCTURE_MEANING`):
 
-| Campo | Linha no prompt |
+| Lista | Linha no prompt |
 | --- | --- |
-| `can_has_if: false` | `NÃO deve usar estruturas condicionais (if)` |
-| `can_has_if: true`, `can_has_else: false` | `DEVE usar if mas NÃO deve usar else` |
-| `can_has_if: true`, `can_has_else: true` | `DEVE usar estruturas condicionais completas (if e else)` |
-| `can_has_repetition` | `DEVE` / `NÃO deve usar estruturas de repetição` |
-| `can_has_function` | `DEVE` / `NÃO deve usar funções` |
-| `can_has_matrix` | `DEVE` / `NÃO deve usar vetores ou matrizes` |
+| `required` | `DEVE usar cada uma destas estruturas: for (laço for); …` |
+| `forbidden` | `NÃO PODE usar nenhuma destas estruturas: vetor (vetores …); …` |
+| `allowed` | `PODE usar, se ajudar: funcao (funções além da main); …` |
 | `difficulty` | `A questão deve ser de nivel …` (conjunto fechado; valor fora dele é `422`) |
 
-Note que `true` **exige** a estrutura, não só permite.
+**Estrutura não marcada é livre**: nenhuma linha fala dela e a etapa 2b não a julga. As mesmas linhas vão para o prompt da solução (etapa 2), então enunciado, solução e verificação seguem as mesmas regras. Até a versão `2026-09-18.1` o prompt falava em cinco booleanos: uma estrutura só permitida virava `DEVE`, e laços, funções e vetores não citados ficavam proibidos por padrão, sem o professor ver ([ADR-0025](../adr/0025-structure-rules-stated-as-lists.md)).
 
 O prompt pede blocos `[Título]`, `[Descrição]`, `[Entradas]`, `[Saídas]`, sem exemplos, sem markdown e sem acentos (o texto acaba em arquivos lidos por código C). `parse_statement` abre um bloco a cada linha `[…]`; o título é a primeira linha não vazia.
 
@@ -50,10 +49,54 @@ O prompt pede blocos `[Título]`, `[Descrição]`, `[Entradas]`, `[Saídas]`, se
 
 ## 2 · Solução
 
-Recebe o enunciado e pede C puro, que lê de `stdin` sem imprimir mensagens. `strip_code_fences` remove uma cerca ` ```c ` se o modelo a incluir apesar da instrução — era a causa mais comum de falha de compilação.
+Recebe o enunciado **e as restrições de `meta.json`** e pede C puro, que lê de `stdin` sem imprimir mensagens. `strip_code_fences` remove uma cerca ` ```c ` se o modelo a incluir apesar da instrução — era a causa mais comum de falha de compilação.
 
-!!! danger "Nada verifica as restrições"
-    O código pode usar `for` numa questão pedida sem repetição, e o XML sai mesmo assim. <span class="ce-badge ce-status--planned">Planejado</span> no G2-2: uma etapa nova entre 2 e 3 com `tree-sitter-c` — ver [Roadmap](../product/roadmap.md#verificacao-de-escopo).
+O prompt traz as mesmas linhas de estruturas do enunciado (`describe_structures`), que são as listas que a etapa 2b vai conferir. Até a versão `2026-09-18.1` ele não recebia restrição nenhuma e mandava "use function for input"; com funções proibidas pelo padrão de então, quase toda solução violava o escopo, e a regeração repetia o erro. Para o pedido "só `for` obrigatório, nível médio", enunciado e solução gerados de ponta a ponta: 0 de 3 dentro do escopo com os prompts antigos, 3 de 3 com `2026-12-03.1`.
+
+A etapa seguinte, 2b, confere se a solução respeitou as estruturas pedidas.
+
+## 2b · Verificação de escopo {#2b-verificacao-de-escopo}
+
+**Não fala com o modelo nem compila.** `generation/scope.py` lê `solution.c` e as restrições de `meta.json`, e `codeexpert/analysis/` monta a árvore sintática com `tree-sitter-c`. Cada estrutura do vocabulário (`CStructure`) é reconhecida pelo **tipo do nó**, nunca pelo texto: comentário, string e identificador são nós próprios, então o `for` de `/* for */`, de `"for"` ou de `format` nunca é um `for_statement`. A decisão e as alternativas (regex, `pycparser`, clang) estão no [ADR-0022](../adr/0022-scope-check-with-tree-sitter-c.md).
+
+| Estrutura | Reconhecida por |
+| --- | --- |
+| `if`, `else`, `ternario`, `switch`, `for`, `while`, `do-while`, `break`, `continue`, `goto` | O nó da instrução (`do … while` não conta também como `while`) |
+| `struct`, `typedef`, `enum` | O nó da declaração |
+| `ponteiro` | Um ponteiro **declarado**. O `&x` de um `scanf` não conta |
+| `vetor`, `matriz`, `string` | Uma declaração de array: uma dimensão é `vetor`, duas ou mais é `matriz`; de `char` é `string` (e `char nomes[5][50]` é `vetor` de `string`) |
+| `funcao` | Uma função definida que não seja `main` |
+| `passagem por referencia` | Um parâmetro ponteiro numa função que não seja `main` |
+| `recursao` | Uma chamada que fecha um ciclo entre as funções definidas no arquivo, mútua inclusive |
+| `alocacao dinamica` | Chamada a `malloc`, `calloc`, `realloc` ou `free` |
+| `arquivos` | Chamada a `fopen`, `freopen` ou `tmpfile`, ou o tipo `FILE` |
+| `math.h`, `string.h`, `stdlib.h` | O `#include` do cabeçalho |
+
+O veredito (`ScopeVerdict`) vai para `scope.json`:
+
+```json
+{
+  "analyzer": "tree-sitter-c 0.24.2",
+  "detected": { "for": [4] },
+  "checks": [
+    { "structure": "if", "rule": "required", "satisfied": false, "lines": [] },
+    { "structure": "for", "rule": "forbidden", "satisfied": false, "lines": [4] }
+  ],
+  "syntax_errors": false,
+  "satisfied": false
+}
+```
+
+Só `required` (tem de aparecer) e `forbidden` (não pode aparecer) viram `checks`; uma estrutura `allowed` não tem o que violar. Entram também os grupos que o pedido não citou e que `Constraints` guardou proibidos ([ADR-0020](../adr/0020-named-structure-constraints.md)): o prompt pediu ao modelo que não os usasse. Estruturas fora das listas aparecem só em `detected`. As linhas começam em 1.
+
+!!! warning "Registrado, ainda não aplicado"
+    Uma violação gera o código de novo, até `CODEEXPERT_SCOPE_MAX_REGENERATIONS` vezes (padrão 2), com o mesmo prompt. Cada solução julgada fica em `meta.json → scope_attempts`, com o custo em chamadas e tokens da chamada que a produziu (só a etapa `code` mede custo). Esgotadas as tentativas a questão vai para `FALHOU_VERIFICACAO` com o motivo e o job termina `FALHOU`; nunca chega a `GERADA`. O veredito da última tentativa é mostrado na revisão (`constraints` em [`GET /api/v1/questions/{id}`](../reference/api.md#get-api-v1-question)). Ver [ADR-0023](../adr/0023-regenerate-on-scope-violation.md).
+
+!!! warning "Limitações"
+    - O corpo de uma macro é texto opaco para o parser: um `for` escondido num `#define` não é visto. É falso negativo, nunca falso positivo.
+    - Código com erro de sintaxe ainda é analisado — o `tree-sitter` recupera e segue — e `syntax_errors` fica `true`. Quem recusa o código é a compilação, na etapa 4.
+    - Um parâmetro array (`int v[]`) não conta como passagem por referência; incluir `<stdlib.h>` conta como usá-la.
+    - Questões geradas antes desta etapa não têm `scope.json`, e `constraints` vem `[]`.
 
 ## 3 · Entradas
 
@@ -92,6 +135,8 @@ Cada execução roda no próprio grupo de processos; ao estourar o tempo, o grup
 
 ## 5 · Exportação Moodle XML {#5-exportacao-moodle-xml}
 
+**Só o aprovado vira XML** (G3-4). `export_questions` recusa com `NotApprovedError` (`409`) qualquer questão que não esteja `APROVADA`, citando todas as recusadas com o estado de cada uma, e não monta nada. A recusa fica no exportador, não nas rotas, para que nenhum caminho até o XML possa esquecê-la ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)).
+
 Três templates em `backend/src/codeexpert/export/templates/`, lidos via `importlib.resources`:
 
 | Template | Papel |
@@ -109,10 +154,10 @@ Três templates em `backend/src/codeexpert/export/templates/`, lidos via `import
 | `Macro_CoderunnerType` | `c_program` |
 | `Macro_Hidden` | `0` |
 | `Macro_TestCases` | Os `<testcase>` concatenados |
-| `Macro_Tags` | `Gerado por IA`, a dificuldade, e `Revisado` ou `Nao revisado` conforme `meta.json` |
+| `Macro_Tags` | `Gerado por IA`, a dificuldade e `Revisado` — verdadeiro, porque só questão aprovada chega aqui |
 | `Macro_StdIn`, `Macro_OutputExpected` | Entrada e saída, com `strip()` e escape XML |
-| `Macro_UseAsExample` | `"1"` nos três primeiros casos, `"0"` nos demais |
-| `Macro_Display` | vazio |
+| `Macro_UseAsExample` | `"1"` nos casos `publico`, `"0"` nos `privado` ([rótulos dos casos](../reference/api.md#rotulos-dos-casos)) |
+| `Macro_Display` | `SHOW` nos casos `publico`, `HIDE` nos `privado`: o aluno vê só se passou |
 
 **Função pura, sem arquivo compartilhado.** O XML é montado em memória e devolvido; nada é lido nem gravado fora da execução. A interface, em `codeexpert.export`, é pensada para ser reutilizada pela exportação de uma seleção (G1-6):
 
@@ -121,21 +166,24 @@ Três templates em `backend/src/codeexpert/export/templates/`, lidos via `import
 class ExportQuestion:          # o que o XML de uma questão precisa, e só isso
     statement: Statement
     code: str
-    testcases: tuple[TestCase, ...]
-    metadata: RunMetadata      # dificuldade e `reviewed`, para as tags
+    testcases: tuple[TestCase, ...]  # com categoria e visibilidade
+    metadata: RunMetadata      # a dificuldade, para as tags
+    state: QuestionState       # só APROVADA é exportada
 
 def read_question(workspace: RunWorkspace) -> ExportQuestion: ...
+def read_questions(workspaces, state_of=...) -> list[ExportQuestion]: ...
 def export_questions(questions: Sequence[ExportQuestion]) -> str: ...
-def export_run(workspace: RunWorkspace) -> ExportResult: ...  # a etapa 5
+def export_run(workspace: RunWorkspace) -> ExportResult: ...  # a etapa 5 pela rota RPC
 ```
 
 | Função | Faz | Não faz |
 | --- | --- | --- |
-| `export_questions` | Devolve um `<quiz>` com as questões na ordem recebida, numeradas 1, 2, 3… pela posição na lista. A mesma lista dá sempre o mesmo XML. Lista vazia é `ValueError` | Ler ou gravar arquivo, consultar o store, recusar questão não aprovada (isso é do chamador, G3-4) |
-| `read_question` | Lê `statement.json`, `solution.c`, `testcases.json` e `meta.json` da execução. Artefato ausente é `MissingArtefactError` (`409`) | Validar o estado da questão |
-| `export_run` | A etapa 5: `export_questions([read_question(ws)])`, marca a execução como concluída e devolve `ExportResult(xml, question_count=1)` | Gravar o XML. Chamar de novo devolve o mesmo XML |
+| `export_questions` | Recusa (`NotApprovedError`) se alguma questão não está `APROVADA`. Senão, devolve um `<quiz>` com as questões na ordem recebida, numeradas 1, 2, 3… pela posição na lista. A mesma lista dá sempre o mesmo XML. Lista vazia é `ValueError` | Ler ou gravar arquivo, consultar o store |
+| `read_question` | Lê `statement.json`, `solution.c`, `testcases.json`, `meta.json` e o estado da execução. Artefato ausente é `MissingArtefactError` (`409`) | Recusar: quem recusa é `export_questions` |
+| `read_questions` | Julga os estados **antes** de ler qualquer artefato e recusa citando todas as não aprovadas; só então lê cada uma. `state_of` diz como ler o estado (a API passa o mesmo que a biblioteca mostra) | — |
+| `export_run` | A etapa 5 de `/export_moodle_xml_question`: lê a execução (artefato ausente = `409`, e ela continua rascunho), marca como concluída e só então exporta, recusando se não estiver aprovada | Gravar o XML. Chamar de novo devolve o mesmo XML |
 
-Uma seleção é `export_questions([read_question(ws) for ws in selecionadas])`: a numeração sai da ordem da lista, não de um arquivo pré-existente.
+Uma seleção é `export_questions(read_questions(selecionadas))`: a numeração sai da ordem da lista, não de um arquivo pré-existente.
 
 ```mermaid
 flowchart LR
@@ -145,7 +193,7 @@ flowchart LR
 
 Duas exportações ao mesmo tempo não interferem: não há estado compartilhado. Até o G1-8 (#43), a etapa 5 lia `var/questions/Moodle_Questionnaire.xml` inteiro, contava as questões para se numerar e reescrevia o arquivo — com mais de um worker, uma questão sumia sem erro.
 
-Limitações atuais: só C (`c_program` fixo), sem categoria de banco de questões, `generalfeedback` vazio, exemplos escolhidos por posição.
+Limitações atuais: só C (`c_program` fixo), sem categoria de banco de questões, `generalfeedback` vazio. A visibilidade padrão de um caso é por posição até o professor mudá-la; a categoria do caso ainda não muda nada no XML (pesos ficam para depois).
 
 ## Geração em segundo plano {#geracao-em-segundo-plano}
 
@@ -162,7 +210,7 @@ stateDiagram-v2
     FALHOU --> [*]
 ```
 
-**Persistência.** O registro é gravado antes do `draft.json`, então uma questão nunca aparece sem job. Antes de cada etapa o job grava `EM_ANDAMENTO` com o nome dela (`statement`, `code`, `inputs`, `testcases`, `export`); ao fim, `CONCLUIDO`. É isso que `/generation` lê para a tela de progresso.
+**Persistência.** O registro é gravado antes do `draft.json`, então uma questão nunca aparece sem job. Antes de cada etapa o job grava `EM_ANDAMENTO` com o nome dela (`statement`, `code`, `scope`, `inputs`, `testcases`, `export`); ao fim, `CONCLUIDO`. É isso que `/generation` lê para a tela de progresso. `completed_steps` conta cinco etapas, sem a `scope`: ela leva milissegundos e a tela de progresso não tem lugar para ela.
 
 **Falhas.** Qualquer exceção numa etapa vira `FALHOU`, com a etapa, um motivo em português para o professor e o nome da classe da exceção. O texto da exceção (saída do compilador, corpo do provedor) fica só no log do servidor, com o `run_id`. Um job `FALHOU` não se retoma: gera-se a questão de novo.
 
@@ -174,6 +222,7 @@ stateDiagram-v2
     - A varredura na inicialização supõe **um processo só** da API, que é o que roda em produção. Um segundo processo subindo marcaria como interrompidos os jobs vivos do primeiro.
     - Uma etapa que gravou o artefato e morreu antes de se registrar em `meta.json` roda de novo na retomada: no máximo uma chamada repetida.
     - A exportação acrescenta ao arquivo XML compartilhado antes de concluir a execução; uma queda entre as duas coisas exporta a questão duas vezes. O G1-8 remove o arquivo.
+    - Um job interrompido antes da chegada da etapa `scope` e retomado depois, já passado de `code`, roda `inputs` de novo: uma chamada ao modelo, uma vez.
     - Execuções anteriores a esta mudança não têm registro de job. Uma inacabada aparece como `INTERROMPIDO` e pode ser retomada; uma que tinha `failure.json` aparece como `FALHOU`.
 
 ## Cliente do modelo

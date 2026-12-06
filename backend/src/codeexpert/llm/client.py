@@ -11,6 +11,7 @@ from typing import Protocol
 
 import httpx
 
+from codeexpert.domain import LLMUsage
 from codeexpert.errors import LLMError
 from codeexpert.settings import Settings, get_settings
 
@@ -35,6 +36,9 @@ class OpenAIChatClient:
 
     def __init__(self, settings: Settings | None = None) -> None:
         self._settings = settings or get_settings()
+        # Running total of this client's answers; callers take a difference
+        # around the work they want to price. A client serves one request.
+        self.usage = LLMUsage()
 
     def complete(self, *, system: str, user: str, temperature: float = 0.7) -> str:
         settings = self._settings
@@ -63,7 +67,10 @@ class OpenAIChatClient:
                 last_error = f"request failed: {_redact(str(exc), api_key)}"
             else:
                 if response.status_code == httpx.codes.OK:
-                    return _extract_content(response.json())
+                    body = response.json()
+                    content = _extract_content(body)
+                    self._add_usage(body)
+                    return content
                 # Redact before truncating: a cut through the key would leave a
                 # prefix that no longer matches it.
                 body = _redact(response.text, api_key)[:300]
@@ -83,6 +90,22 @@ class OpenAIChatClient:
                 time.sleep(backoff)
 
         raise LLMError(f"Call to the model provider failed — {last_error}")
+
+    def _add_usage(self, body: dict) -> None:
+        # Providers that omit `usage` still count as one call.
+        usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+        self.usage = LLMUsage(
+            calls=self.usage.calls + 1,
+            prompt_tokens=self.usage.prompt_tokens + int(usage.get("prompt_tokens") or 0),
+            completion_tokens=self.usage.completion_tokens
+            + int(usage.get("completion_tokens") or 0),
+        )
+
+
+def usage_of(client: LLMClient) -> LLMUsage | None:
+    """The client's running usage, or None when it does not measure (a test fake)."""
+    usage = getattr(client, "usage", None)
+    return usage if isinstance(usage, LLMUsage) else None
 
 
 def _redact(text: str, secret: str) -> str:

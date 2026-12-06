@@ -5,9 +5,14 @@ import { MOCK_ACCOUNT, MOCK_INVITE_CODE } from './fixtures'
 
 const STEP = 1000
 
-function setup() {
+function setup(interrupted: readonly string[] = []) {
   const clock = { now: 1_000_000 }
-  const services = createMockServices({ latencyMs: 0, stepMs: STEP, now: () => clock.now })
+  const services = createMockServices({
+    latencyMs: 0,
+    stepMs: STEP,
+    now: () => clock.now,
+    interrupted,
+  })
   return { clock, services, questions: services.questions }
 }
 
@@ -58,12 +63,88 @@ describe('createMockServices', () => {
     expect(created.code).toMatch(/^#\d{4}$/)
   })
 
+  it('gera um lote uma questão depois da outra', async () => {
+    const { clock, questions } = setup()
+    const { ids } = await questions.createBatch(draft, 2)
+    expect(ids).toHaveLength(2)
+    const [first, second] = ids as [string, string]
+
+    clock.now += 5 * STEP
+    expect(await questions.generation(first)).toMatchObject({ status: 'GERADA' })
+    expect(await questions.generation(second)).toMatchObject({
+      status: 'GERANDO',
+      completedSteps: 0,
+    })
+
+    clock.now += 5 * STEP
+    expect(await questions.generation(second)).toMatchObject({ status: 'GERADA' })
+    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(9)
+  })
+
+  it('divide as obrigatórias do lote entre as questões, como o plano', async () => {
+    const { questions } = setup()
+    const rules = { required: ['for', 'while'], allowed: ['if'], forbidden: [] }
+    const plan = await questions.planBatch(rules, 3)
+    expect(plan.map(({ required }) => required)).toEqual([['for'], ['while'], ['for']])
+    expect(plan.every(({ allowed }) => allowed[0] === 'if')).toBe(true)
+
+    const { ids } = await questions.createBatch({ ...draft, structures: rules }, 3)
+    const created = await Promise.all(ids.map((id) => questions.get(id)))
+    expect(created.map(({ structures }) => structures)).toEqual(plan)
+  })
+
+  it('exclui a questão da biblioteca, mas não enquanto ela é gerada', async () => {
+    const { questions } = setup()
+    await questions.remove('q-0138')
+    await expect(questions.get('q-0138')).rejects.toMatchObject({ status: 404 })
+    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(6)
+
+    const { id } = await questions.create(draft)
+    await expect(questions.remove(id)).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('exclui em massa tudo ou nada', async () => {
+    const { questions } = setup()
+    await expect(questions.removeMany(['q-0138', 'q-0143'])).rejects.toMatchObject({
+      status: 409,
+    })
+    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
+    await questions.removeMany(['q-0138', 'q-0142'])
+    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(5)
+  })
+
   it('informa a etapa em que a verificação falhou', async () => {
     const { questions } = setup()
     expect(await questions.generation('q-0141')).toMatchObject({
       status: 'FALHOU_VERIFICACAO',
       completedSteps: 3,
     })
+  })
+
+  it('retoma uma geração interrompida da etapa em que parou, no mesmo run', async () => {
+    const { clock, questions } = setup(['q-0142'])
+    const stopped = await questions.generation('q-0142')
+    expect(stopped).toMatchObject({
+      status: 'FALHOU_VERIFICACAO',
+      completedSteps: 2,
+      resumable: true,
+    })
+    const resumed = await questions.resume('q-0142')
+    expect(resumed).toMatchObject({
+      status: 'GERANDO',
+      completedSteps: 2,
+      resumable: false,
+      runId: stopped.runId,
+    })
+    clock.now += 3 * STEP
+    expect((await questions.get('q-0142')).status).toBe('GERADA')
+  })
+
+  it('recusa retomar o que não foi interrompido', async () => {
+    const { questions } = setup()
+    expect((await questions.generation('q-0141')).resumable).toBe(false)
+    await expect(questions.resume('q-0141')).rejects.toMatchObject({ status: 409 })
+    await expect(questions.resume('q-0143')).rejects.toMatchObject({ status: 409 })
   })
 
   it('aprova e rejeita só a partir de "aguardando revisão"', async () => {
@@ -74,26 +155,31 @@ describe('createMockServices', () => {
     await expect(questions.reject('q-0141')).rejects.toMatchObject({ status: 409 })
   })
 
-  it('regenera uma questão que falhou', async () => {
+  it('gerar de novo cria outra questão e deixa a antiga como estava', async () => {
     const { clock, questions } = setup()
-    await questions.regenerate('q-0141')
-    const restarted = await questions.get('q-0141')
+    const { id } = await questions.regenerate('q-0141')
+    expect(id).not.toBe('q-0141')
+    expect((await questions.get('q-0141')).status).toBe('FALHOU_VERIFICACAO')
+    const restarted = await questions.get(id)
     expect(restarted.status).toBe('GERANDO')
     expect(restarted.failureReason).toBeNull()
     clock.now += 5 * STEP
-    expect((await questions.get('q-0141')).status).toBe('GERADA')
+    expect((await questions.get(id)).status).toBe('GERADA')
     await expect(questions.regenerate('q-0138')).rejects.toMatchObject({ status: 409 })
   })
 
-  it('editar o enunciado de uma aprovada devolve a questão para revisão', async () => {
+  it('edita o enunciado só enquanto a questão aguarda revisão', async () => {
     const { questions } = setup()
-    const before = await questions.get('q-0138')
-    const updated = await questions.updateStatement('q-0138', {
+    const before = await questions.get('q-0142')
+    const updated = await questions.updateStatement('q-0142', {
       ...before.statement,
       text: 'Novo texto',
     })
     expect(updated.statement.text).toBe('Novo texto')
     expect(updated.status).toBe('GERADA')
+    await expect(questions.updateStatement('q-0138', before.statement)).rejects.toMatchObject({
+      status: 409,
+    })
     await expect(questions.updateStatement('q-0143', before.statement)).rejects.toMatchObject({
       status: 409,
     })
@@ -102,7 +188,7 @@ describe('createMockServices', () => {
   it('exporta XML só de questões aprovadas', async () => {
     const { questions } = setup()
     const file = await questions.exportMoodleXml(['q-0138', 'q-0139'])
-    expect(file.filename).toBe('questoes_codeexpert.xml')
+    expect(file.filename).toBe('questoes_milani.xml')
     const xml = await file.blob.text()
     expect(xml).toContain('Maior de três números')
     expect(xml).toContain('Cálculo de média ponderada')

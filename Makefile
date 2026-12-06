@@ -4,6 +4,7 @@
 .PHONY: help setup run check check-fast fix test docs task clean \
         front-install front-dev front-build front-check front-e2e \
         catalog catalog-regenerate
+        extension extension-dev extension-test
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -54,8 +55,17 @@ front-check: ## Front-end gate: format, lint, types, contrast, tests, build, sec
 front-e2e: ## Playwright end-to-end and axe tests against the production build
 	@cd frontend && npm run test:e2e
 
+extension: ## Build the Aprender 3 extension: make extension SITE=https://<domain>
+	@node extension/scripts/build.mjs --site "$(SITE)"
+
+extension-dev: ## Build the extension for the local servers (Vite and make run)
+	@node extension/scripts/build.mjs --dev
+
+extension-test: ## Test the extension (node --test, no dependencies)
+	@node --test 'extension/test/*.test.*'
+
 clean: ## Remove build output and generation runs
 	@rm -rf .dist backend/var backend/.pytest_cache backend/.ruff_cache backend/.coverage \
-	  frontend/dist frontend/coverage frontend/test-results frontend/playwright-report
+	  frontend/dist extension/dist frontend/coverage frontend/test-results frontend/playwright-report
 	@find . -name __pycache__ -type d -prune -exec rm -rf {} +
 	@echo "✓ clean"
