@@ -2,9 +2,9 @@
 # commands work identically whether they are typed, run by CI, or run by an agent.
 .DEFAULT_GOAL := help
 .PHONY: help setup run check check-fast fix test docs task clean \
-        front-install front-dev front-build front-check front-e2e \
-        catalog catalog-regenerate
-        extension extension-dev extension-test
+	front-install front-dev front-build front-check front-e2e \
+	catalog catalog-regenerate
+	extension extension-dev extension-test
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
