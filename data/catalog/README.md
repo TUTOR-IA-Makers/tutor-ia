@@ -38,7 +38,7 @@ data/catalog/
 * uma solução não compila, termina com erro ou estoura o tempo em algum caso;
 * uma `saida` registrada difere do que a solução imprime de fato (regra 4 do AGENTS.md);
 * `questions/` não bate byte a byte com o que `build_catalog.py` gera;
-* alguma combinação eixo × nível de E1 e E2 tem menos de 8 questões.
+* alguma combinação eixo × nível de E1, E2 e E3 tem menos de 8 questões.
 
 As soluções são compiladas com as mesmas flags do `LocalGccRunner` da plataforma (`-std=c11 -Wall -Wextra -O1`), mais `-lm`, porque o CodeRunner do Moodle também linka a biblioteca matemática. Sem `gcc` no PATH, o `make check` local pula esta etapa; no CI, a falta do compilador reprova.
 
@@ -91,6 +91,8 @@ Consulte `backend/src/codeexpert/domain.py` para a lista autoritativa.
 ## Bibliografia
 
 * BEECROWD. **Plataforma de programação competitiva e ensino**. [S. l.]: Beecrowd, [202-]. Disponível em: https://www.beecrowd.com.br. Acesso em: 22 nov. 2026.
+
+* CODEFORCES. **Plataforma de programação competitiva e concursos algorítmicos**. [S. l.]: Codeforces, [202-]. Disponível em: https://codeforces.com. Acesso em: 6 dez. 2026.
 
 * DAMAS, Luís. **Linguagem C**. 10. ed. Rio de Janeiro: LTC, 2007.
 
