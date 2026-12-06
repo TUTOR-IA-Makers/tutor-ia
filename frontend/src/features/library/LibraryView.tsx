@@ -1,16 +1,11 @@
 import { FilePlus2, Plus, SearchX } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  LinkButton,
-  LoadingState,
-  PageHeader,
-} from '@/components/ui'
-import { hasActiveFilters } from '@/domain'
-import { describeError } from '@/lib/http'
+import { Button, EmptyState, LinkButton, LoadingState, PageHeader } from '@/components/ui'
+import { can, hasActiveFilters } from '@/domain'
+import { printPath } from '@/features/print'
 import { useQuestionList } from '@/features/questions'
+import { RequestErrorState } from '@/features/session'
+import { DeleteDialog } from './DeleteDialog'
 import { ExportDialog } from './ExportDialog'
 import { LibraryFilterBar } from './LibraryFilterBar'
 import { QuestionGrid } from './QuestionGrid'
@@ -23,19 +18,21 @@ export function LibraryView() {
   const { filters, update, clear } = useLibraryFilters()
   const list = useQuestionList(filters)
   const questions = useMemo(() => list.data ?? [], [list.data])
-  const approvedIds = useMemo(
-    () => questions.filter((question) => question.status === 'APROVADA').map(({ id }) => id),
+  const selectableIds = useMemo(
+    () => questions.filter(({ status }) => can(status, 'delete')).map(({ id }) => id),
     [questions],
   )
-  const selection = useSelection(approvedIds)
+  const selection = useSelection(selectableIds)
   const [exporting, setExporting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const selectedQuestions = questions.filter((question) => selection.selected.includes(question.id))
+  // Only approved questions become XML; the rest of a selection is there to delete.
+  const exportable = selectedQuestions.filter(({ status }) => status === 'APROVADA')
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Biblioteca de questões"
-        description="Organize e revise seus exercícios de programação em C."
         actions={
           <LinkButton to="/gerar" variant="primary" size="lg" icon={Plus}>
             Gerar questão
@@ -43,14 +40,32 @@ export function LibraryView() {
         }
       />
       <LibraryFilterBar filters={filters} onChange={update} />
-      {selection.selected.length > 0 && (
+      {selection.selected.length > 0 ? (
         <SelectionBar
           count={selection.selected.length}
+          approvedCount={exportable.length}
+          allSelected={selection.allSelected}
+          onSelectAll={selection.selectAll}
           onExport={() => {
             setExporting(true)
           }}
+          onExportPdf={() => {
+            // A new tab, so the library keeps its selection and filters.
+            window.open(printPath(exportable.map(({ id }) => id)), '_blank', 'noopener')
+          }}
+          onDelete={() => {
+            setDeleting(true)
+          }}
           onClear={selection.clear}
         />
+      ) : (
+        selectableIds.length > 1 && (
+          <div className={styles.bulk}>
+            <Button variant="ghost" onClick={selection.selectAll}>
+              Selecionar todas ({selectableIds.length})
+            </Button>
+          </div>
+        )
       )}
       <LibraryContent
         state={list}
@@ -64,9 +79,17 @@ export function LibraryView() {
           onToggle={selection.toggle}
         />
       </LibraryContent>
+      <DeleteDialog
+        open={deleting}
+        questions={selectedQuestions}
+        onClose={() => {
+          setDeleting(false)
+        }}
+        onDeleted={selection.clear}
+      />
       <ExportDialog
         open={exporting}
-        questions={selectedQuestions}
+        questions={exportable}
         onClose={() => {
           setExporting(false)
         }}
@@ -92,15 +115,13 @@ function LibraryContent({
 }: LibraryContentProps) {
   if (state.isPending) return <LoadingState label="Carregando questões" />
   if (state.isError) {
-    const { title, message } = describeError(state.error)
-    return <ErrorState title={title} message={message} onRetry={() => void state.refetch()} />
+    return <RequestErrorState error={state.error} onRetry={() => void state.refetch()} />
   }
   if (isEmpty && filtered) {
     return (
       <EmptyState
         icon={SearchX}
         title="Nenhuma questão com esses filtros"
-        description="Tente outro termo de busca ou limpe os filtros."
         action={<Button onClick={onClearFilters}>Limpar filtros</Button>}
       />
     )
@@ -110,7 +131,6 @@ function LibraryContent({
       <EmptyState
         icon={FilePlus2}
         title="Sua biblioteca está vazia"
-        description="Gere a primeira questão. Ela aparece aqui para revisão assim que ficar pronta."
         action={
           <LinkButton to="/gerar" variant="primary" icon={Plus}>
             Gerar primeira questão

@@ -1,14 +1,14 @@
 # Identidade visual e princípios de UX
 
-<p class="lead">Como o CodeExpert se apresenta para o professor: nome, logo, cores, tipografia, espaçamento, movimento e os princípios de experiência que guiam as telas. Os valores oficiais vivem em <code>frontend/src/styles/tokens.css</code>; esta página mostra e justifica esses valores. Se as duas divergirem, o arquivo de tokens vale e esta página é corrigida no mesmo PR.</p>
+<p class="lead">Como o Milani se apresenta para o professor: nome, logo, cores, tipografia, espaçamento, movimento e os princípios de experiência que guiam as telas. Os valores oficiais vivem em <code>frontend/src/styles/tokens.css</code>; esta página mostra e justifica esses valores. Se as duas divergirem, o arquivo de tokens vale e esta página é corrigida no mesmo PR.</p>
 
 <span class="ce-badge ce-status--done">Implementado</span> Tokens, fontes, logo vetorizada e as telas da seção 12, com dados simulados. A integração com a API real está <span class="ce-badge ce-status--planned">Planejada</span> ([Roadmap](../product/roadmap.md)).
 
-<div class="ce-id-hero"><div class="ce-id-hero__logo"><img src="../marca/logo.svg" alt="Logo do CodeExpert">CodeExpert</div><div><div class="ce-id-strip"><span style="background:#243C8C;flex:30"></span><span style="background:#1B2F6E;flex:8"></span><span style="background:#E8ECF7;flex:8"></span><span style="background:#1B7A70;flex:24"></span><span style="background:#12635A;flex:8"></span><span style="background:#E3F2EF;flex:8"></span><span style="background:#F5F7FA;flex:6"></span><span style="background:#14161A;flex:8"></span></div><p class="ce-id-hero__caption">Proporção aproximada de uso: azul domina a navegação, verde-azulado marca o que foi concluído, o resto é base neutra.</p></div></div>
+<div class="ce-id-hero"><div class="ce-id-hero__logo"><img src="../marca/logo.svg" alt="Logo do Milani">Milani</div><div><div class="ce-id-strip"><span style="background:#243C8C;flex:30"></span><span style="background:#1B2F6E;flex:8"></span><span style="background:#E8ECF7;flex:8"></span><span style="background:#1B7A70;flex:24"></span><span style="background:#12635A;flex:8"></span><span style="background:#E3F2EF;flex:8"></span><span style="background:#F5F7FA;flex:6"></span><span style="background:#14161A;flex:8"></span></div><p class="ce-id-hero__caption">Proporção aproximada de uso: azul domina a navegação, verde-azulado marca o que foi concluído, o resto é base neutra.</p></div></div>
 
 ## 1. Propósito e público
 
-**O produto em uma frase:** o CodeExpert gera exercícios de programação em C com enunciado, solução e casos de teste verificados por execução real, prontos para importar no Aprender3 (Moodle).
+**O produto em uma frase:** o Milani gera exercícios de programação em C com enunciado, solução e casos de teste verificados por execução real, prontos para importar no Aprender3 (Moodle).
 
 **Público principal:** professores de Algoritmos e Programação de Computadores que já usam o Aprender3 todo semestre e não querem abrir terminal.
 
@@ -36,15 +36,15 @@
 
 | Item | Valor |
 |---|---|
-| Nome oficial | **CodeExpert** |
-| Grafia correta | uma palavra, C e E maiúsculos |
-| Grafias proibidas | Code Expert, Codeexpert, codeexpert, CODEEXPERT, Code-Expert |
+| Nome oficial | **Milani** |
+| Grafia correta | uma palavra, só o M maiúsculo |
+| Grafias proibidas | MILANI (fora de siglas e logos), milani em texto corrido |
 | Onde aparece | README, este site, `<title>` das páginas, logo, landing, slides de sprint |
 
-**Por que este nome:** já era o nome adotado na documentação e no repositório antes da S0. Trocar agora geraria retrabalho sem ganho para o professor.
+**Por que este nome:** o produto se chamava CodeExpert até novembro de 2026 e passou a se chamar Milani (decisão D1). A troca também afasta a colisão com a plataforma "Code Expert" da ETH Zurich.
 
-!!! warning "Colisão de nome"
-    Existe uma plataforma educacional chamada "Code Expert" (ETH Zurich), também voltada a exercícios de programação. Como o CodeExpert é de uso interno, por convite e sem fins comerciais, o risco é baixo. Se o projeto for divulgado fora da UnB, a equipe deve rever o nome.
+!!! note "O nome técnico continua `codeexpert`"
+    A troca valeu para tudo o que o professor lê. O pacote Python `codeexpert`, o prefixo `CODEEXPERT_` das variáveis de ambiente, o cabeçalho `X-Requested-With: codeexpert-web`, a classe `CodeExpertError` e os caminhos do deploy mantêm o nome antigo até uma issue própria fazer a troca técnica.
 
 ## 3. Logo
 
@@ -68,11 +68,23 @@
 
 A logo foi vetorizada a partir da imagem de referência, com as cores exatas da seção 4.1. As imagens desta página são cópias em `docs/design/marca/`; ao mudar a logo, atualize as duas.
 
+### Assinatura
+
+A assinatura junta o símbolo, o nome **Milani** em Source Sans 3 seminegrito e a frase **Tecnologia para quem ensina**, centralizada sob o nome. Nas telas, ela é sempre o componente `Brand` (`frontend/src/components/ui/Brand/`), para a marca ser igual em todo lugar:
+
+| Onde | Versão |
+|---|---|
+| Cabeçalho da landing e do app | símbolo em cor e nome em azul, sem a frase. Abaixo de 480px, só o símbolo; o nome continua no link para leitores de tela |
+| Rodapé e painel de entrada | assinatura branca sobre azul, com a frase |
+| Aba do navegador e site da documentação | símbolo (`favicon.svg`); no cabeçalho da documentação, a versão branca |
+
+Ao redor da marca fica livre pelo menos o diâmetro do círculo que forma a cabeça.
+
 ### Regras de uso
 
 | Regra | Valor |
 |---|---|
-| Composição no cabeçalho | símbolo à esquerda + "CodeExpert" em Source Sans 3, peso 600, cor `--color-text` |
+| Composição no cabeçalho | símbolo à esquerda + "Milani" em Source Sans 3, peso 600, cor `--color-text` |
 | Área de respiro | no mínimo a altura do círculo em volta do símbolo |
 | Tamanho mínimo | 24px de altura na tela; 16px apenas para o favicon |
 | Fundos permitidos | branco, `--color-page` e, na versão monocromática branca, `--color-primary` ou `--color-footer` |
@@ -164,7 +176,6 @@ Cada amostra abaixo é o texto real sobre o fundo real. O `make check` recalcula
 | <span class="ce-id-pair" style="color:#B42318;background:#FFFFFF">Aa 123</span> | Erro / superfície<br><span class="ce-id-mono">#B42318 / #FFFFFF</span> | 6.57 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#B42318;background:#FDECEA">Aa 123</span> | Erro / fundo de erro<br><span class="ce-id-mono">#B42318 / #FDECEA</span> | 5.75 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#FFFFFF;background:#1E3557">Aa 123</span> | Branco / rodapé<br><span class="ce-id-mono">#FFFFFF / #1E3557</span> | 12.34 | 4.5 | <span class="ce-id-pass">AA</span> |
-| <span class="ce-id-pair" style="color:#FFFFFF;background:#355DA8">Aa 123</span> | Branco / chamada final da landing<br><span class="ce-id-mono">#FFFFFF / #355DA8</span> | 6.40 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#2456A6;background:#E8EFFA">Aa 123</span> | Gerando<br><span class="ce-id-mono">#2456A6 / #E8EFFA</span> | 6.14 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#8A5A00;background:#FDF3E1">Aa 123</span> | Aguardando revisão<br><span class="ce-id-mono">#8A5A00 / #FDF3E1</span> | 5.39 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#12635A;background:#E3F2EF">Aa 123</span> | Aprovada<br><span class="ce-id-mono">#12635A / #E3F2EF</span> | 6.16 | 4.5 | <span class="ce-id-pass">AA</span> |
@@ -183,21 +194,22 @@ O último par é proibido de propósito: texto `#1B7A70` sobre `#E3F2EF` fica ab
 
 ## 5. Tipografia
 
-Duas famílias, com papéis que não se misturam. As amostras abaixo usam os mesmos arquivos woff2 do front-end.
+Três famílias, com papéis que não se misturam: serifa para títulos, sem serifa para o resto da interface, monoespaçada para código. As amostras abaixo usam os mesmos arquivos woff2 do front-end.
 
 <div class="ce-id-families">
-<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-sans">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-sans">Source Sans 3 · 400 e 600</div><div class="ce-id-family__use ce-id-sans">Toda a interface: títulos, texto, botões, rótulos.</div></div>
+<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-serif">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-serif">Source Serif 4 · 400 e 600</div><div class="ce-id-family__use ce-id-sans">Títulos h1 a h3: cabeçalho de página, nome da questão, seções, painéis, diálogos.</div></div>
+<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-sans">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-sans">Source Sans 3 · 400 e 600</div><div class="ce-id-family__use ce-id-sans">O resto da interface: texto, botões, rótulos, títulos pequenos (h4).</div></div>
 <div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-mono">0O 1l {}</div><div class="ce-id-family__name ce-id-mono">IBM Plex Mono · 400 e 500</div><div class="ce-id-family__use ce-id-sans">Código C, entradas, saídas, identificadores (#0142) e estruturas (if / else, for).</div></div>
 </div>
 
 <div class="ce-id-type">
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-display<br>36 a 60px · 600</div><div class="ce-id-type__sample" style="font-size:48px;font-weight:600;line-height:1.1;color:#243C8C">Questões de C verificadas</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-3xl<br>36px · 600</div><div class="ce-id-type__sample" style="font-size:36px;font-weight:600">Como funciona</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-2xl<br>30px · 600</div><div class="ce-id-type__sample" style="font-size:30px;font-weight:600;color:#243C8C">Biblioteca de questões</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-xl<br>24px · 600</div><div class="ce-id-type__sample" style="font-size:24px;font-weight:600;color:#243C8C">Verificando a solução</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-lg<br>20px · 600</div><div class="ce-id-type__sample" style="font-size:20px;font-weight:600">Etapas da geração</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-display<br>36 a 60px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:48px;font-weight:600;line-height:1.1;color:#243C8C">Questões de C verificadas</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-3xl<br>36px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:36px;font-weight:600;color:#243C8C">Biblioteca de questões</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-2xl<br>30px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:30px;font-weight:600">Como funciona</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-xl<br>24px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:24px;font-weight:600;color:#243C8C">Verificando a solução</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-lg<br>20px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:20px;font-weight:600">Enunciado da questão</div></div>
 <div class="ce-id-type__row"><div class="ce-id-type__meta">--text-md<br>16px · 400</div><div class="ce-id-type__sample" style="font-size:16px;line-height:1.5">Estamos compilando o código e executando os casos de teste.</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-sm<br>14px · 400</div><div class="ce-id-type__sample" style="font-size:14px;line-height:1.5;color:#5B616B">Recomendado entre 4 e 8 casos para uma cobertura adequada.</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-sm<br>14px · 400</div><div class="ce-id-type__sample" style="font-size:14px;line-height:1.5;color:#5B616B">Atualizado às 14:32</div></div>
 <div class="ce-id-type__row"><div class="ce-id-type__meta">--text-xs<br>13px · 600</div><div class="ce-id-type__sample" style="font-size:13px;font-weight:600"><span class="ce-id-badge" style="color:#8A5A00;background:#FDF3E1">Aguardando revisão</span></div></div>
 </div>
 
@@ -205,13 +217,16 @@ Duas famílias, com papéis que não se misturam. As amostras abaixo usam os mes
 |---|---|
 | Entrelinha do texto | 1.5 |
 | Entrelinha de títulos | 1.2 |
+| Espaçamento de títulos | `--tracking-tight` (-0.01em) em h1 a h3 |
+| Família de títulos | `--font-heading` em h1 a h3, pelo `base.css`; h4 e rótulos ficam em Source Sans 3 |
 | Landing page | texto explicativo em `--color-text` (contraste 18:1 sobre branco, acima do AAA) e nada abaixo de 16px fora do editor de código |
-| Tamanhos de destaque | `--text-display` (escala com a largura da tela, de 36 a 60px, entrelinha 1.1) e `--text-3xl` só na landing page; as telas do app param em `--text-2xl` |
+| Tamanhos de destaque | `--text-display` (escala com a largura da tela, de 36 a 60px, entrelinha 1.1) só na landing page; nas telas do app o h1 do cabeçalho usa `--text-3xl`, e `--text-2xl` abaixo de 640px |
+| Peso 500 | só existe na IBM Plex Mono; na Source Sans 3 cai para 400, então texto sem serifa usa 400 ou 600 |
 | Largura máxima de linha | cerca de 75 caracteres (`--width-prose`, 47rem) |
 | Caixa | frase normal; sem rótulos em caixa alta |
-| Carregamento | 4 arquivos woff2, subset latin, servidos pelo próprio projeto, `font-display: swap` |
+| Carregamento | 6 arquivos woff2, subset latin, servidos pelo próprio projeto, `font-display: swap` |
 
-**Por que estas fontes:** Source Sans 3 é legível em tamanhos pequenos, tem acentuação completa do português e aparência sóbria. IBM Plex Mono diferencia caracteres que confundem em código (`0` e `O`, `1` e `l`), o que importa quando o professor confere entradas e saídas. As duas são livres (SIL Open Font License; licenças em `docs/assets/fonts/`).
+**Por que estas fontes:** Source Serif 4 foi desenhada como par da Source Sans 3 (mesma altura de x e proporções), então a troca de família marca o título sem destoar do texto; antes, os títulos usavam a mesma família do corpo e a hierarquia dependia só do tamanho. Source Sans 3 é legível em tamanhos pequenos, tem acentuação completa do português e aparência sóbria. IBM Plex Mono diferencia caracteres que confundem em código (`0` e `O`, `1` e `l`), o que importa quando o professor confere entradas e saídas. As três são livres (SIL Open Font License; licenças em `docs/assets/fonts/`).
 
 ## 6. Espaçamento e grid
 
@@ -242,6 +257,7 @@ Escala de 4px. Todo espaçamento da interface usa um destes tokens. `--space-16`
 | Biblioteca | 3 colunas acima de 1024px, 2 entre 640 e 1024px, 1 abaixo de 640px |
 | Gerar questão | 2 colunas (conteúdo e dificuldade à esquerda, estruturas em C à direita); empilha abaixo de 1024px |
 | Revisão | conteúdo em abas + barra lateral de 280px com a revisão pedagógica; a barra desce para baixo do conteúdo abaixo de 1024px |
+| Lista em PDF (`/questoes/imprimir`) | aberta por **Exportar PDF** na barra de seleção da biblioteca, só com as aprovadas. Folha A4 para o aluno resolver: assinatura do Milani, campos de nome, matrícula, turma e data, uma orientação, e cada questão com número em círculo azul, conteúdo e dificuldade, enunciado e só os casos **públicos** como exemplo; nunca a solução nem um caso privado. Uma questão pode continuar na página seguinte, mas o título nunca fica sozinho no fim de uma página e nenhum exemplo se parte. Rodapé de cada página com a assinatura da marca, sem número de página: a página não tem margem própria (a margem é desenhada pelo documento), e é isso que impede o Chrome de imprimir data, título e endereço. O PDF sai do diálogo de impressão do navegador ("Salvar como PDF"), que abre sozinho depois que fontes e imagens carregam; nenhuma biblioteca de PDF vai para o cliente |
 | Sombra | nenhuma; apenas 1px de borda |
 | Foco | anel `--color-primary` de 2px com afastamento de 2px em todo controle |
 
@@ -290,9 +306,9 @@ Escala de 4px. Todo espaçamento da interface usa um destes tokens. `--space-16`
 
 ### 9.1 Referência de usabilidade: Aprender3
 
-O CodeExpert reaproveita a **posição dos elementos e a forma de navegar** do Aprender3, não o visual. Objetivo: curva de aprendizado próxima de zero.
+O Milani reaproveita a **posição dos elementos e a forma de navegar** do Aprender3, não o visual. Objetivo: curva de aprendizado próxima de zero.
 
-| Padrão do Aprender3 | Equivalente no CodeExpert |
+| Padrão do Aprender3 | Equivalente no Milani |
 |---|---|
 | Navegação no topo: Página inicial, Painel, Meus cursos | Biblioteca, Gerar questão, Ajuda |
 | Avatar e nome no canto direito do topo | nome, departamento e avatar do professor, com menu da conta |
@@ -439,13 +455,13 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 
 ## 13. Registro de decisões
 
-??? note "D1: Manter o nome CodeExpert"
+??? note "D1: Nome do produto: Milani"
     | Campo | Valor |
     |---|---|
-    | Contexto | o critério de G5-1 exige um nome usado em todo lugar; o repositório chama `tutor-ia` e a documentação já usa CodeExpert |
-    | Alternativas | Tutor IA; novo nome |
-    | Decisão | CodeExpert |
-    | Consequências | nenhum retrabalho de documentação; risco baixo de colisão com "Code Expert" (ETH Zurich), a rever se o produto sair da UnB |
+    | Contexto | o critério de G5-1 exige um nome usado em todo lugar; o produto nasceu como CodeExpert, nome que colide com "Code Expert" (ETH Zurich) |
+    | Alternativas | manter CodeExpert; Tutor IA |
+    | Decisão | Milani, em novembro de 2026, só na marca; os identificadores técnicos mudam depois |
+    | Consequências | telas, título das abas, nome do arquivo exportado, docs e READMEs dizem Milani; código e deploy ainda dizem `codeexpert` |
 
 ??? note "D2: Paleta derivada da logo, próxima da UnB e do Aprender3"
     | Campo | Valor |
@@ -506,10 +522,10 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 ??? note "D9: Gradiente só nas páginas públicas"
     | Campo | Valor |
     |---|---|
-    | Contexto | a seção 1 proíbe gradientes decorativos, mas o hero e a chamada final da landing já usam o gradiente azul para verde-azulado, e a tela de entrada repete o hero para parecer continuação da landing |
+    | Contexto | a seção 1 proíbe gradientes decorativos, mas o hero da landing já usa o gradiente azul para verde-azulado, e a tela de entrada repete o hero para parecer continuação da landing |
     | Alternativas | voltar ao azul sólido nas duas páginas; liberar gradiente em todo o app |
-    | Decisão | os gradientes da marca (do azul `--color-primary-hover` ao verde-azulado `--color-accent` no hero e na tela de entrada; do azul ao `--color-closing-blue` na chamada final) valem só na landing e na tela de entrada. Dentro do app (biblioteca, geração, revisão) a regra da seção 1 continua |
-    | Consequências | doc e código voltam a dizer a mesma coisa; texto sobre o gradiente precisa passar no contraste com a ponta mais clara (branco sobre `#1B7A70`: 5.17; sobre `#355DA8`: 6.40); a logo em cor não vai sobre o gradiente, só a monocromática |
+    | Decisão | o gradiente da marca (do azul `--color-primary-hover` ao verde-azulado `--color-accent`, no hero e na tela de entrada) vale só na landing e na tela de entrada. Dentro do app (biblioteca, geração, revisão) a regra da seção 1 continua |
+    | Consequências | doc e código voltam a dizer a mesma coisa; texto sobre o gradiente precisa passar no contraste com a ponta mais clara (branco sobre `#1B7A70`: 5.17); a logo em cor não vai sobre o gradiente, só a monocromática |
 
 ## 14. Como mudar a identidade
 

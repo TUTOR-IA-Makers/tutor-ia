@@ -4,9 +4,11 @@ Plain pydantic models with no I/O and no HTTP. `codeexpert.api.schemas` wraps
 these for the wire; services return them directly.
 """
 
+from collections.abc import Iterable
 from enum import StrEnum
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter, computed_field, model_validator
 
 
 class Difficulty(StrEnum):
@@ -107,20 +109,87 @@ class JobRecord(BaseModel):
     updated_at: str
 
 
-class Constraints(BaseModel):
-    """The pedagogical restrictions an exercise must respect.
+# The five booleans `Constraints` used to be, and the structures each stood for.
+# They survive only as input: old requests and old runs still carry them, and
+# they are translated on the way in. Nothing reads them as flags any more: the
+# prompts state the three lists. See docs/adr/0020 and docs/adr/0025.
+FLAG_GROUPS: dict[str, frozenset[CStructure]] = {
+    "can_has_if": frozenset({CStructure.IF}),
+    "can_has_else": frozenset({CStructure.ELSE}),
+    "can_has_repetition": frozenset({CStructure.FOR, CStructure.WHILE, CStructure.DO_WHILE}),
+    "can_has_function": frozenset(
+        {CStructure.FUNCTION, CStructure.RECURSION, CStructure.PASS_BY_REFERENCE}
+    ),
+    # The old prompt line for this flag read "vetores ou matrizes".
+    "can_has_matrix": frozenset({CStructure.ARRAY_1D, CStructure.ARRAY_2D}),
+}
 
-    These are what the statement prompt is built from, and what a future scope
-    check (FEAT-024) will verify against the generated solution's AST.
+_BOOL = TypeAdapter(bool)
+
+
+def _in_vocabulary_order(structures: set[CStructure]) -> list[CStructure]:
+    # One canonical order, so equal constraints compare and serialise equal.
+    return [item for item in CStructure if item in structures]
+
+
+def check_exclusive(
+    required: Iterable[CStructure], allowed: Iterable[CStructure], forbidden: Iterable[CStructure]
+) -> None:
+    """Reject a structure that is forbidden and also required or allowed."""
+    clash = set(forbidden) & (set(required) | set(allowed))
+    if clash:
+        names = ", ".join(_in_vocabulary_order(clash))
+        raise ValueError(f"A structure cannot be forbidden and also required or allowed: {names}.")
+
+
+class Constraints(BaseModel):
+    """The pedagogical restrictions an exercise must respect, by structure name.
+
+    Named in the vocabulary of docs/product/taxonomy.md (`CStructure`), so the
+    scope check compares them with the structures found in the solution's AST.
+    `required` must appear, `forbidden` must not, `allowed` may. A structure in
+    none of the three is free: no prompt mentions it and no check judges it.
+
+    Until docs/adr/0025 a group the request left out was stored with the old
+    flag default (loops, functions and arrays forbidden), because the statement
+    prompt could only say "DEVE" or "NÃO deve". Runs from then keep those lists.
     """
 
-    can_has_if: bool = True
-    can_has_else: bool = True
-    can_has_repetition: bool = False
-    can_has_function: bool = False
-    can_has_matrix: bool = False
+    required: list[CStructure] = Field(default_factory=list)
+    allowed: list[CStructure] = Field(default_factory=list)
+    forbidden: list[CStructure] = Field(default_factory=list)
     difficulty: Difficulty = Difficulty.MUITO_FACIL
     axis: ContentAxis | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _translate_flags(cls, data: Any) -> Any:
+        """Accept the five booleans from old clients and old `meta.json` files.
+
+        `true` becomes allowed rather than required: for loops and arrays the old
+        flag meant "any of the group", which a required list cannot express.
+        """
+        if not isinstance(data, dict) or not FLAG_GROUPS.keys() & data.keys():
+            return data
+        data = dict(data)
+        allowed = list(data.get("allowed") or [])
+        forbidden = list(data.get("forbidden") or [])
+        for flag, group in FLAG_GROUPS.items():
+            if flag in data:
+                target = allowed if _BOOL.validate_python(data.pop(flag)) else forbidden
+                target.extend(_in_vocabulary_order(set(group)))
+        data["allowed"], data["forbidden"] = allowed, forbidden
+        return data
+
+    @model_validator(mode="after")
+    def _normalise(self) -> Self:
+        check_exclusive(self.required, self.allowed, self.forbidden)
+        required = set(self.required)
+        self.required = _in_vocabulary_order(required)
+        # Required already permits; listing it twice would only invite drift.
+        self.allowed = _in_vocabulary_order(set(self.allowed) - required)
+        self.forbidden = _in_vocabulary_order(set(self.forbidden))
+        return self
 
 
 class Statement(BaseModel):
@@ -128,9 +197,114 @@ class Statement(BaseModel):
     statement: str = ""
 
 
+class CaseCategory(StrEnum):
+    """What kind of input a test case exercises. G2-5 will have step 3 fill it in."""
+
+    TIPICO = "tipico"
+    LIMITE = "limite"
+    BORDA = "borda"
+    INVALIDO = "invalido"
+
+
+class CaseVisibility(StrEnum):
+    """Whether the student sees a test case in Moodle (an example) or only its verdict."""
+
+    PUBLICO = "publico"
+    PRIVADO = "privado"
+
+
+# Before cases had a visibility, the exporter showed the first three as examples.
+PUBLIC_CASE_LIMIT = 3
+
+
+def default_visibility(index: int, count: int) -> CaseVisibility:
+    """The visibility a case gets when nobody chose one: the old positional rule.
+
+    The first `PUBLIC_CASE_LIMIT` cases are public, but never the last one, so a
+    question with two or more cases has one of each and can be approved as
+    generated. A question with one case cannot; the teacher decides which it is.
+    """
+    public = index < PUBLIC_CASE_LIMIT and index < count - 1
+    return CaseVisibility.PUBLICO if public else CaseVisibility.PRIVADO
+
+
 class TestCase(BaseModel):
     input: str
     output: str
+    # None until something classifies the case: step 3 does not yet (G2-5), and
+    # a default of "tipico" would claim a classification nobody made.
+    category: CaseCategory | None = None
+    # Read stored lists through `load_testcases`, which gives cases saved before
+    # this field existed their positional default instead of this one.
+    visibility: CaseVisibility = CaseVisibility.PRIVADO
+
+
+def load_testcases(items: Iterable[Any]) -> list[TestCase]:
+    """Stored test cases as models, with the positional default where none was saved.
+
+    Cases written before G1-4 have no visibility; without this they would all
+    read as private, and a question approved last week could no longer be
+    approved or show its examples.
+    """
+    raw = [dict(item) for item in items]
+    return [
+        TestCase.model_validate(
+            item
+            if item.get("visibility") is not None
+            else {**item, "visibility": default_visibility(index, len(raw))}
+        )
+        for index, item in enumerate(raw)
+    ]
+
+
+class StructureCheck(BaseModel):
+    """One requested rule against what the solution uses.
+
+    Only `required` and `forbidden` are checked: an `allowed` structure may or
+    may not appear, so there is nothing to violate.
+    """
+
+    structure: CStructure
+    rule: Literal["required", "forbidden"]
+    satisfied: bool
+    # Where the structure appears in `solution.c`, 1-based. Empty when it does not.
+    lines: list[int] = Field(default_factory=list)
+
+
+class ScopeVerdict(BaseModel):
+    """What the scope check found in the solution and how that compares with the request.
+
+    Persisted as `scope.json`. See docs/adr/0022.
+    """
+
+    # The parser and grammar version, so a verdict can be traced to what produced it.
+    analyzer: str
+    # Every vocabulary structure found, requested or not, with its lines.
+    detected: dict[CStructure, list[int]] = Field(default_factory=dict)
+    checks: list[StructureCheck] = Field(default_factory=list)
+    # tree-sitter recovers from a syntax error and still builds a tree, so a
+    # verdict exists; this says part of the code was read around a broken region.
+    syntax_errors: bool = False
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def satisfied(self) -> bool:
+        return all(check.satisfied for check in self.checks)
+
+
+class LLMUsage(BaseModel):
+    """What model calls consumed: the cost, in the unit providers bill by."""
+
+    calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+    def __sub__(self, other: "LLMUsage") -> "LLMUsage":
+        return LLMUsage(
+            calls=self.calls - other.calls,
+            prompt_tokens=self.prompt_tokens - other.prompt_tokens,
+            completion_tokens=self.completion_tokens - other.completion_tokens,
+        )
 
 
 class StepRecord(BaseModel):
@@ -140,6 +314,19 @@ class StepRecord(BaseModel):
     prompt_version: str | None = None
     model: str | None = None
     finished_at: str
+    # Only the steps that pay for a model call and measure it (today: `code`).
+    # None means "not measured", not "free".
+    usage: LLMUsage | None = None
+
+
+class ScopeAttempt(BaseModel):
+    """One solution the scope check judged, and what producing it cost. See docs/adr/0023."""
+
+    attempt: int
+    satisfied: bool
+    # Structures that broke a rule, in vocabulary order; empty when satisfied.
+    violated: list[CStructure] = Field(default_factory=list)
+    usage: LLMUsage | None = None
 
 
 class RunMetadata(BaseModel):
@@ -155,6 +342,8 @@ class RunMetadata(BaseModel):
     constraints: Constraints | None = None
     input_quantity: int | None = None
     steps: list[StepRecord] = Field(default_factory=list)
+    # One per solution the scope check judged; more than one means it was regenerated.
+    scope_attempts: list[ScopeAttempt] = Field(default_factory=list)
     reviewed: bool = False
     # Set once, by the approval that moved the question to APROVADA. A repeated
     # approval leaves them as they are. See docs/adr/0016.

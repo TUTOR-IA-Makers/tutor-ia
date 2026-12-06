@@ -22,7 +22,7 @@ from codeexpert.domain import (
     RunMetadata,
     Statement,
     StoredQuestion,
-    TestCase,
+    load_testcases,
 )
 from codeexpert.errors import RunNotFoundError
 from codeexpert.store.base import RunListing
@@ -43,10 +43,7 @@ def _save_question(conn: Connection, run_id: str) -> None:
     metadata = RunMetadata.model_validate_json(artifacts["meta.json"])
     if metadata.run_id != run_id:
         raise ValueError("Metadata run_id must match the generation run.")
-    cases = [
-        TestCase.model_validate(item)
-        for item in json.loads(artifacts["testcases.json"])["testcases"]
-    ]
+    cases = load_testcases(json.loads(artifacts["testcases.json"])["testcases"])
     constraints = metadata.constraints
     requested = Jsonb(constraints.model_dump(mode="json")) if constraints else None
     conn.execute(
@@ -90,8 +87,21 @@ def _save_question(conn: Connection, run_id: str) -> None:
     conn.execute("DELETE FROM test_cases WHERE run_id = %s", (run_id,))
     with conn.cursor() as cursor:
         cursor.executemany(
-            "INSERT INTO test_cases (run_id, position, input, output) VALUES (%s, %s, %s, %s)",
-            [(run_id, index, case.input, case.output) for index, case in enumerate(cases)],
+            """
+            INSERT INTO test_cases (run_id, position, input, output, category, visibility)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            [
+                (
+                    run_id,
+                    index,
+                    case.input,
+                    case.output,
+                    case.category.value if case.category else None,
+                    case.visibility.value,
+                )
+                for index, case in enumerate(cases)
+            ],
         )
 
 
@@ -177,7 +187,8 @@ class PostgresStore:
                 SELECT q.*, r.created_at, r.input_quantity, r.reviewed, r.steps, r.state,
                     r.approved_by, r.approved_at,
                     COALESCE((SELECT jsonb_agg(
-                        jsonb_build_object('input', t.input, 'output', t.output)
+                        jsonb_build_object('input', t.input, 'output', t.output,
+                                           'category', t.category, 'visibility', t.visibility)
                         ORDER BY t.position)
                         FROM test_cases t WHERE t.run_id = q.run_id), '[]'::jsonb) AS testcases
                 FROM questions q JOIN runs r USING (run_id)
@@ -196,7 +207,7 @@ class PostgresStore:
             difficulty=row["difficulty"],
             axis=row["axis"],
             state=row["state"],
-            testcases=row["testcases"],
+            testcases=load_testcases(row["testcases"]),
             metadata=RunMetadata(
                 run_id=run_id,
                 created_at=row["created_at"].isoformat(),

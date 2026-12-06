@@ -12,6 +12,8 @@ import styles from './ConstraintsList.module.css'
 export interface ConstraintsListProps {
   structures: StructureRules
   checks: readonly ConstraintCheck[]
+  /** Teacher-facing labels by structure id, from the backend's catalog. */
+  labels?: Readonly<Record<string, string>>
 }
 
 function findCheck(checks: readonly ConstraintCheck[], rule: keyof StructureRules, id: string) {
@@ -23,7 +25,24 @@ function verdict(rule: keyof StructureRules, check: ConstraintCheck | undefined)
   return rule === 'allowed' ? 'Uso livre' : 'Sem verificação'
 }
 
-export function ConstraintsList({ structures, checks }: ConstraintsListProps) {
+/**
+ * What a group shows: the structures the teacher marked, then any the backend
+ * also checked under the same rule — the ones forbidden by default. Without the
+ * second part a violated default prohibition was invisible here.
+ */
+function entries(
+  structures: StructureRules,
+  checks: readonly ConstraintCheck[],
+  kind: keyof StructureRules,
+) {
+  const marked = structures[kind].map((id) => ({ id, implicit: false }))
+  const extra = checks
+    .filter((check) => check.rule === kind && !structures[kind].includes(check.structureId))
+    .map((check) => ({ id: check.structureId, implicit: true }))
+  return [...marked, ...extra]
+}
+
+export function ConstraintsList({ structures, checks, labels = {} }: ConstraintsListProps) {
   return (
     <section className={styles.section} aria-labelledby="constraints-title">
       <h2 id="constraints-title" className={styles.title}>
@@ -31,29 +50,35 @@ export function ConstraintsList({ structures, checks }: ConstraintsListProps) {
         Restrições e estruturas em C
       </h2>
       <div className={styles.groups}>
-        {STRUCTURE_GROUPS.map((group) => (
-          <div key={group.kind} className={styles.group}>
-            <h3 className={styles.groupTitle}>{group.title}</h3>
-            {structures[group.kind].length === 0 ? (
-              <p className={styles.empty}>Nenhuma.</p>
-            ) : (
-              <ul className={styles.list}>
-                {structures[group.kind].map((id) => {
-                  const check = findCheck(checks, group.kind, id)
-                  const violated = check?.satisfied === false
-                  return (
-                    <li key={id} className={cx(styles.item, violated && styles.violated)}>
-                      <Icon icon={violated ? CircleX : CircleCheck} />
-                      <code className={styles.name}>{structureLabel(id)}</code>
-                      <span className={styles.verdict}>{verdict(group.kind, check)}</span>
-                      {check?.detail && <span className={styles.detail}>{check.detail}</span>}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
-        ))}
+        {STRUCTURE_GROUPS.map((group) => {
+          const items = entries(structures, checks, group.kind)
+          return (
+            <div key={group.kind} className={styles.group}>
+              <h3 className={styles.groupTitle}>{group.title}</h3>
+              {items.length === 0 ? (
+                <p className={styles.empty}>Nenhuma.</p>
+              ) : (
+                <ul className={styles.list}>
+                  {items.map(({ id, implicit }) => {
+                    const check = findCheck(checks, group.kind, id)
+                    const violated = check?.satisfied === false
+                    return (
+                      <li key={id} className={cx(styles.item, violated && styles.violated)}>
+                        <Icon icon={violated ? CircleX : CircleCheck} />
+                        <code className={styles.name}>{labels[id] ?? structureLabel(id)}</code>
+                        <span className={styles.verdict}>
+                          {verdict(group.kind, check)}
+                          {implicit && <span className={styles.implicit}> · por padrão</span>}
+                        </span>
+                        {check?.detail && <span className={styles.detail}>{check.detail}</span>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          )
+        })}
       </div>
     </section>
   )

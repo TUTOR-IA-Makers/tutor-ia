@@ -16,6 +16,10 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "psycopg[binary,pool]>=3.2",
+    # The scope check reads the generated C as a syntax tree (docs/adr/0022).
+    # Wheels for Linux and macOS, so the image needs no compiler for them.
+    "tree-sitter>=0.24",
+    "tree-sitter-c>=0.23",
 ]
 
 [project.optional-dependencies]

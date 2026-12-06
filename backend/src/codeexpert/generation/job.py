@@ -25,25 +25,30 @@ from codeexpert.errors import (
     ExecutionError,
     JobNotResumableError,
     LLMError,
+    ScopeViolationError,
 )
 from codeexpert.execution import CodeRunner
-from codeexpert.export.moodle import export_run
 from codeexpert.generation.codegen import generate_code
 from codeexpert.generation.inputs import generate_inputs
+from codeexpert.generation.scope import enforce_scope
 from codeexpert.generation.statement import generate_statement
 from codeexpert.generation.testcases import generate_testcases
 from codeexpert.llm import LLMClient
+from codeexpert.settings import get_settings
 from codeexpert.store import ArtifactStore
 from codeexpert.workspace import FAILURE, RunWorkspace
 
 logger = logging.getLogger(__name__)
 
-# The five steps in pipeline order; `JobRecord.step` is one of these. The first
-# four are recorded in meta.json by `record_step`. Export is not: it is what
+# The steps in pipeline order; `JobRecord.step` is one of these. All but the
+# last are recorded in meta.json by `record_step`. Export is not: it is what
 # marks the run complete.
-STEPS = ("statement", "code", "inputs", "testcases", "export")
+STEPS = ("statement", "code", "scope", "inputs", "testcases", "export")
 RECORDED_STEPS = STEPS[:-1]
-TOTAL_STEPS = len(STEPS)
+# What `completed_steps` counts: the five the progress screen has a slot for.
+# The scope check takes milliseconds and has no slot, so it is not counted.
+PROGRESS_STEPS = tuple(step for step in STEPS if step != "scope")
+TOTAL_STEPS = len(PROGRESS_STEPS)
 
 # Teacher-facing (Portuguese), and deliberately without the exception text: a
 # compiler log or a provider body is not something to show on the screen. The
@@ -80,6 +85,11 @@ def _now() -> str:
 
 
 def _reason(exc: Exception) -> str:
+    if isinstance(exc, ScopeViolationError):
+        return (
+            f"A solução gerada violou as restrições pedidas ({', '.join(exc.violated)}) "
+            f"em {exc.attempts} tentativa(s). Ajuste as restrições ou gere a questão de novo."
+        )
     return next(
         (text for error_type, text in _REASONS if isinstance(exc, error_type)),
         _GENERIC_REASON,
@@ -122,12 +132,16 @@ def _run_step(
             generate_statement(workspace, constraints, llm)
         case "code":
             generate_code(workspace, llm)
+        case "scope":
+            enforce_scope(workspace, llm, get_settings().scope_max_regenerations)
         case "inputs":
             generate_inputs(workspace, quantity, llm)
         case "testcases":
             generate_testcases(workspace, runner)
         case "export":
-            export_run(workspace)
+            # Named for what step 5 used to do; it completes the run and renders
+            # no XML, which only an approved question may become (docs/adr/0024).
+            workspace.complete()
         case _:
             raise ValueError(f"Unknown generation step '{step}'.")
 
@@ -189,7 +203,7 @@ def read_progress(workspace: RunWorkspace) -> GenerationProgress:
         completed = TOTAL_STEPS
     else:
         recorded = _recorded(workspace)
-        completed = sum(1 for step in RECORDED_STEPS if step in recorded)
+        completed = sum(1 for step in PROGRESS_STEPS if step in recorded)
 
     if not generation_stopped(state, job.state):
         return GenerationProgress(state=state, completed_steps=completed, job=job)
@@ -250,7 +264,7 @@ def run_generation(
     """Run the steps not yet recorded; on any failure, record why instead of raising.
 
     The same function starts a job and resumes one: a fresh run has nothing
-    recorded, so all five steps run. Nothing is listening for an exception here:
+    recorded, so every step runs. Nothing is listening for an exception here:
     raised inside a background task it would only reach the server log, and the
     job would read `EM_ANDAMENTO` until the next restart. Catching `Exception` is
     the point, not a shortcut. A process that dies skips this block entirely,

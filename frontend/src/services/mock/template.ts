@@ -1,4 +1,4 @@
-import { contentById, type Question, type QuestionDraft } from '@/domain'
+import { contentById, defaultVisibility, type Question, type QuestionDraft } from '@/domain'
 
 const TEMPLATE_SOLUTION = `#include <stdio.h>
 
@@ -35,6 +35,7 @@ export function questionFromDraft(id: string, code: string, draft: QuestionDraft
       expectedOutput: output,
       actualOutput: output,
       passed: true,
+      visibility: defaultVisibility(index, draft.testCaseCount),
     }
   })
   return {

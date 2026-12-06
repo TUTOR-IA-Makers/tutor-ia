@@ -3,6 +3,8 @@ import { EMPTY_FILTERS } from '@/domain'
 import { CSRF_HEADER, CSRF_HEADER_VALUE, ResponseShapeError } from '@/lib/http'
 import { server } from '@/test/server'
 import { createHttpServices } from './createHttpServices'
+import { generationDto } from './dto'
+import { toGeneration } from './mappers'
 
 const summaryDto = {
   id: 'q-1',
@@ -27,6 +29,7 @@ const questionDto = {
       expected_output: 'BISSEXTO',
       actual_output: 'BISSEXTO',
       passed: true,
+      visibility: 'publico',
     },
   ],
   structures: { required: ['if-else'], allowed: [], forbidden: ['lacos'] },
@@ -57,6 +60,24 @@ function capture() {
       if (url.pathname === '/api/v1/questions' && request.method === 'GET') {
         return HttpResponse.json({ items: [summaryDto] })
       }
+      if (url.pathname.endsWith('/resume')) {
+        return HttpResponse.json(
+          {
+            question_id: 'q-1',
+            run_id: 'run-1',
+            status: 'GERANDO',
+            completed_steps: 2,
+            failure_reason: null,
+            job: {
+              state: 'EM_ANDAMENTO',
+              step: 'inputs',
+              resumable: false,
+              updated_at: '2026-11-23T12:00:00Z',
+            },
+          },
+          { status: 202 },
+        )
+      }
       if (url.pathname.endsWith('/generation')) {
         return HttpResponse.json({
           question_id: 'q-1',
@@ -65,6 +86,17 @@ function capture() {
           completed_steps: 2,
           failure_reason: null,
         })
+      }
+      if (url.pathname === '/api/v1/questions/batch/plan') {
+        return HttpResponse.json({
+          questions: [
+            { required: ['for'], allowed: [], forbidden: [] },
+            { required: ['while'], allowed: [], forbidden: [] },
+          ],
+        })
+      }
+      if (url.pathname === '/api/v1/questions/batch') {
+        return HttpResponse.json({ ids: ['q-1', 'q-2'] }, { status: 202 })
       }
       if (url.pathname === '/api/v1/questions' || url.pathname.endsWith('/regenerate')) {
         return HttpResponse.json({ id: 'q-1' }, { status: 202 })
@@ -110,7 +142,7 @@ describe('createHttpServices', () => {
     expect(calls[0]).toMatchObject({
       method: 'GET',
       path: '/api/v1/questions',
-      search: '?q=ano&status=GERADA',
+      search: '?q=ano&status=GERADA&page_size=100',
     })
     expect(list).toEqual([
       {
@@ -135,6 +167,7 @@ describe('createHttpServices', () => {
       expectedOutput: 'BISSEXTO',
       actualOutput: 'BISSEXTO',
       passed: true,
+      visibility: 'publico',
     })
     expect(question.constraints[0]).toEqual({
       structureId: 'lacos',
@@ -173,6 +206,67 @@ describe('createHttpServices', () => {
     })
   })
 
+  it('cria um lote enviando o rascunho e a quantidade', async () => {
+    const calls = capture()
+    await expect(
+      services.questions.createBatch(
+        {
+          contentId: 'vetores',
+          difficulty: { min: 800, max: 1000 },
+          testCaseCount: 5,
+          testCaseHints: '',
+          context: '',
+          structures: { required: ['for'], allowed: [], forbidden: [] },
+        },
+        2,
+      ),
+    ).resolves.toEqual({ ids: ['q-1', 'q-2'] })
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/batch',
+      csrf: 'codeexpert-web',
+      body: {
+        count: 2,
+        draft: { content_id: 'vetores', test_case_count: 5, test_case_hints: null },
+      },
+    })
+  })
+
+  it('pede a divisão do lote só com as estruturas e a quantidade', async () => {
+    const calls = capture()
+    const structures = { required: ['for', 'while'], allowed: [], forbidden: [] }
+    await expect(services.questions.planBatch(structures, 2)).resolves.toEqual([
+      { required: ['for'], allowed: [], forbidden: [] },
+      { required: ['while'], allowed: [], forbidden: [] },
+    ])
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/batch/plan',
+      body: { structures, count: 2 },
+    })
+  })
+
+  it('exclui a questão com DELETE e o cabeçalho anti-CSRF', async () => {
+    const calls = capture()
+    await expect(services.questions.remove('q-1')).resolves.toBeUndefined()
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      path: '/api/v1/questions/q-1',
+      csrf: 'codeexpert-web',
+    })
+  })
+
+  it('exclui várias questões num pedido só', async () => {
+    const calls = capture()
+    await expect(services.questions.removeMany(['q-1', 'q-2'])).resolves.toBeUndefined()
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/deletions',
+      csrf: 'codeexpert-web',
+      body: { question_ids: ['q-1', 'q-2'] },
+    })
+  })
+
   it('consulta o andamento da geração', async () => {
     capture()
     expect(await services.questions.generation('q-1')).toEqual({
@@ -181,7 +275,15 @@ describe('createHttpServices', () => {
       status: 'GERANDO',
       completedSteps: 2,
       failureReason: null,
+      resumable: false,
     })
+  })
+
+  it('retoma a geração interrompida pelo POST /resume', async () => {
+    const calls = capture()
+    const generation = await services.questions.resume('q-1')
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/api/v1/questions/q-1/resume' })
+    expect(generation).toMatchObject({ status: 'GERANDO', completedSteps: 2, resumable: false })
   })
 
   it.each([
@@ -303,5 +405,31 @@ describe('createHttpServices', () => {
     )
     await createHttpServices({ baseUrl: '/api/v2', timeoutMs: 500 }).questions.list(EMPTY_FILTERS)
     expect(path).toBe('/api/v2/questions')
+  })
+})
+
+describe('toGeneration', () => {
+  it('lê do job se a geração interrompida pode ser retomada', () => {
+    const interrupted = generationDto.parse({
+      question_id: 'q-1',
+      run_id: 'run-1',
+      status: 'FALHOU_VERIFICACAO',
+      completed_steps: 2,
+      failure_reason: 'A geração foi interrompida porque o servidor reiniciou.',
+      job: { state: 'INTERROMPIDO', step: 'inputs', resumable: true, updated_at: 'x' },
+    })
+    expect(toGeneration(interrupted).resumable).toBe(true)
+  })
+
+  it('lê do job em que etapa a geração parou', () => {
+    const scope = generationDto.parse({
+      question_id: 'q-1',
+      run_id: 'run-1',
+      status: 'FALHOU_VERIFICACAO',
+      completed_steps: 2,
+      failure_reason: 'A solução gerada violou as restrições pedidas (vetor).',
+      job: { state: 'FALHOU', step: 'scope', resumable: false, updated_at: 'x' },
+    })
+    expect(toGeneration(scope).stoppedAt).toBe('verification')
   })
 })

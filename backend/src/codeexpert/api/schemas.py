@@ -7,15 +7,25 @@ so a client can drive the pipeline one step at a time.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
-from codeexpert.api.drafts import StructureRules
+from codeexpert.api.drafts import QuestionDraft, StructureRules
 from codeexpert.domain import (
+    CaseCategory,
+    CaseVisibility,
     Constraints,
     Difficulty,
     JobState,
     QuestionState,
     RunMetadata,
+    ScopeVerdict,
     Statement,
     TestCase,
 )
@@ -75,6 +85,12 @@ class CodeResponse(BaseModel):
     code: str
 
 
+class ScopeResponse(ScopeVerdict):
+    """The scope verdict on the run's solution. See docs/adr/0022."""
+
+    run_id: str
+
+
 class InputResponse(BaseModel):
     run_id: str
     inputs: list[str]
@@ -96,9 +112,9 @@ class CreateQuestionResponse(BaseModel):
     state: QuestionState = Field(description=_STATE_DESCRIPTION)
     statement: Statement
     code: str
+    scope: ScopeVerdict
     inputs: list[str]
     testcases: list[TestCase]
-    export: ExportResponse
 
 
 class QuestionDetail(BaseModel):
@@ -108,6 +124,9 @@ class QuestionDetail(BaseModel):
     state: QuestionState = Field(description=_STATE_DESCRIPTION)
     statement: Statement
     code: str
+    scope: ScopeVerdict | None = Field(
+        default=None, description="Null for a run that never went through the scope check."
+    )
     inputs: list[str]
     testcases: list[TestCase]
     metadata: RunMetadata
@@ -159,6 +178,39 @@ class CreatedResponse(BaseModel):
     id: str
 
 
+BATCH_MAX = 10
+
+
+class BatchRequest(BaseModel):
+    """The body of `POST /api/v1/questions/batch`: one draft, `count` questions from it."""
+
+    draft: QuestionDraft
+    count: int = Field(
+        ge=1,
+        le=BATCH_MAX,
+        description="How many questions to generate from the draft, each one on its own.",
+    )
+
+
+class BatchPlanRequest(BaseModel):
+    """The body of `POST /api/v1/questions/batch/plan`: only what the plan depends on."""
+
+    structures: StructureRules
+    count: int = Field(ge=1, le=BATCH_MAX)
+
+
+class BatchCreatedResponse(BaseModel):
+    ids: list[str] = Field(description="One per question, in the order they will be generated.")
+
+
+class BatchPlanResponse(BaseModel):
+    """What `POST /api/v1/questions/batch` would generate, without generating anything."""
+
+    questions: list[StructureRules] = Field(
+        description="The structures of each question, in the order of the batch's `ids`."
+    )
+
+
 class JobView(BaseModel):
     """The background generation behind a question. See docs/adr/0017.
 
@@ -175,7 +227,7 @@ class JobView(BaseModel):
     step: str | None = Field(
         default=None,
         description=(
-            "statement, code, inputs, testcases or export: the step running, or the one "
+            "statement, code, scope, inputs, testcases or export: the step running, or the one "
             "running when the job stopped."
         ),
     )
@@ -189,7 +241,9 @@ class GenerationResponse(BaseModel):
     question_id: str
     run_id: str
     status: QuestionState = Field(description=_STATE_DESCRIPTION)
-    completed_steps: int = Field(description="Steps finished, out of five.")
+    completed_steps: int = Field(
+        description="Steps finished, out of five. The scope check is not counted."
+    )
     failure_reason: str | None = Field(
         default=None, description="Why the generation stopped, for the teacher. No stack trace."
     )
@@ -203,24 +257,114 @@ class ExampleView(BaseModel):
 
 class StatementView(BaseModel):
     text: str
-    input: str = Field(default="", description="Not split out of `text` yet; always empty.")
-    output: str = Field(default="", description="Not split out of `text` yet; always empty.")
-    example: ExampleView | None = Field(default=None, description="Always null for now.")
+    input: str = Field(default="", description="The input block, split out of the stored text.")
+    output: str = Field(default="", description="The output block, split out of the stored text.")
+    example: ExampleView | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
+
+
+class StatementUpdate(BaseModel):
+    """`PATCH /api/v1/questions/{id}/statement`: the parts the review screen edits."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    text: str = Field(min_length=1, description="The statement body, without the title.")
+    input: str = ""
+    output: str = ""
+
+    @field_validator("text")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("The statement text must not be blank.")
+        return value
+
+
+class SolutionUpdate(BaseModel):
+    """`PATCH /api/v1/questions/{id}/solution`: the C source that replaces the stored one."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    code: str = Field(max_length=50_000)
+
+    @field_validator("code")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("The solution must not be blank.")
+        return value
+
+
+_CATEGORY = "tipico, limite, borda or invalido. Null when nothing has classified the case yet."
+_VISIBILITY = (
+    "publico: shown to the student as an example in Moodle. privado: hidden; the student "
+    "sees only whether it passed. A question needs one of each to be approved."
+)
+
+
+class TestCaseUpdate(BaseModel):
+    """`PATCH /api/v1/questions/{id}/test-cases/{case_id}`: input, category, visibility.
+
+    Send any of the three; a field left out is not changed. `category: null`
+    clears the category.
+    """
+
+    # No `expected_output` field, and extras are dropped: an output is never taken from a client.
+    model_config = ConfigDict(extra="ignore")
+
+    input: str | None = Field(default=None, max_length=10_000)
+    category: CaseCategory | None = Field(default=None, description=_CATEGORY)
+    visibility: CaseVisibility | None = Field(default=None, description=_VISIBILITY)
+
+    @model_validator(mode="after")
+    def _something_to_change(self) -> "TestCaseUpdate":
+        if not self.model_fields_set & {"input", "category", "visibility"}:
+            raise ValueError("Send at least one of input, category or visibility.")
+        if "input" in self.model_fields_set and self.input is None:
+            raise ValueError("input cannot be null; leave it out to keep it.")
+        if "visibility" in self.model_fields_set and self.visibility is None:
+            raise ValueError("visibility cannot be null; it is publico or privado.")
+        return self
+
+    def labels(self) -> dict[str, CaseCategory | CaseVisibility | None]:
+        """The category and visibility this update sets, only the ones it sends."""
+        return {
+            name: getattr(self, name)
+            for name in ("category", "visibility")
+            if name in self.model_fields_set
+        }
+
+
+class MoodleExportRequest(BaseModel):
+    question_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class DeletionRequest(BaseModel):
+    question_ids: list[str] = Field(min_length=1, max_length=200)
 
 
 class TestCaseView(BaseModel):
     id: str
     input: str
     expected_output: str
-    actual_output: str | None = Field(default=None, description="Always null for now.")
-    passed: bool | None = Field(default=None, description="Always null for now.")
+    actual_output: str | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
+    passed: bool | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
+    category: CaseCategory | None = Field(default=None, description=_CATEGORY)
+    visibility: CaseVisibility = Field(description=_VISIBILITY)
 
 
 class ConstraintCheckView(BaseModel):
     structure_id: str
+    # `allowed` stays in the contract the client already parses, but the scope
+    # check never produces it: an allowed structure cannot be violated.
     rule: Literal["required", "allowed", "forbidden"]
     satisfied: bool
-    detail: str | None = None
+    detail: str | None = Field(default=None, description="Where it was found, for the teacher.")
 
 
 class CompilationView(BaseModel):
@@ -260,9 +404,15 @@ class QuestionResource(QuestionSummary):
     test_cases: list[TestCaseView]
     structures: StructureRules
     constraints: list[ConstraintCheckView] = Field(
-        default_factory=list, description="Empty until the scope check exists (FEAT-024)."
+        default_factory=list,
+        description=(
+            "The scope check: one entry per required or forbidden structure. Empty until "
+            "the check has run, and for questions generated before it existed."
+        ),
     )
-    compilation: CompilationView | None = Field(default=None, description="Always null for now.")
+    compilation: CompilationView | None = Field(
+        default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
     failure_reason: str | None = None
     reviewed: bool = Field(default=False, description=_REVIEWED)
     approved_by: str | None = Field(default=None, description=_APPROVED_BY)
@@ -293,7 +443,31 @@ __all__ = [
     "QuestionStateResponse",
     "QuestionSummary",
     "RunRequest",
+    "ScopeResponse",
     "StatementRequest",
     "StatementResponse",
     "TestCaseResponse",
 ]
+
+
+# ── Session and accounts ──────────────────────────────────────────────────────
+# Only upper bounds here. The rules themselves live in `codeexpert.accounts.policy`,
+# which answers with one generic refusal; a 422 per field would say which rule
+# an e-mail or invite broke.
+
+
+class Credentials(BaseModel):
+    email: str = Field(max_length=320)
+    password: str = Field(max_length=128)
+
+
+class Registration(BaseModel):
+    name: str = Field(max_length=200)
+    email: str = Field(max_length=320)
+    password: str = Field(max_length=128)
+    invite_code: str = Field(max_length=64)
+
+
+class TeacherView(BaseModel):
+    name: str
+    department: str

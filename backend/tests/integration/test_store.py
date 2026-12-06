@@ -14,7 +14,6 @@ from fastapi.testclient import TestClient
 
 from codeexpert.domain import Constraints, JobRecord, JobState, QuestionState
 from codeexpert.errors import CodeExpertError, InvalidTransitionError, RunNotFoundError
-from codeexpert.export import export_run
 from codeexpert.generation import (
     create_question,
     generate_code,
@@ -23,7 +22,7 @@ from codeexpert.generation import (
     generate_testcases,
 )
 from codeexpert.store import ArtifactStore, LocalFilesystemStore
-from codeexpert.workspace import RunWorkspace, new_run_id
+from codeexpert.workspace import TESTCASES, RunWorkspace, new_run_id
 from tests.conftest import FakeLLM, FakeRunner, MemoryStore
 
 pytestmark = pytest.mark.integration
@@ -144,10 +143,9 @@ def test_a_run_started_elsewhere_finishes_without_its_local_directory(
     generate_inputs(second_process, 2, FakeLLM([INPUTS_RESPONSE]))
     runner = FakeRunner()
     testcases = generate_testcases(second_process, runner)
-    export = export_run(second_process)
+    second_process.complete()
 
     assert len(testcases) == 2
-    assert export.question_count == 1
     assert second_process.is_complete()
     assert not (tmp_path / "runs" / first_process.run_id).exists()
 
@@ -188,9 +186,20 @@ def test_a_lost_race_is_a_conflict_not_an_overwrite(make_store: StoreFactory) ->
     assert second.state is QuestionState.REJEITADA
 
 
+def _reviewable(store: ArtifactStore) -> RunWorkspace:
+    """A GERADA run with the one public and one private case approval asks for."""
+    workspace = RunWorkspace.create(store)
+    cases = [
+        {"input": "1", "output": "1", "visibility": "publico"},
+        {"input": "2", "output": "2", "visibility": "privado"},
+    ]
+    workspace.write_json(TESTCASES, {"testcases": cases})
+    workspace.complete()
+    return workspace
+
+
 def test_an_approval_is_read_back_by_another_store(make_store: StoreFactory) -> None:
-    first = RunWorkspace.create(make_store())
-    first.complete()
+    first = _reviewable(make_store())
 
     recorded = first.approve("Profa. Ana Lima")
 
@@ -218,8 +227,7 @@ def test_an_approval_that_loses_the_race_to_another_approval_succeeds(
     make_store: StoreFactory,
 ) -> None:
     """Two teachers press Aprovar at once: both see APROVADA, the first name stays."""
-    first = RunWorkspace.create(make_store())
-    first.complete()
+    first = _reviewable(make_store())
     second = RunWorkspace.open(make_store(), first.run_id)
 
     class _SeesGeradaOnce:
@@ -366,7 +374,7 @@ def test_a_failed_run_is_not_visible_and_can_be_resumed(
 
     # The client resumes by run id: the runner is fixed, the earlier steps are kept.
     generate_testcases(workspace, FakeRunner())
-    export_run(workspace)
+    workspace.complete()
     assert workspace.is_complete()
 
 
