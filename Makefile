@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup run check check-fast fix test docs task clean \
         front-install front-dev front-build front-check front-e2e \
-        catalog catalog-regenerate import_acervo \
+        catalog catalog-regenerate import-acervo \
         extension extension-dev extension-test
 
 help: ## Show this help
@@ -29,7 +29,7 @@ catalog-regenerate: ## Rewrite catalog outputs by running each solution — revi
 	@backend/.venv/bin/python scripts/validate_catalog.py --regenerate
 
 import-acervo: ## Validate and load data/catalog/ into the store
-  @backend/.venv/bin/python scripts/import_acervo.py
+	@backend/.venv/bin/python scripts/import_acervo.py
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh
