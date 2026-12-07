@@ -29,7 +29,7 @@ catalog-regenerate: ## Rewrite catalog outputs by running each solution — revi
 	@backend/.venv/bin/python scripts/validate_catalog.py --regenerate
 
 import-acervo: ## Validate and load data/catalog/ into the store
-	@backend/.venv/bin/python scripts/import_acervo.py
+  @backend/.venv/bin/python scripts/import_acervo.py
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh
