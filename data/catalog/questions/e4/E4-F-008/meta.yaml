@@ -1,0 +1,10 @@
+id: "E4-F-008"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "while"
+origem: "LeetCode — Problema 258 (Add Digits)"
+direitos_restritos: true

@@ -1,0 +1,9 @@
+id: "E4-D-003"
+eixo: "E4"
+nivel: "D"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 779 (K-th Symbol in Grammar)"
+direitos_restritos: true

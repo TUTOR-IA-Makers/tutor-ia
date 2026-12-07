@@ -1,0 +1,9 @@
+id: "E4-D-005"
+eixo: "E4"
+nivel: "D"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 390 (Elimination Game)"
+direitos_restritos: true

@@ -1,0 +1,10 @@
+id: "E4-F-002"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "funcao"
+  - "passagem por referencia"
+  - "ponteiro"
+  - "ternario"
+origem: "HackerRank — Pointers in C"
+direitos_restritos: true

@@ -1,0 +1,11 @@
+id: "E4-M-007"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "for"
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "vetor"
+origem: "LeetCode — Problema 1979 (Find Greatest Common Divisor of Array)"
+direitos_restritos: true

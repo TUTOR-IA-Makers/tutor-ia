@@ -1,0 +1,14 @@
+id: "E4-MD-008"
+eixo: "E4"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "for"
+  - "funcao"
+  - "if"
+  - "ponteiro"
+  - "string"
+  - "string.h"
+  - "vetor"
+origem: "HackerRank — Sorting Array of Strings"
+direitos_restritos: true

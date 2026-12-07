@@ -36,6 +36,7 @@ lote: ## Run the 20-prompt regression batch into var/lote/ (resumable)
 
 lote-compare: ## Compare two batch reports side by side (usage: make lote-compare A=... B=...)
 	@backend/.venv/bin/python scripts/compare_lotes.py $(A) $(B)
+  @backend/.venv/bin/python scripts/import_acervo.py
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh
