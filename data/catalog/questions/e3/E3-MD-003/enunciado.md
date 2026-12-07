@@ -1,0 +1,3 @@
+Manao trabalha em uma liga esportiva com `n` equipes. Cada equipe possui dois uniformes: um para jogos em casa (de cor `h_i`) e outro para jogos como visitante (de cor `a_i`). No campeonato, cada equipe disputa exatamente uma partida em casa contra cada uma das outras `n - 1` equipes. Sempre que a cor do uniforme de casa da equipe mandante coincidir com a cor do uniforme de visitante da equipe adversária, a equipe mandante precisará jogar usando seu uniforme de visitante.
+
+Escreva um programa em C que leia um inteiro `n` ($2 \le n \le 30$) e, nas `n` linhas seguintes, dois inteiros `h_i` e `a_i` ($1 \le h_i, a_i \le 100$) para cada equipe, e imprima quantas vezes uma equipe mandante jogará com o uniforme de visitante.

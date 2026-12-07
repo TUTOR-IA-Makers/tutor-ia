@@ -1,0 +1,9 @@
+id: "E3-M-002"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "for"
+  - "if"
+  - "vetor"
+origem: "Beecrowd (URI Online Judge) — Problema 1180 (Menor e Posição)"
+direitos_restritos: true

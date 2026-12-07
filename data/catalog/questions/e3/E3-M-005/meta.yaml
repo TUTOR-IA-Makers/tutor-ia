@@ -1,0 +1,10 @@
+id: "E3-M-005"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "matriz"
+origem: "Beecrowd (URI Online Judge) — Problema 1183 (Acima da Diagonal Principal)"
+direitos_restritos: true

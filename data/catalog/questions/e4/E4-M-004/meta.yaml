@@ -1,0 +1,11 @@
+id: "E4-M-004"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "funcao"
+  - "if"
+  - "string"
+  - "string.h"
+  - "while"
+origem: "LeetCode — Problema 125 (Valid Palindrome)"
+direitos_restritos: true

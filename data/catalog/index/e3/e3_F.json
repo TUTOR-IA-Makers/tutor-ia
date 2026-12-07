@@ -1,0 +1,256 @@
+{
+  "eixo": "E3",
+  "nivel": "F",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E3-F-001",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "string",
+        "string.h"
+      ],
+      "origem": "Codeforces — Problema 59A (Word)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-001",
+      "enunciado": "Vasya está muito chateado porque muitas pessoas na internet misturam letras maiúsculas e minúsculas em uma mesma palavra. Por isso, ele decidiu criar uma extensão para seu navegador que altera o registro de todas as letras de cada palavra para que ela fique escrita apenas em maiúsculas ou apenas em minúsculas, alterando o menor número possível de letras.\n\nPor exemplo, a palavra `HoUse` deve ser substituída por `house`, e a palavra `ViP` deve ser substituída por `VIP`. Se a palavra contiver a mesma quantidade de letras maiúsculas e minúsculas, ela deve ser convertida para minúsculas (por exemplo, `maTRIx` torna-se `matrix`).\n\nEscreva um programa em C que leia uma palavra composta por letras latinas maiúsculas e minúsculas (com comprimento de 1 a 100 caracteres) e imprima a palavra corrigida.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[105];\n    if (scanf(\"%100s\", s) != 1) {\n        return 0;\n    }\n    int maiusculas = 0;\n    int minusculas = 0;\n    size_t len = strlen(s);\n    for (size_t i = 0; i < len; i++) {\n        if (s[i] >= 'A' && s[i] <= 'Z') {\n            maiusculas++;\n        } else {\n            minusculas++;\n        }\n    }\n    for (size_t i = 0; i < len; i++) {\n        if (maiusculas > minusculas) {\n            if (s[i] >= 'a' && s[i] <= 'z') {\n                s[i] = (char)(s[i] - ('a' - 'A'));\n            }\n        } else {\n            if (s[i] >= 'A' && s[i] <= 'Z') {\n                s[i] = (char)(s[i] + ('a' - 'A'));\n            }\n        }\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "HoUse\n",
+          "saida": "house\n"
+        },
+        {
+          "entrada": "ViP\n",
+          "saida": "VIP\n"
+        },
+        {
+          "entrada": "maTRIx\n",
+          "saida": "matrix\n"
+        },
+        {
+          "entrada": "a\n",
+          "saida": "a\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-002",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "string"
+      ],
+      "origem": "Codeforces — Problema 734A (Anton and Danik)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-002",
+      "enunciado": "Anton gosta de jogar xadrez, e seu amigo Danik também. Eles disputaram `n` partidas seguidas e, para cada partida, sabe-se quem foi o vencedor — Anton ou Danik (nenhuma partida terminou empatada).\n\nEscreva um programa em C que leia um inteiro `n` ($1 \\le n \\le 100000$) representando o número de partidas e, na linha seguinte, uma string de `n` caracteres compostos apenas por `'A'` (vitória de Anton) e `'D'` (vitória de Danik). Imprima `Anton` se Anton venceu mais partidas, `Danik` se Danik venceu mais partidas, ou `Friendship` se ambos venceram a mesma quantidade.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    char s[100005];\n    if (scanf(\"%d %100000s\", &n, s) != 2) {\n        return 0;\n    }\n    int anton = 0;\n    int danik = 0;\n    for (int i = 0; i < n; i++) {\n        if (s[i] == 'A') {\n            anton++;\n        } else {\n            danik++;\n        }\n    }\n    if (anton > danik) {\n        printf(\"Anton\\n\");\n    } else if (danik > anton) {\n        printf(\"Danik\\n\");\n    } else {\n        printf(\"Friendship\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "6\nADAAAA\n",
+          "saida": "Anton\n"
+        },
+        {
+          "entrada": "7\nDDDAADA\n",
+          "saida": "Danik\n"
+        },
+        {
+          "entrada": "6\nDADADA\n",
+          "saida": "Friendship\n"
+        },
+        {
+          "entrada": "1\nA\n",
+          "saida": "Anton\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-003",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "string",
+        "string.h"
+      ],
+      "origem": "Codeforces — Problema 41A (Translation)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-003",
+      "enunciado": "A tradução do idioma de Berland para o idioma de Birland não é uma tarefa fácil. Essas línguas são muito semelhantes: uma palavra em Birland difere de uma palavra de mesmo significado em Berland apenas por ser escrita ao contrário. Por exemplo, a palavra `code` em Berland corresponde à palavra `edoc` em Birland.\n\nVasya traduziu uma palavra `s` de Berland para Birland como `t`, mas pode ter cometido um erro. Escreva um programa em C que leia a palavra `s` na primeira linha e a palavra `t` na segunda linha (ambas não vazias, com até 100 letras latinas minúsculas) e imprima `YES` se `t` for a palavra `s` escrita ao contrário, ou `NO` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[105];\n    char t[105];\n    if (scanf(\"%100s %100s\", s, t) != 2) {\n        return 0;\n    }\n    size_t len_s = strlen(s);\n    size_t len_t = strlen(t);\n    if (len_s != len_t) {\n        printf(\"NO\\n\");\n        return 0;\n    }\n    int igual = 1;\n    for (size_t i = 0; i < len_s; i++) {\n        if (s[i] != t[len_s - 1 - i]) {\n            igual = 0;\n        }\n    }\n    if (igual) {\n        printf(\"YES\\n\");\n    } else {\n        printf(\"NO\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "code\nedoc\n",
+          "saida": "YES\n"
+        },
+        {
+          "entrada": "abb\naba\n",
+          "saida": "NO\n"
+        },
+        {
+          "entrada": "code\ncode\n",
+          "saida": "NO\n"
+        },
+        {
+          "entrada": "a\na\n",
+          "saida": "YES\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-004",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "else",
+        "for",
+        "if",
+        "string",
+        "string.h"
+      ],
+      "origem": "Codeforces — Problema 71A (Way Too Long Words)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-004",
+      "enunciado": "Às vezes, algumas palavras como `localization` ou `internationalization` são tão longas que escrevê-las muitas vezes em um texto torna-se cansativo.\n\nVamos considerar uma palavra longa demais se o seu comprimento for estritamente maior que 10 caracteres. Todas as palavras longas demais devem ser substituídas por uma abreviação especial: escrevemos a primeira e a última letra da palavra e, entre elas, escrevemos o número de letras existentes entre a primeira e a última letra (em sistema decimal e sem zeros à esquerda). Assim, `localization` será escrita como `l10n` e `internationalization` será escrita como `i18n`.\n\nEscreva um programa em C que leia um inteiro `n` ($1 \\le n \\le 100$) e, nas `n` linhas seguintes, uma palavra por linha (composta apenas por letras latinas minúsculas, de 1 a 100 caracteres), imprimindo para cada palavra a sua abreviação (se tiver mais de 10 caracteres) ou a própria palavra inalterada.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    char palavra[105];\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%100s\", palavra) != 1) {\n            return 0;\n        }\n        size_t len = strlen(palavra);\n        if (len > 10) {\n            printf(\"%c%zu%c\\n\", palavra[0], len - 2, palavra[len - 1]);\n        } else {\n            printf(\"%s\\n\", palavra);\n        }\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\nword\nlocalization\ninternationalization\npneumonoultramicroscopicsilicovolcanoconiosis\n",
+          "saida": "word\nl10n\ni18n\np43s\n"
+        },
+        {
+          "entrada": "3\nabcdefghij\nabcdefghijk\na\n",
+          "saida": "abcdefghij\na9k\na\n"
+        },
+        {
+          "entrada": "2\nprogramacao\nc\n",
+          "saida": "p9o\nc\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-005",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "for",
+        "if",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1172 (Substituição em Vetor I)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-005",
+      "enunciado": "Faça um programa que leia um vetor `X[10]`. Substitua a seguir todos os valores nulos e negativos do vetor `X` por `1`. Em seguida mostre o vetor `X`, imprimindo cada posição no formato `X[i] = valor`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int x[10];\n    for (int i = 0; i < 10; i++) {\n        if (scanf(\"%d\", &x[i]) != 1) {\n            return 0;\n        }\n        if (x[i] <= 0) {\n            x[i] = 1;\n        }\n    }\n    for (int i = 0; i < 10; i++) {\n        printf(\"X[%d] = %d\\n\", i, x[i]);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "0\n-5\n63\n0\n-1\n2\n3\n-10\n5\n8\n",
+          "saida": "X[0] = 1\nX[1] = 1\nX[2] = 63\nX[3] = 1\nX[4] = 1\nX[5] = 2\nX[6] = 3\nX[7] = 1\nX[8] = 5\nX[9] = 8\n"
+        },
+        {
+          "entrada": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+          "saida": "X[0] = 1\nX[1] = 2\nX[2] = 3\nX[3] = 4\nX[4] = 5\nX[5] = 6\nX[6] = 7\nX[7] = 8\nX[8] = 9\nX[9] = 10\n"
+        },
+        {
+          "entrada": "-1\n-2\n-3\n-4\n-5\n-6\n-7\n-8\n-9\n0\n",
+          "saida": "X[0] = 1\nX[1] = 1\nX[2] = 1\nX[3] = 1\nX[4] = 1\nX[5] = 1\nX[6] = 1\nX[7] = 1\nX[8] = 1\nX[9] = 1\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-006",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "for",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1173 (Preenchimento de Vetor I)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-006",
+      "enunciado": "Leia um valor e faça um programa que coloque o valor lido na primeira posição de um vetor `N[10]`. Em cada posição subsequente, coloque o dobro do valor da posição anterior. Por exemplo, se o valor lido for `1`, os valores do vetor devem ser `1, 2, 4, 8...` e assim sucessivamente. Mostre o vetor em seguida no formato `N[i] = valor`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int n[10];\n    if (scanf(\"%d\", &n[0]) != 1) {\n        return 0;\n    }\n    for (int i = 1; i < 10; i++) {\n        n[i] = n[i - 1] * 2;\n    }\n    for (int i = 0; i < 10; i++) {\n        printf(\"N[%d] = %d\\n\", i, n[i]);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n",
+          "saida": "N[0] = 1\nN[1] = 2\nN[2] = 4\nN[3] = 8\nN[4] = 16\nN[5] = 32\nN[6] = 64\nN[7] = 128\nN[8] = 256\nN[9] = 512\n"
+        },
+        {
+          "entrada": "5\n",
+          "saida": "N[0] = 5\nN[1] = 10\nN[2] = 20\nN[3] = 40\nN[4] = 80\nN[5] = 160\nN[6] = 320\nN[7] = 640\nN[8] = 1280\nN[9] = 2560\n"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "N[0] = 0\nN[1] = 0\nN[2] = 0\nN[3] = 0\nN[4] = 0\nN[5] = 0\nN[6] = 0\nN[7] = 0\nN[8] = 0\nN[9] = 0\n"
+        },
+        {
+          "entrada": "-3\n",
+          "saida": "N[0] = -3\nN[1] = -6\nN[2] = -12\nN[3] = -24\nN[4] = -48\nN[5] = -96\nN[6] = -192\nN[7] = -384\nN[8] = -768\nN[9] = -1536\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-007",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "for",
+        "if",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1174 (Seleção em Vetor I)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-007",
+      "enunciado": "Faça um programa que leia um vetor `A[100]`. No final, mostre todas as posições do vetor que armazenam um valor menor ou igual a `10` e o valor armazenado em cada uma das posições, no formato `A[i] = valor` com uma casa decimal.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    double a[100];\n    for (int i = 0; i < 100; i++) {\n        if (scanf(\"%lf\", &a[i]) != 1) {\n            return 0;\n        }\n    }\n    for (int i = 0; i < 100; i++) {\n        if (a[i] <= 10.0) {\n            printf(\"A[%d] = %.1f\\n\", i, a[i]);\n        }\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "0\n-5\n63\n-8.5\n10\n25.4\n10.1\n3.2\n50\n100\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n",
+          "saida": "A[0] = 0.0\nA[1] = -5.0\nA[3] = -8.5\nA[4] = 10.0\nA[7] = 3.2\n"
+        },
+        {
+          "entrada": "20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n20\n-1.5\n",
+          "saida": "A[99] = -1.5\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-F-008",
+      "eixo": "E3",
+      "nivel": "F",
+      "estruturas": [
+        "for",
+        "vetor"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1175 (Troca em Vetor I)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-F-008",
+      "enunciado": "Faça um programa que leia um vetor `N[20]`. Troque a seguir o primeiro elemento com o último, o segundo elemento com o penúltimo, etc., até trocar o 10º com o 11º. Mostre o vetor modificado no formato `N[i] = valor`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    int n[20];\n    for (int i = 0; i < 20; i++) {\n        if (scanf(\"%d\", &n[i]) != 1) {\n            return 0;\n        }\n    }\n    for (int i = 0; i < 10; i++) {\n        int temp = n[i];\n        n[i] = n[19 - i];\n        n[19 - i] = temp;\n    }\n    for (int i = 0; i < 20; i++) {\n        printf(\"N[%d] = %d\\n\", i, n[i]);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "0\n-5\n63\n230\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n",
+          "saida": "N[0] = 16\nN[1] = 15\nN[2] = 14\nN[3] = 13\nN[4] = 12\nN[5] = 11\nN[6] = 10\nN[7] = 9\nN[8] = 8\nN[9] = 7\nN[10] = 6\nN[11] = 5\nN[12] = 4\nN[13] = 3\nN[14] = 2\nN[15] = 1\nN[16] = 230\nN[17] = 63\nN[18] = -5\nN[19] = 0\n"
+        },
+        {
+          "entrada": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n",
+          "saida": "N[0] = 20\nN[1] = 19\nN[2] = 18\nN[3] = 17\nN[4] = 16\nN[5] = 15\nN[6] = 14\nN[7] = 13\nN[8] = 12\nN[9] = 11\nN[10] = 10\nN[11] = 9\nN[12] = 8\nN[13] = 7\nN[14] = 6\nN[15] = 5\nN[16] = 4\nN[17] = 3\nN[18] = 2\nN[19] = 1\n"
+        },
+        {
+          "entrada": "5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n5\n",
+          "saida": "N[0] = 5\nN[1] = 5\nN[2] = 5\nN[3] = 5\nN[4] = 5\nN[5] = 5\nN[6] = 5\nN[7] = 5\nN[8] = 5\nN[9] = 5\nN[10] = 5\nN[11] = 5\nN[12] = 5\nN[13] = 5\nN[14] = 5\nN[15] = 5\nN[16] = 5\nN[17] = 5\nN[18] = 5\nN[19] = 5\n"
+        }
+      ]
+    }
+  ]
+}

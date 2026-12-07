@@ -1,0 +1,9 @@
+id: "E4-F-007"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 231 (Power of Two)"
+direitos_restritos: true

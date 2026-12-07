@@ -1,0 +1,10 @@
+id: "E4-F-006"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "ternario"
+origem: "LeetCode — Problema 1342 (Number of Steps to Reduce a Number to Zero)"
+direitos_restritos: true

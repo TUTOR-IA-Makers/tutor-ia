@@ -1,0 +1,13 @@
+id: "E3-MD-008"
+eixo: "E3"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "else"
+  - "for"
+  - "if"
+  - "matriz"
+  - "ponteiro"
+  - "while"
+origem: "Beecrowd (URI Online Judge) — Problema 1827 (Matriz Quadrada IV)"
+direitos_restritos: true
