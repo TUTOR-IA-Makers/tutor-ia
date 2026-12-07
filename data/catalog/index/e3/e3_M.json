@@ -177,7 +177,6 @@
       "eixo": "E3",
       "nivel": "M",
       "estruturas": [
-        "else",
         "for",
         "if",
         "string",
