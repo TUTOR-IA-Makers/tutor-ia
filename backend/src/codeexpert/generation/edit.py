@@ -17,7 +17,14 @@ import logging
 from collections.abc import Mapping
 
 from codeexpert.analysis import verify_scope
-from codeexpert.domain import CaseCategory, CaseVisibility, TestCase, load_testcases
+from codeexpert.domain import (
+    CaseCategory,
+    CaseVisibility,
+    StoredInput,
+    TestCase,
+    load_stored_inputs,
+    load_testcases,
+)
 from codeexpert.errors import MissingArtefactError, ScopeViolationError
 from codeexpert.execution import CodeRunner
 from codeexpert.generation.testcases import _execute, rerun_testcases
@@ -26,8 +33,8 @@ from codeexpert.workspace import INPUTS, SCOPE, SOLUTION, TESTCASES, RunWorkspac
 logger = logging.getLogger(__name__)
 
 
-def _inputs(workspace: RunWorkspace) -> list[str]:
-    return list(workspace.read_json(INPUTS)["inputs"])
+def _inputs(workspace: RunWorkspace) -> list[StoredInput]:
+    return load_stored_inputs(workspace.read_json(INPUTS)["inputs"])
 
 
 def _stored(workspace: RunWorkspace) -> list[TestCase]:
@@ -52,7 +59,17 @@ def _save_cases(workspace: RunWorkspace, cases: list[TestCase], runner: CodeRunn
     `inputs.json` is rewritten as well: a later run of step 4 reads it, and a stale
     list would bring back a case the teacher removed or changed.
     """
-    workspace.write_json(INPUTS, {"inputs": [case.input for case in cases]})
+    workspace.write_json(
+        INPUTS,
+        {
+            "inputs": [
+                {"entrada": case.input, "categoria": case.category.value}
+                if case.category is not None
+                else case.input
+                for case in cases
+            ]
+        },
+    )
     _write_cases(workspace, cases)
     rerun_testcases(workspace, runner)
 
@@ -90,7 +107,7 @@ def edit_testcase(
 ) -> list[TestCase]:
     """Change one case's input; its expected output is what the solution prints on it."""
     inputs = _inputs(workspace)
-    inputs[index] = stdin
+    inputs[index] = inputs[index].model_copy(update={"entrada": stdin})
     executed = _execute(workspace, runner, workspace.read_text(SOLUTION), inputs)
     cases = _keep_labels(_stored(workspace), executed)
     _save_cases(workspace, cases, runner)

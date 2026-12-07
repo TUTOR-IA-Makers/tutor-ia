@@ -23,7 +23,7 @@ pytestmark = pytest.mark.integration
 
 # Uses the `if` the default draft requires, so the scope check passes first time.
 SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
-INPUTS_RESPONSE = '["1\\n2\\n", "10\\n20\\n"]'
+INPUTS_RESPONSE = '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "10\\n20\\n", "categoria": "limite"}]'
 APPROVER = {"approved_by": "Profa. Ana Lima"}
 
 
@@ -312,7 +312,7 @@ def test_generated_cases_are_one_public_and_one_private_so_approval_passes(
     cases = client.get(f"/questions/{run_id}").json()["testcases"]
 
     assert [case["visibility"] for case in cases] == ["publico", "privado"]
-    assert [case["category"] for case in cases] == [None, None]
+    assert [case["category"] for case in cases] == ["tipico", "limite"]
     assert client.post(f"/questions/{run_id}/approve", json=APPROVER).status_code == 200
 
 
