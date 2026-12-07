@@ -1,0 +1,238 @@
+{
+  "eixo": "E4",
+  "nivel": "MD",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E4-MD-001",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao",
+        "string"
+      ],
+      "origem": "LeetCode — Problema 22 (Generate Parentheses)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-001",
+      "enunciado": "Dado um inteiro `n` ($1 \\le n \\le 8$) representando `n` pares de parênteses, implemente uma função recursiva de backtracking com a assinatura `void generate_parenthesis(int n, int abertos, int fechados, char atual[], int pos)` que gere e imprima (uma por linha, em ordem lexicográfica) todas as combinações bem-formadas de parênteses.\n\nNa função `main`, leia `n` e invoque `generate_parenthesis(n, 0, 0, atual, 0)`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nvoid generate_parenthesis(int n, int abertos, int fechados, char atual[], int pos) {\n    if (pos == 2 * n) {\n        atual[pos] = '\\0';\n        printf(\"%s\\n\", atual);\n        return;\n    }\n    if (abertos < n) {\n        atual[pos] = '(';\n        generate_parenthesis(n, abertos + 1, fechados, atual, pos + 1);\n    }\n    if (fechados < abertos) {\n        atual[pos] = ')';\n        generate_parenthesis(n, abertos, fechados + 1, atual, pos + 1);\n    }\n}\n\nint main(void) {\n    int n;\n    char atual[20];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    generate_parenthesis(n, 0, 0, atual, 0);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n",
+          "saida": "((()))\n(()())\n(())()\n()(())\n()()()\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "()\n"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "(())\n()()\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-002",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "recursao",
+        "vetor"
+      ],
+      "origem": "LeetCode — Problema 52 (N-Queens II)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-002",
+      "enunciado": "O problema das `n`-rainhas consiste em posicionar `n` rainhas em um tabuleiro de xadrez $n \\times n$ ($1 \\le n \\le 9$) de modo que nenhuma rainha ataque outra (mesma linha, coluna ou diagonal).\n\nImplemente três funções:\n- `int posicao_segura(const int colunas[], int linha, int col)`: verifica se é válido colocar uma rainha na posição `(linha, col)` dadas as colunas das linhas anteriores;\n- `int contar_solucoes(int colunas[], int linha, int n)`: conta recursivamente por backtracking todas as configurações válidas;\n- `int total_n_queens(int n)`: inicializa o estado e retorna o total de soluções distintas.\n\nNa função `main`, leia `n`, invoque `total_n_queens(n)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint posicao_segura(const int colunas[], int linha, int col) {\n    for (int i = 0; i < linha; i++) {\n        int diff_col = colunas[i] - col;\n        if (diff_col < 0) {\n            diff_col = -diff_col;\n        }\n        if (colunas[i] == col || diff_col == linha - i) {\n            return 0;\n        }\n    }\n    return 1;\n}\n\nint contar_solucoes(int colunas[], int linha, int n) {\n    if (linha == n) {\n        return 1;\n    }\n    int total = 0;\n    for (int col = 0; col < n; col++) {\n        if (posicao_segura(colunas, linha, col)) {\n            colunas[linha] = col;\n            total += contar_solucoes(colunas, linha + 1, n);\n        }\n    }\n    return total;\n}\n\nint total_n_queens(int n) {\n    int colunas[12];\n    return contar_solucoes(colunas, 0, n);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", total_n_queens(n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\n",
+          "saida": "2\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "8\n",
+          "saida": "92\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-003",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "passagem por referencia",
+        "ponteiro",
+        "recursao",
+        "vetor"
+      ],
+      "origem": "LeetCode — Problema 46 (Permutations)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-003",
+      "enunciado": "Dado um vetor `nums` de `n` inteiros distintos ($1 \\le n \\le 6$), implemente duas funções:\n- `void trocar(int *a, int *b)`: troca dois elementos inteiros por referência;\n- `void permute(int nums[], int inicio, int n)`: gera recursivamente por backtracking todas as permutações possíveis de `nums`, aplicando e desfazendo trocas com `trocar`, e imprime cada permutação em uma linha.\n\nNa função `main`, leia `n` e os `n` inteiros e invoque `permute(nums, 0, n)`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nvoid trocar(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\nvoid permute(int nums[], int inicio, int n) {\n    if (inicio == n) {\n        for (int i = 0; i < n; i++) {\n            if (i > 0) {\n                printf(\" \");\n            }\n            printf(\"%d\", nums[i]);\n        }\n        printf(\"\\n\");\n        return;\n    }\n    for (int i = inicio; i < n; i++) {\n        trocar(&nums[inicio], &nums[i]);\n        permute(nums, inicio + 1, n);\n        trocar(&nums[inicio], &nums[i]);\n    }\n}\n\nint main(void) {\n    int n;\n    int nums[10];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &nums[i]) != 1) {\n            return 0;\n        }\n    }\n    permute(nums, 0, n);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n1 2 3\n",
+          "saida": "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 2 1\n3 1 2\n"
+        },
+        {
+          "entrada": "2\n0 1\n",
+          "saida": "0 1\n1 0\n"
+        },
+        {
+          "entrada": "1\n7\n",
+          "saida": "7\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-004",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "recursao",
+        "vetor"
+      ],
+      "origem": "LeetCode — Problema 78 (Subsets)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-004",
+      "enunciado": "Dado um vetor `nums` de `n` inteiros distintos ($1 \\le n \\le 10$), implemente uma função recursiva com a assinatura `void subsets(const int nums[], int n, int idx, int atual[], int tam_atual)` que gere e imprima (um por linha, com elementos separados por espaço ou linha vazia para o subconjunto vazio) todos os $2^n$ subconjuntos possíveis explorando recursivamente as decisões de incluir ou omitir `nums[idx]`.\n\nNa função `main`, leia `n` e os `n` inteiros e invoque `subsets(nums, n, 0, atual, 0)`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nvoid subsets(const int nums[], int n, int idx, int atual[], int tam_atual) {\n    if (idx == n) {\n        for (int i = 0; i < tam_atual; i++) {\n            if (i > 0) {\n                printf(\" \");\n            }\n            printf(\"%d\", atual[i]);\n        }\n        printf(\"\\n\");\n        return;\n    }\n    subsets(nums, n, idx + 1, atual, tam_atual);\n    atual[tam_atual] = nums[idx];\n    subsets(nums, n, idx + 1, atual, tam_atual + 1);\n}\n\nint main(void) {\n    int n;\n    int nums[15], atual[15];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &nums[i]) != 1) {\n            return 0;\n        }\n    }\n    subsets(nums, n, 0, atual, 0);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n1 2 3\n",
+          "saida": "\n3\n2\n2 3\n1\n1 3\n1 2\n1 2 3\n"
+        },
+        {
+          "entrada": "1\n0\n",
+          "saida": "\n0\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-005",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "recursao",
+        "vetor"
+      ],
+      "origem": "LeetCode — Problema 39 (Combination Sum)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-005",
+      "enunciado": "Dado um vetor `candidates` de `n` inteiros positivos distintos ($1 \\le n \\le 15$) e um inteiro alvo `target` ($1 \\le \\text{target} \\le 40$), implemente uma função recursiva de backtracking com a assinatura `void combination_sum(const int candidates[], int n, int idx, int restante, int atual[], int tam_atual)` que imprima (uma por linha) todas as combinações únicas de `candidates` cuja soma seja igual a `target`, podendo reutilizar o mesmo número quantas vezes forem necessárias.\n\nNa função `main`, leia `n`, os `n` candidatos e `target`, invoque `combination_sum(candidates, n, 0, target, atual, 0)` e imprima `NONE` caso nenhuma combinação exista.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint combination_sum(const int candidates[], int n, int idx, int restante, int atual[], int tam_atual) {\n    if (restante == 0) {\n        for (int i = 0; i < tam_atual; i++) {\n            if (i > 0) {\n                printf(\" \");\n            }\n            printf(\"%d\", atual[i]);\n        }\n        printf(\"\\n\");\n        return 1;\n    }\n    if (restante < 0 || idx == n) {\n        return 0;\n    }\n    int encontrou = 0;\n    atual[tam_atual] = candidates[idx];\n    encontrou += combination_sum(candidates, n, idx, restante - candidates[idx], atual, tam_atual + 1);\n    encontrou += combination_sum(candidates, n, idx + 1, restante, atual, tam_atual);\n    return encontrou;\n}\n\nint main(void) {\n    int n, target;\n    int candidates[20], atual[45];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &candidates[i]) != 1) {\n            return 0;\n        }\n    }\n    if (scanf(\"%d\", &target) != 1) {\n        return 0;\n    }\n    if (combination_sum(candidates, n, 0, target, atual, 0) == 0) {\n        printf(\"NONE\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\n2 3 6 7\n7\n",
+          "saida": "2 2 3\n7\n"
+        },
+        {
+          "entrada": "3\n2 3 5\n8\n",
+          "saida": "2 2 2 2\n2 3 3\n3 5\n"
+        },
+        {
+          "entrada": "1\n2\n1\n",
+          "saida": "NONE\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-006",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 1922 (Count Good Numbers)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-006",
+      "enunciado": "Uma string numérica de comprimento `n` ($1 \\le n \\le 10^{15}$) é considerada boa se os dígitos nos índices pares (`0, 2, 4, ...`) forem pares (`0, 2, 4, 6, 8` — 5 opções) e os dígitos nos índices ímpares (`1, 3, 5, ...`) forem primos (`2, 3, 5, 7` — 4 opções).\n\nImplemente duas funções:\n- `long long mod_pow(long long base, long long exp, long long mod)`: calcula recursivamente $(\\text{base}^{\\text{exp}}) \\bmod \\text{mod}$ em tempo $O(\\log \\text{exp})$;\n- `int count_good_numbers(long long n)`: utiliza `mod_pow` para calcular $(5^{\\lceil n/2 \\rceil} \\cdot 4^{\\lfloor n/2 \\rfloor}) \\bmod (10^9 + 7)$.\n\nNa função `main`, leia `n`, invoque `count_good_numbers(n)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nlong long mod_pow(long long base, long long exp, long long mod) {\n    if (exp == 0) {\n        return 1;\n    }\n    long long metade = mod_pow(base, exp / 2, mod);\n    long long res = (metade * metade) % mod;\n    if (exp % 2 == 1) {\n        res = (res * (base % mod)) % mod;\n    }\n    return res;\n}\n\nint count_good_numbers(long long n) {\n    long long mod = 1000000007LL;\n    long long pares = (n + 1) / 2;\n    long long impares = n / 2;\n    long long ans = (mod_pow(5, pares, mod) * mod_pow(4, impares, mod)) % mod;\n    return (int)ans;\n}\n\nint main(void) {\n    long long n;\n    if (scanf(\"%lld\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", count_good_numbers(n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n",
+          "saida": "5\n"
+        },
+        {
+          "entrada": "4\n",
+          "saida": "400\n"
+        },
+        {
+          "entrada": "50\n",
+          "saida": "564908303\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-007",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "matriz",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 37 (Sudoku Solver)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-007",
+      "enunciado": "Implemente uma função de backtracking recursivo com a assinatura `int solve_sudoku(char board[9][9])` apoiada por uma função auxiliar `int eh_valido(const char board[9][9], int linha, int col, char digito)` que preencha um tabuleiro de Sudoku $9 \\times 9$ válido (onde `'.'` representa células vazias), retornando `1` quando encontrar a solução.\n\nNa função `main`, leia as 9 linhas do tabuleiro, invoque `solve_sudoku(board)` e imprima o tabuleiro resolvido.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint eh_valido(const char board[9][9], int linha, int col, char digito) {\n    int box_r = (linha / 3) * 3;\n    int box_c = (col / 3) * 3;\n    for (int i = 0; i < 9; i++) {\n        if (board[linha][i] == digito || board[i][col] == digito) {\n            return 0;\n        }\n        if (board[box_r + i / 3][box_c + i % 3] == digito) {\n            return 0;\n        }\n    }\n    return 1;\n}\n\nint solve_sudoku(char board[9][9]) {\n    for (int i = 0; i < 9; i++) {\n        for (int j = 0; j < 9; j++) {\n            if (board[i][j] == '.') {\n                for (char d = '1'; d <= '9'; d++) {\n                    if (eh_valido(board, i, j, d)) {\n                        board[i][j] = d;\n                        if (solve_sudoku(board)) {\n                            return 1;\n                        }\n                        board[i][j] = '.';\n                    }\n                }\n                return 0;\n            }\n        }\n    }\n    return 1;\n}\n\nint main(void) {\n    char board[9][9];\n    char linha[16];\n    for (int i = 0; i < 9; i++) {\n        if (scanf(\"%15s\", linha) != 1) {\n            return 0;\n        }\n        for (int j = 0; j < 9; j++) {\n            board[i][j] = linha[j];\n        }\n    }\n    solve_sudoku(board);\n    for (int i = 0; i < 9; i++) {\n        for (int j = 0; j < 9; j++) {\n            printf(\"%c\", board[i][j]);\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "53..7....\n6..195...\n.98....6.\n8...6...3\n4..8.3..1\n7...2...6\n.6....28.\n...419..5\n....8..79\n",
+          "saida": "534678912\n672195348\n198342567\n859761423\n426853791\n713924856\n961537284\n287419635\n345286179\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MD-008",
+      "eixo": "E4",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "for",
+        "funcao",
+        "if",
+        "ponteiro",
+        "stdlib.h",
+        "string",
+        "string.h",
+        "vetor"
+      ],
+      "origem": "HackerRank — Sorting Array of Strings",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MD-008",
+      "enunciado": "Implemente quatro funções de comparação de strings e uma função genérica de ordenação que recebe um **ponteiro para função** comparadora:\n- `int lexicographic_sort(const char *a, const char *b)`: retorna `1` se `a` deve vir depois de `b` em ordem lexicográfica crescente (`strcmp(a, b) > 0`);\n- `int lexicographic_sort_reverse(const char *a, const char *b)`: retorna `1` se `a` deve vir depois de `b` em ordem lexicográfica decrescente (`strcmp(a, b) < 0`);\n- `int sort_by_length(const char *a, const char *b)`: ordena por comprimento crescente (desempatando por `lexicographic_sort`);\n- `int sort_by_number_of_distinct_characters(const char *a, const char *b)`: ordena pela quantidade crescente de caracteres distintos (desempatando por `lexicographic_sort`);\n- `void string_sort(char **arr, int len, int (*cmp_func)(const char *a, const char *b))`: ordena o vetor de strings `arr` utilizando o ponteiro de função `cmp_func`.\n\nNa função `main`, leia `n` ($1 \\le n \\le 50$), aloque dinamicamente o vetor de strings com `malloc`, execute `string_sort` com cada um dos quatro comparadores imprimindo o vetor após cada ordenação (separado por linha em branco) e libere toda a memória alocada com `free`.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint lexicographic_sort(const char *a, const char *b) {\n    return strcmp(a, b) > 0;\n}\n\nint lexicographic_sort_reverse(const char *a, const char *b) {\n    return strcmp(a, b) < 0;\n}\n\nint sort_by_length(const char *a, const char *b) {\n    size_t la = strlen(a);\n    size_t lb = strlen(b);\n    if (la != lb) {\n        return la > lb;\n    }\n    return lexicographic_sort(a, b);\n}\n\nint contar_distintos(const char *s) {\n    int freq[256] = {0};\n    int distintos = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        unsigned char c = (unsigned char)s[i];\n        if (!freq[c]) {\n            freq[c] = 1;\n            distintos++;\n        }\n    }\n    return distintos;\n}\n\nint sort_by_number_of_distinct_characters(const char *a, const char *b) {\n    int da = contar_distintos(a);\n    int db = contar_distintos(b);\n    if (da != db) {\n        return da > db;\n    }\n    return lexicographic_sort(a, b);\n}\n\nvoid string_sort(char **arr, int len, int (*cmp_func)(const char *a, const char *b)) {\n    for (int i = 0; i < len - 1; i++) {\n        for (int j = 0; j < len - 1 - i; j++) {\n            if (cmp_func(arr[j], arr[j + 1])) {\n                char *tmp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = tmp;\n            }\n        }\n    }\n}\n\nvoid imprimir_vetor(char **arr, int n) {\n    for (int i = 0; i < n; i++) {\n        printf(\"%s\\n\", arr[i]);\n    }\n}\n\nint main(void) {\n    int n;\n    char buf[105];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    char **arr = (char **)malloc((size_t)n * sizeof(char *));\n    if (arr == NULL) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%100s\", buf) != 1) {\n            return 0;\n        }\n        arr[i] = (char *)malloc(strlen(buf) + 1);\n        strcpy(arr[i], buf);\n    }\n    string_sort(arr, n, lexicographic_sort);\n    imprimir_vetor(arr, n);\n    printf(\"\\n\");\n    string_sort(arr, n, lexicographic_sort_reverse);\n    imprimir_vetor(arr, n);\n    printf(\"\\n\");\n    string_sort(arr, n, sort_by_length);\n    imprimir_vetor(arr, n);\n    printf(\"\\n\");\n    string_sort(arr, n, sort_by_number_of_distinct_characters);\n    imprimir_vetor(arr, n);\n    for (int i = 0; i < n; i++) {\n        free(arr[i]);\n    }\n    free(arr);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\nwkue\nqoi\nsbv\nfe\n",
+          "saida": "fe\nqoi\nsbv\nwkue\n\nwkue\nsbv\nqoi\nfe\n\nfe\nqoi\nsbv\nwkue\n\nfe\nqoi\nsbv\nwkue\n"
+        }
+      ]
+    }
+  ]
+}
