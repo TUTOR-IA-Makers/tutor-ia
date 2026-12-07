@@ -10,8 +10,7 @@
       "estruturas": [
         "funcao",
         "if",
-        "recursao",
-        "ternario"
+        "recursao"
       ],
       "origem": "LeetCode — Problema 326 (Power of Three)",
       "direitos_restritos": true,
@@ -111,7 +110,6 @@
         "if",
         "string",
         "string.h",
-        "ternario",
         "while"
       ],
       "origem": "LeetCode — Problema 125 (Valid Palindrome)",

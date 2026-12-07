@@ -223,7 +223,6 @@
       "nivel": "D",
       "estruturas": [
         "else",
-        "for",
         "funcao",
         "if",
         "passagem por referencia",

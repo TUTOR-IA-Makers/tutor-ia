@@ -203,8 +203,7 @@
       "estruturas": [
         "funcao",
         "if",
-        "recursao",
-        "ternario"
+        "recursao"
       ],
       "origem": "LeetCode — Problema 231 (Power of Two)",
       "direitos_restritos": true,
