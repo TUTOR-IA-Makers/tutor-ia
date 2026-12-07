@@ -156,7 +156,13 @@ Uma violação é `200` com `satisfied: false`: a etapa registra, não recusa. E
 **Etapa 3.** Corpo: `{"run_id": "...", "qty": 10}`. `qty` vai de 1 a 100, padrão 10. Requer as etapas 1 e 2 (a 2b não é exigida pelas rotas RPC).
 
 ```json title="200"
-{ "run_id": "20260918T221305Z-1a2b3c4d", "inputs": ["3\n10\n20\n30\n", "1\n5\n"] }
+{
+  "run_id": "20260918T221305Z-1a2b3c4d",
+  "inputs": [
+    { "entrada": "3\n10\n20\n30\n", "categoria": "tipico" },
+    { "entrada": "1\n5\n", "categoria": "limite" }
+  ]
+}
 ```
 
 `qty` é um máximo: podem vir menos entradas. Lista vazia é válida (o programa não lê `stdin`). Erros: `422`, `404`, `409`, `502`, `503`.
@@ -166,7 +172,7 @@ Uma violação é `200` com `satisfied: false`: a etapa registra, não recusa. E
 **Etapa 4.** Corpo: `{"run_id": "..."}`. Requer as etapas 2 e 3 e `gcc` no `PATH`. Não chama o modelo. É a etapa que verifica a questão: se a solução não compila ou não termina numa entrada, a questão passa a `FALHOU_VERIFICACAO`; chamar de novo numa questão nesse estado a devolve a `GERANDO` antes de tentar.
 
 ```json title="200"
-{ "run_id": "20260918T221305Z-1a2b3c4d", "testcases": [{ "input": "1\n5\n", "output": "5\n", "category": null, "visibility": "publico" }] }
+{ "run_id": "20260918T221305Z-1a2b3c4d", "testcases": [{ "input": "1\n5\n", "output": "5\n", "category": "limite", "visibility": "publico" }] }
 ```
 
 `output` é o `stdout` real do binário. `category` e `visibility` são os [rótulos do caso](#rotulos-dos-casos). Saídas vazias não são erro — geralmente indicam entradas no formato errado. Erros: `404`, `409`, `422` (não compila, entrada que não termina, ou `gcc` ausente).
@@ -219,8 +225,8 @@ Todas as etapas em sequência, a 2b inclusive, numa execução nova (ou na indic
   "statement": { "name": "Soma dos numeros pares", "statement": "..." },
   "code": "#include <stdio.h>\n...",
   "scope": { "analyzer": "tree-sitter-c 0.24.2", "detected": { "for": [6] }, "checks": [], "syntax_errors": false, "satisfied": true },
-  "inputs": ["5\n1\n2\n3\n4\n5\n"],
-  "testcases": [{ "input": "5\n1\n2\n3\n4\n5\n", "output": "6\n", "category": null, "visibility": "privado" }]
+  "inputs": [{ "entrada": "5\n1\n2\n3\n4\n5\n", "categoria": "tipico" }],
+  "testcases": [{ "input": "5\n1\n2\n3\n4\n5\n", "output": "6\n", "category": "tipico", "visibility": "privado" }]
 }
 ```
 
@@ -242,15 +248,9 @@ Devolve numa chamada o que a tela de revisão precisa: estado, enunciado, soluç
   "run_id": "20260918T221305Z-1a2b3c4d",
   "state": "GERADA",
   "statement": { "name": "Soma de dois numeros", "statement": "..." },
-  "code": "#include <stdio.h>
-...",
-  "inputs": ["1
-2
-"],
-  "testcases": [{ "input": "1
-2
-", "output": "3
-" }],
+  "code": "#include <stdio.h>\n...",
+  "inputs": [{ "entrada": "1\n2\n", "categoria": "tipico" }],
+  "testcases": [{ "input": "1\n2\n", "output": "3\n" }],
   "metadata": { "run_id": "...", "created_at": "...", "steps": [], "reviewed": false, "approved_by": null, "approved_at": null }
 }
 ```
@@ -651,8 +651,8 @@ Cada caso de teste tem dois rótulos (G1-4), em `test_cases[]` de [`GET /api/v1/
 
 | Campo | Valores | Efeito |
 | --- | --- | --- |
-| `category` | `tipico`, `limite`, `borda`, `invalido` ou `null` | Só informativo por enquanto. `null` até alguém classificar: a etapa 3 ainda não classifica as entradas (G2-5, <span class="ce-badge ce-status--planned">Planejado</span>), então todo caso gerado nasce `null` |
-| `visibility` | `publico`, `privado` | No XML, `publico` é exemplo para o aluno (`useasexample="1"`, `display` `SHOW`) e `privado` fica oculto (`useasexample="0"`, `display` `HIDE`) |
+| `category` | `tipico`, `limite`, `borda`, `invalido` ou `null` | Classificada automaticamente na etapa 3 (`POST /gen_inputs`, G2-5) e propagada para o caso de teste; execuções antigas sem rótulo mantêm `null` até o professor editar |
+ `visibility` | `publico`, `privado` | No XML, `publico` é exemplo para o aluno (`useasexample="1"`, `display` `SHOW`) e `privado` fica oculto (`useasexample="0"`, `display` `HIDE`) |
 
 **Padrão.** Um caso gerado recebe a visibilidade pela posição: os três primeiros são `publico`, mas nunca o último. Assim uma questão com dois ou mais casos já nasce aprovável. Casos gravados antes dos rótulos existirem são lidos com a mesma regra. Editar a entrada, editar a solução ou remover outro caso mantém os rótulos.
 
