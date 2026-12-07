@@ -2,7 +2,7 @@ import type { QuestionStatus } from './question'
 
 export type StatusTone = 'info' | 'warning' | 'success' | 'danger' | 'neutral'
 export type QuestionAction =
-  'follow' | 'review' | 'edit' | 'approve' | 'reject' | 'regenerate' | 'export'
+  'follow' | 'review' | 'edit' | 'approve' | 'reject' | 'regenerate' | 'export' | 'delete'
 
 interface StatusPresentation {
   label: string
@@ -17,25 +17,25 @@ export const STATUS: Record<QuestionStatus, StatusPresentation> = {
     label: 'Aguardando revisão',
     tone: 'warning',
     cardAction: 'Revisar',
-    actions: ['review', 'edit', 'approve', 'reject', 'regenerate'],
+    actions: ['review', 'edit', 'approve', 'reject', 'regenerate', 'delete'],
   },
   FALHOU_VERIFICACAO: {
     label: 'Falhou na verificação',
     tone: 'danger',
     cardAction: 'Ver falha',
-    actions: ['regenerate'],
+    actions: ['regenerate', 'delete'],
   },
   APROVADA: {
     label: 'Aprovada',
     tone: 'success',
     cardAction: 'Ver questão',
-    actions: ['export'],
+    actions: ['export', 'delete'],
   },
   REJEITADA: {
     label: 'Rejeitada',
     tone: 'neutral',
     cardAction: 'Ver questão',
-    actions: ['regenerate'],
+    actions: ['regenerate', 'delete'],
   },
 }
 

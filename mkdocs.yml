@@ -124,6 +124,7 @@ nav:
       - Rodar com Docker: guides/docker.md
       - Deploy: guides/deploy.md
       - Importar no Moodle: guides/import-into-moodle.md
+      - Enviar ao Aprender 3 pela extensão: guides/aprender-extension.md
       - Pedir acesso: guides/request-access.md
   - Arquitetura:
       - architecture/index.md
@@ -158,6 +159,7 @@ nav:
           - 0023 — Regenerate on scope violation: adr/0023-regenerate-on-scope-violation.md
           - 0024 — Only approved questions become XML: adr/0024-only-approved-questions-become-xml.md
           - 0025 — Structure rules stated as lists: adr/0025-structure-rules-stated-as-lists.md
+          - 0026 — Extension imports XML into Aprender 3: adr/0026-browser-extension-attaches-xml-to-aprender.md
           - Modelo: adr/0000-template.md
   - Design:
       - Identidade visual: design/identidade.md

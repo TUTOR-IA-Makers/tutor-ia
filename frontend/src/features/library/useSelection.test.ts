@@ -23,4 +23,14 @@ describe('useSelection', () => {
     })
     expect(result.current.isSelected('b')).toBe(false)
   })
+
+  it('seleciona todas as selecionáveis de uma vez', () => {
+    const { result } = renderHook(() => useSelection(['a', 'b', 'c']))
+    expect(result.current.allSelected).toBe(false)
+    act(() => {
+      result.current.selectAll()
+    })
+    expect(result.current.selected).toEqual(['a', 'b', 'c'])
+    expect(result.current.allSelected).toBe(true)
+  })
 })

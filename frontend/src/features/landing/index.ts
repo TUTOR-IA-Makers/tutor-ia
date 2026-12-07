@@ -1,5 +1,4 @@
 export { ANALYTICS_EVENT, trackEvent, type LandingEvent } from './analytics'
-export { ClosingCall } from './ClosingCall'
 export { Demo } from './Demo'
 export { ExecutionProof } from './ExecutionProof'
 export { ExternalButtonLink } from './ExternalButtonLink'

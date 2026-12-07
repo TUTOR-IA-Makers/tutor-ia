@@ -1,7 +1,5 @@
 import { Link, Outlet } from 'react-router'
-import logo from '@/assets/brand/logo.svg'
-import logoMono from '@/assets/brand/logo-mono.svg'
-import { SkipLink } from '@/components/ui'
+import { Brand, SkipLink } from '@/components/ui'
 import { ACCESS_URL, DOCS_URL, ExternalButtonLink, REPOSITORY_URL } from '@/features/landing'
 import { MAIN_CONTENT_ID } from './RootLayout'
 import styles from './PublicLayout.module.css'
@@ -15,8 +13,7 @@ export function PublicLayout() {
       <header className={styles.header}>
         <div className={styles.bar}>
           <Link to="/" className={styles.brand}>
-            <img src={logo} alt="" width={38} height={24} className={styles.logo} />
-            <span className={styles.brandName}>Milani</span>
+            <Brand compact />
           </Link>
           <nav aria-label="Seções da página" className={styles.nav}>
             <ul className={styles.list}>
@@ -53,8 +50,7 @@ export function PublicLayout() {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <p className={styles.footerBrand}>
-            <img src={logoMono} alt="" width={38} height={24} className={styles.logo} />
-            <span>Milani</span>
+            <Brand tone="white" tagline size="lg" />
           </p>
           <ul className={styles.footerLinks}>
             <li>

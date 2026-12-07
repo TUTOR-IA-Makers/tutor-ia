@@ -16,7 +16,10 @@ function seed(id: string): Question {
 
 function renderReview(question: Question, path = '/questoes/x', services = withQuestions({})) {
   return renderRoutes(
-    [{ path: '/questoes/:id', element: <ReviewView question={question} /> }],
+    [
+      { path: '/questoes/:id', element: <ReviewView question={question} /> },
+      { path: '/biblioteca', element: <p>Biblioteca</p> },
+    ],
     path,
     { services },
   )
@@ -42,6 +45,27 @@ describe('ReviewView', () => {
     expect(
       within(panel).getByText('Compilação bem-sucedida, sem advertências.'),
     ).toBeInTheDocument()
+  })
+
+  it('mostra os três primeiros casos de teste como exemplos de entrada e saída', () => {
+    const question = seed('q-0142')
+    expect(question.testCases.length).toBeGreaterThan(3)
+    renderReview(question)
+    question.testCases.slice(0, 3).forEach((testCase, index) => {
+      const number = String(index + 1)
+      expect(screen.getByLabelText(`Entrada do exemplo ${number}`)).toHaveTextContent(
+        testCase.input.trim(),
+      )
+      expect(screen.getByLabelText(`Saída do exemplo ${number}`)).toHaveTextContent(
+        testCase.expectedOutput.trim(),
+      )
+    })
+    expect(screen.queryByLabelText('Entrada do exemplo 4')).toBeNull()
+  })
+
+  it('sem casos de teste, explica que os exemplos ainda vão aparecer', () => {
+    renderReview({ ...seed('q-0142'), testCases: [] })
+    expect(screen.getByText(/aparecem aqui quando os casos de teste forem gerados/)).toBeVisible()
   })
 
   it('tem só duas abas e junta casos de teste e restrições', async () => {
@@ -120,6 +144,40 @@ describe('ReviewView', () => {
       expect(reject).toHaveBeenCalledWith('q-0142')
     })
     expect(await screen.findByText('Questão rejeitada')).toBeInTheDocument()
+  })
+
+  it('pede confirmação, exclui a questão e volta à biblioteca', async () => {
+    const user = userEvent.setup()
+    const { services, router } = renderReview(seed('q-0138'), '/questoes/q-0138')
+    const remove = vi.spyOn(services.questions, 'remove')
+    await user.click(screen.getByRole('button', { name: 'Excluir questão' }))
+    const dialog = screen.getByRole('dialog', { name: 'Excluir questão?' })
+    expect(dialog).toHaveTextContent('não pode ser recuperada')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(remove).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Excluir questão' }))
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir questão' }),
+    )
+    expect(remove).toHaveBeenCalledWith('q-0138')
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/biblioteca')
+    })
+    expect(await screen.findByText('Questão excluída')).toBeInTheDocument()
+    await expect(services.questions.get('q-0138')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('mostra a recusa da exclusão e fica na questão', async () => {
+    const user = userEvent.setup()
+    const remove = () => Promise.reject(new HttpError(409, 'ainda gerando'))
+    const { router } = renderReview(seed('q-0142'), '/questoes/q-0142', withQuestions({ remove }))
+    await user.click(screen.getByRole('button', { name: 'Excluir questão' }))
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir questão' }),
+    )
+    expect(await screen.findByText('A questão mudou de estado')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/questoes/q-0142')
   })
 
   it('mostra em qual etapa falhou, a causa e o que fazer, e oferece gerar de novo', async () => {

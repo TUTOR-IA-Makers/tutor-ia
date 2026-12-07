@@ -4,6 +4,9 @@
 
 <span class="ce-badge ce-status--done">Implementado</span> Exportação de uma questão por vez: a etapa 5 devolve o XML na resposta, sem gravar arquivo no servidor. Só questões aprovadas são exportadas (G3-4), e os casos de teste privados saem ocultos (G1-4). Download pela interface e exportação de várias questões num XML só estão <span class="ce-badge ce-status--planned">Planejados</span> ([Roadmap](../product/roadmap.md#revisao-e-aprovacao)).
 
+!!! tip "Atalho"
+    Com a [extensão do Aprender 3](aprender-extension.md), a página de importação do curso já abre com o arquivo anexado.
+
 ## Pré-requisito
 
 O plugin **CodeRunner** precisa estar instalado no Moodle de destino. Sem ele, a importação falha com "tipo de questão desconhecido".

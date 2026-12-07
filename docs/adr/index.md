@@ -36,6 +36,7 @@
 | [0023](0023-regenerate-on-scope-violation.md) | A solution that violates the scope is regenerated, then fails verification | Proposed |
 | [0024](0024-only-approved-questions-become-xml.md) | Only an approved question becomes XML; step 5 completes the run and renders nothing | Proposed |
 | [0025](0025-structure-rules-stated-as-lists.md) | Prompts state the three structure lists; a structure nobody named is free | Proposed |
+| [0026](0026-browser-extension-attaches-xml-to-aprender.md) | A browser extension imports the exported XML into an Aprender 3 course, and stops at the first check that fails | Proposed |
 
 Para escrever uma nova, ver [`.agents/workflows/add-adr.md`](https://github.com/HugoRosa29/coderunner_v2/blob/main/.agents/workflows/add-adr.md) e o [modelo](0000-template.md).
 

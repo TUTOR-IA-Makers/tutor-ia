@@ -18,17 +18,8 @@
 .brand {
   display: inline-flex;
   align-self: flex-start;
-  align-items: center;
-  gap: var(--space-3);
   color: var(--color-on-fill);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
   text-decoration: none;
-}
-
-.logo {
-  width: var(--size-logo);
-  height: auto;
 }
 
 .copy {

@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from codeexpert.errors import (
     AccountRefusedError,
+    BatchTooLargeError,
     CodeExpertError,
     CompilationError,
     ConfigurationError,
@@ -44,6 +45,7 @@ STATUS_BY_ERROR: list[tuple[type[CodeExpertError], int]] = [
     (CompilationError, 422),  # the generated artefact is unusable
     (ExecutionError, 422),
     (ScopeViolationError, 422),
+    (BatchTooLargeError, 422),  # the request itself can never be satisfied
 ]
 
 
