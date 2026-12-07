@@ -1,0 +1,8 @@
+id: "E4-MF-006"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+  - "ternario"
+origem: "LeetCode — Problema 2413 (Smallest Even Multiple)"
+direitos_restritos: true

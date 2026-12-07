@@ -1,0 +1,9 @@
+id: "E3-MF-004"
+eixo: "E3"
+nivel: "MF"
+estruturas:
+  - "string"
+  - "string.h"
+  - "ternario"
+origem: "Beecrowd (URI Online Judge) — Problema 3224 (Aaah!)"
+direitos_restritos: true

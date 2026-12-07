@@ -1,0 +1,7 @@
+id: "E4-MF-005"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+origem: "LeetCode — Problema 2769 (Find the Maximum Achievable Number)"
+direitos_restritos: true

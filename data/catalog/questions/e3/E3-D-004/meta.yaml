@@ -1,0 +1,12 @@
+id: "E3-D-004"
+eixo: "E3"
+nivel: "D"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "matriz"
+  - "ternario"
+  - "while"
+origem: "Beecrowd (URI Online Judge) — Problema 1478 (Matriz Quadrada II)"
+direitos_restritos: true
