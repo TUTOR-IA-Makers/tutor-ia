@@ -213,7 +213,7 @@
       "direitos_restritos": true,
       "path": "questions/e3/E3-D-008",
       "enunciado": "Xenia, a matemática iniciante, está aprendendo a somar números. O professor escreveu uma soma contendo apenas os algarismos `1`, `2` e `3` separados pelo sinal `+` (por exemplo, `3+2+1`). Porém, Xenia só consegue calcular a soma se os números estiverem em ordem não decrescente (`1+2+3`).\n\nEscreva um programa em C que leia a string representando a soma (de 1 a 100 caracteres, sem espaços) e imprima a nova soma com os números reorganizados em ordem não decrescente.\n",
-      "solucao_referencia": "#include <stdio.h>\n\nint main(void) {\n    char s[105];\n    if (scanf(\"%100s\", s) != 1) {\n        return 0;\n    }\n    for (char *p = s; *p != '\\0'; p += 2) {\n        for (char *q = p + 2; *q != '\\0'; q += 2) {\n            if (*q < *p) {\n                char tmp = *p;\n                *p = *q;\n                *q = tmp;\n            }\n        }\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[105];\n    if (scanf(\"%100s\", s) != 1) {\n        return 0;\n    }\n    size_t len = strlen(s);\n    for (size_t i = 0; i < len; i += 2) {\n        for (size_t j = i + 2; j < len; j += 2) {\n            if (*(s + j) < *(s + i)) {\n                char tmp = *(s + i);\n                *(s + i) = *(s + j);\n                *(s + j) = tmp;\n            }\n        }\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n",
       "casos_teste": [
         {
           "entrada": "3+2+1\n",
