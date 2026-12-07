@@ -1,0 +1,9 @@
+id: "E4-F-004"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "HackerRank — Calculate the Nth term"
+direitos_restritos: true

@@ -1,0 +1,10 @@
+id: "E3-M-003"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "for"
+  - "if"
+  - "matriz"
+  - "ternario"
+origem: "Codeforces — Problema 263A (Beautiful Matrix)"
+direitos_restritos: true

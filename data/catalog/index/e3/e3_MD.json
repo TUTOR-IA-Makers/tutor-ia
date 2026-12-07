@@ -1,0 +1,261 @@
+{
+  "eixo": "E3",
+  "nivel": "MD",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E3-MD-001",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "break",
+        "else",
+        "for",
+        "if",
+        "ponteiro",
+        "struct"
+      ],
+      "origem": "Codeforces — Problema 230A (Dragons)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-001",
+      "enunciado": "Kirito está preso em um nível de um MMORPG e precisa derrotar `n` dragões para avançar. Kirito começa com força inicial `s`. O `i`-ésimo dragão possui força `x_i`: se Kirito duelar com ele tendo força estritamente maior que `x_i`, ele derrota o dragão e ganha um bônus de força `y_i`; caso contrário, Kirito é derrotado.\n\nKirito pode enfrentar os dragões em qualquer ordem. Escreva um programa em C que leia dois inteiros `s` e `n` ($1 \\le s \\le 10^4$, $1 \\le n \\le 10^3$) e, nas `n` linhas seguintes, dois inteiros `x_i` e `y_i` ($1 \\le x_i \\le 10^4$, $0 \\le y_i \\le 10^4$) representando cada dragão. Imprima `YES` se Kirito puder derrotar todos os dragões, ou `NO` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct Dragao {\n    int forca;\n    int bonus;\n};\n\nint main(void) {\n    int s, n;\n    if (scanf(\"%d %d\", &s, &n) != 2) {\n        return 0;\n    }\n    struct Dragao *dragoes = malloc((size_t)n * sizeof(*dragoes));\n    if (dragoes == NULL) {\n        return 0;\n    }\n    for (struct Dragao *p = dragoes; p < dragoes + n; p++) {\n        if (scanf(\"%d %d\", &p->forca, &p->bonus) != 2) {\n            free(dragoes);\n            return 0;\n        }\n    }\n    for (int i = 0; i < n - 1; i++) {\n        for (struct Dragao *p = dragoes; p < dragoes + n - 1 - i; p++) {\n            if (p->forca > (p + 1)->forca) {\n                struct Dragao tmp = *p;\n                *p = *(p + 1);\n                *(p + 1) = tmp;\n            }\n        }\n    }\n    int venceu = 1;\n    for (const struct Dragao *p = dragoes; p < dragoes + n; p++) {\n        if (s > p->forca) {\n            s += p->bonus;\n        } else {\n            venceu = 0;\n            break;\n        }\n    }\n    free(dragoes);\n    if (venceu) {\n        printf(\"YES\\n\");\n    } else {\n        printf(\"NO\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2 2\n1 99\n100 0\n",
+          "saida": "YES\n"
+        },
+        {
+          "entrada": "10 1\n100 100\n",
+          "saida": "NO\n"
+        },
+        {
+          "entrada": "5 3\n12 4\n4 5\n9 3\n",
+          "saida": "YES\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-002",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "break",
+        "else",
+        "for",
+        "funcao",
+        "if",
+        "ponteiro",
+        "stdlib.h",
+        "struct"
+      ],
+      "origem": "Codeforces — Problema 456A (Laptops)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-002",
+      "enunciado": "Dima e Alex discutem sobre a relação entre preço e qualidade de notebooks. Dima afirma que quanto mais caro um notebook, maior é a sua qualidade. Alex discorda e acredita que existem dois notebooks em que o primeiro é estritamente mais barato que o segundo, mas possui qualidade estritamente superior.\n\nEscreva um programa em C que leia um inteiro `n` ($1 \\le n \\le 100000$) e, nas `n` linhas seguintes, dois inteiros `a_i` e `b_i` ($1 \\le a_i, b_i \\le n$) indicando o preço e a qualidade do `i`-ésimo notebook. Imprima `Happy Alex` se Alex estiver certo, ou `Poor Alex` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct Laptop {\n    int preco;\n    int qualidade;\n};\n\nint cmp_laptop(const void *a, const void *b) {\n    const struct Laptop *la = (const struct Laptop *)a;\n    const struct Laptop *lb = (const struct Laptop *)b;\n    if (la->preco != lb->preco) {\n        return (la->preco > lb->preco) - (la->preco < lb->preco);\n    }\n    return (la->qualidade > lb->qualidade) - (la->qualidade < lb->qualidade);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    struct Laptop *lista = malloc((size_t)n * sizeof(*lista));\n    if (lista == NULL) {\n        return 0;\n    }\n    for (struct Laptop *p = lista; p < lista + n; p++) {\n        if (scanf(\"%d %d\", &p->preco, &p->qualidade) != 2) {\n            free(lista);\n            return 0;\n        }\n    }\n    qsort(lista, (size_t)n, sizeof(*lista), cmp_laptop);\n    int happy = 0;\n    int max_qual = lista[0].qualidade;\n    int preco_atual = lista[0].preco;\n    int max_anteriores = -1;\n    for (const struct Laptop *p = lista; p < lista + n; p++) {\n        if (p->preco > preco_atual) {\n            if (max_qual > max_anteriores) {\n                max_anteriores = max_qual;\n            }\n            preco_atual = p->preco;\n            max_qual = p->qualidade;\n        } else if (p->qualidade > max_qual) {\n            max_qual = p->qualidade;\n        }\n        if (max_anteriores != -1 && p->qualidade < max_anteriores) {\n            happy = 1;\n            break;\n        }\n    }\n    free(lista);\n    if (happy) {\n        printf(\"Happy Alex\\n\");\n    } else {\n        printf(\"Poor Alex\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2\n1 2\n2 1\n",
+          "saida": "Happy Alex\n"
+        },
+        {
+          "entrada": "3\n1 1\n2 2\n3 3\n",
+          "saida": "Poor Alex\n"
+        },
+        {
+          "entrada": "4\n3 1\n1 3\n2 2\n4 4\n",
+          "saida": "Happy Alex\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-003",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "for",
+        "if",
+        "ponteiro",
+        "struct"
+      ],
+      "origem": "Codeforces — Problema 268A (Games)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-003",
+      "enunciado": "Manao trabalha em uma liga esportiva com `n` equipes. Cada equipe possui dois uniformes: um para jogos em casa (de cor `h_i`) e outro para jogos como visitante (de cor `a_i`). No campeonato, cada equipe disputa exatamente uma partida em casa contra cada uma das outras `n - 1` equipes. Sempre que a cor do uniforme de casa da equipe mandante coincidir com a cor do uniforme de visitante da equipe adversária, a equipe mandante precisará jogar usando seu uniforme de visitante.\n\nEscreva um programa em C que leia um inteiro `n` ($2 \\le n \\le 30$) e, nas `n` linhas seguintes, dois inteiros `h_i` e `a_i` ($1 \\le h_i, a_i \\le 100$) para cada equipe, e imprima quantas vezes uma equipe mandante jogará com o uniforme de visitante.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct Uniforme {\n    int casa;\n    int visitante;\n};\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    struct Uniforme *equipes = malloc((size_t)n * sizeof(*equipes));\n    if (equipes == NULL) {\n        return 0;\n    }\n    for (struct Uniforme *p = equipes; p < equipes + n; p++) {\n        if (scanf(\"%d %d\", &p->casa, &p->visitante) != 2) {\n            free(equipes);\n            return 0;\n        }\n    }\n    int conflitos = 0;\n    for (const struct Uniforme *mandante = equipes; mandante < equipes + n; mandante++) {\n        for (const struct Uniforme *adversario = equipes; adversario < equipes + n; adversario++) {\n            if (mandante != adversario && mandante->casa == adversario->visitante) {\n                conflitos++;\n            }\n        }\n    }\n    free(equipes);\n    printf(\"%d\\n\", conflitos);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n1 2\n2 4\n3 4\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "4\n100 42\n42 100\n5 42\n100 5\n",
+          "saida": "5\n"
+        },
+        {
+          "entrada": "2\n1 2\n1 2\n",
+          "saida": "0\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-004",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "break",
+        "else",
+        "for",
+        "if",
+        "ponteiro",
+        "string",
+        "string.h",
+        "struct"
+      ],
+      "origem": "Codeforces — Problema 43A (Football)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-004",
+      "enunciado": "Um dia Vasya decidiu assistir a uma partida de futebol, mas acabou perdendo o início e chegou apenas no final do jogo, encontrando a súmula com a descrição de todos os `n` gols marcados (cada linha da súmula contém o nome da equipe que marcou o respectivo gol). Sabe-se que o jogo não terminou empatado e que havia no máximo duas equipes em campo.\n\nEscreva um programa em C que leia um inteiro `n` ($1 \\le n \\le 100$) e, nas `n` linhas seguintes, o nome da equipe que marcou cada gol (uma string não vazia de até 10 letras latinas maiúsculas), e imprima o nome da equipe vencedora.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct Time {\n    char nome[15];\n    int gols;\n};\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    struct Time *times = malloc((size_t)n * sizeof(*times));\n    if (times == NULL) {\n        return 0;\n    }\n    int qtd_times = 0;\n    char leitura[15];\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%10s\", leitura) != 1) {\n            free(times);\n            return 0;\n        }\n        struct Time *encontrado = NULL;\n        for (struct Time *p = times; p < times + qtd_times; p++) {\n            if (strcmp(p->nome, leitura) == 0) {\n                encontrado = p;\n                break;\n            }\n        }\n        if (encontrado != NULL) {\n            encontrado->gols++;\n        } else {\n            strcpy(times[qtd_times].nome, leitura);\n            times[qtd_times].gols = 1;\n            qtd_times++;\n        }\n    }\n    const struct Time *vencedor = times;\n    for (const struct Time *p = times + 1; p < times + qtd_times; p++) {\n        if (p->gols > vencedor->gols) {\n            vencedor = p;\n        }\n    }\n    printf(\"%s\\n\", vencedor->nome);\n    free(times);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\nABC\n",
+          "saida": "ABC\n"
+        },
+        {
+          "entrada": "5\nA\nABA\nABA\nA\nA\n",
+          "saida": "A\n"
+        },
+        {
+          "entrada": "4\nBRA\nARG\nARG\nARG\n",
+          "saida": "ARG\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-005",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "else",
+        "for",
+        "if",
+        "ponteiro"
+      ],
+      "origem": "Codeforces — Problema 381A (Sereja and Dima)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-005",
+      "enunciado": "Sereja e Dima jogam um jogo com `n` cartas dispostas em uma fileira, cada uma contendo um número inteiro positivo distinto. Os jogadores se alternam em turnos, começando por Sereja. Em cada turno, o jogador pode pegar apenas a carta mais à esquerda ou a carta mais à direita da fileira restante, escolhendo sempre aquela que possuir o maior valor. O jogo termina quando não restarem mais cartas.\n\nEscreva um programa em C que leia um inteiro `n` ($1 \\le n \\le 1000$) e os `n` números das cartas da esquerda para a direita (inteiros distintos entre 1 e 1000), e imprima dois inteiros separados por espaço: a pontuação final de Sereja e a pontuação final de Dima.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    int *cartas = malloc((size_t)n * sizeof(*cartas));\n    if (cartas == NULL) {\n        return 0;\n    }\n    for (int *p = cartas; p < cartas + n; p++) {\n        if (scanf(\"%d\", p) != 1) {\n            free(cartas);\n            return 0;\n        }\n    }\n    const int *esq = cartas;\n    const int *dir = cartas + n - 1;\n    int sereja = 0;\n    int dima = 0;\n    for (int turno = 0; turno < n; turno++) {\n        int escolhida;\n        if (*esq > *dir) {\n            escolhida = *esq;\n            esq++;\n        } else {\n            escolhida = *dir;\n            dir--;\n        }\n        if (turno % 2 == 0) {\n            sereja += escolhida;\n        } else {\n            dima += escolhida;\n        }\n    }\n    free(cartas);\n    printf(\"%d %d\\n\", sereja, dima);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\n4 1 2 10\n",
+          "saida": "12 5\n"
+        },
+        {
+          "entrada": "7\n1 2 3 4 5 6 7\n",
+          "saida": "16 12\n"
+        },
+        {
+          "entrada": "1\n42\n",
+          "saida": "42 0\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-006",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "else",
+        "for",
+        "if",
+        "ponteiro",
+        "string",
+        "string.h",
+        "struct",
+        "while"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1258 (Camisetas)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-006",
+      "enunciado": "O professor Rolien organizou a confecção de camisetas para a turma e precisa ordenar a lista de pedidos. Cada pedido contém o nome do estudante, a cor do logo (`branco` ou `vermelho`) e o tamanho da camiseta (`P`, `M` ou `G`). A lista deve ser ordenada primeiramente pela cor em ordem ascendente (`branco` antes de `vermelho`), depois pelo tamanho em ordem descendente de numeração (`P`, seguido de `M`, seguido de `G`) e, em caso de empate em cor e tamanho, pelo nome do estudante em ordem alfabética ascendente.\n\nA entrada contém vários casos de teste, cada um iniciando com um inteiro `N` ($1 \\le N \\le 60$) e encerrando quando `N = 0`. Para cada pedido há duas linhas: a primeira com o nome do estudante e a segunda com a cor e o tamanho. Imprima a lista ordenada no formato `<cor> <tamanho> <nome>`, separando os casos de teste por uma linha em branco.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct Camiseta {\n    char nome[105];\n    char cor[15];\n    char tamanho;\n};\n\nint main(void) {\n    int n;\n    int primeiro_caso = 1;\n    while (scanf(\"%d\", &n) == 1 && n != 0) {\n        int ch = getchar();\n        while (ch != '\\n' && ch != EOF) {\n            ch = getchar();\n        }\n        struct Camiseta *lista = malloc((size_t)n * sizeof(*lista));\n        if (lista == NULL) {\n            return 0;\n        }\n        for (struct Camiseta *p = lista; p < lista + n; p++) {\n            if (fgets(p->nome, sizeof(p->nome), stdin) == NULL) {\n                free(lista);\n                return 0;\n            }\n            p->nome[strcspn(p->nome, \"\\r\\n\")] = '\\0';\n            if (scanf(\"%14s %c\", p->cor, &p->tamanho) != 2) {\n                free(lista);\n                return 0;\n            }\n            ch = getchar();\n            while (ch != '\\n' && ch != EOF) {\n                ch = getchar();\n            }\n        }\n        for (int i = 0; i < n - 1; i++) {\n            for (struct Camiseta *p = lista; p < lista + n - 1 - i; p++) {\n                int trocar = 0;\n                int cmp_cor = strcmp(p->cor, (p + 1)->cor);\n                if (cmp_cor != 0) {\n                    trocar = cmp_cor > 0;\n                } else if (p->tamanho != (p + 1)->tamanho) {\n                    trocar = p->tamanho < (p + 1)->tamanho;\n                } else {\n                    trocar = strcmp(p->nome, (p + 1)->nome) > 0;\n                }\n                if (trocar) {\n                    struct Camiseta tmp = *p;\n                    *p = *(p + 1);\n                    *(p + 1) = tmp;\n                }\n            }\n        }\n        if (!primeiro_caso) {\n            printf(\"\\n\");\n        }\n        primeiro_caso = 0;\n        for (const struct Camiseta *p = lista; p < lista + n; p++) {\n            printf(\"%s %c %s\\n\", p->cor, p->tamanho, p->nome);\n        }\n        free(lista);\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "9\nMaria Jose\nbranco P\nMangojata Mancuda\nvermelho P\nCezar Torres Mo\nbranco P\nBaka Lhau\nvermelho P\nJuJu Mentina\nbranco M\nAmaro Dinha\nvermelho P\nAdabi Finho\nbranco G\nSeverina Rigudinha\nbranco G\nCarlos Chagas Silva\nvermelho P\n3\nMaria Jose\nbranco P\nMangojata Mancuda\nvermelho P\nCezar Torres Mo\nbranco P\n0\n",
+          "saida": "branco P Cezar Torres Mo\nbranco P Maria Jose\nbranco M JuJu Mentina\nbranco G Adabi Finho\nbranco G Severina Rigudinha\nvermelho P Amaro Dinha\nvermelho P Baka Lhau\nvermelho P Carlos Chagas Silva\nvermelho P Mangojata Mancuda\n\nbranco P Cezar Torres Mo\nbranco P Maria Jose\nvermelho P Mangojata Mancuda\n"
+        },
+        {
+          "entrada": "4\nAna Paula\nvermelho G\nBruno Lima\nvermelho M\nCarla Dias\nvermelho P\nDaniel Reis\nbranco G\n0\n",
+          "saida": "branco G Daniel Reis\nvermelho P Carla Dias\nvermelho M Bruno Lima\nvermelho G Ana Paula\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-007",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "else",
+        "for",
+        "funcao",
+        "if",
+        "ponteiro",
+        "stdlib.h"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1259 (Pares e Ímpares)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-007",
+      "enunciado": "Considerando a entrada de valores inteiros não negativos, ordene estes valores segundo o seguinte critério: primeiro os pares em ordem crescente e depois os ímpares em ordem decrescente.\n\nA primeira linha de entrada contém um único inteiro positivo `N` ($1 < N \\le 10^5$) indicando a quantidade de valores que virão a seguir. As próximas `N` linhas contêm, cada uma delas, um valor inteiro não negativo. Apresente todos os valores lidos na entrada segundo a ordem apresentada acima, um valor por linha.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nint cmp_asc(const void *a, const void *b) {\n    int va = *(const int *)a;\n    int vb = *(const int *)b;\n    return (va > vb) - (va < vb);\n}\n\nint cmp_desc(const void *a, const void *b) {\n    int va = *(const int *)a;\n    int vb = *(const int *)b;\n    return (vb > va) - (vb < va);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    int *pares = malloc((size_t)n * sizeof(*pares));\n    int *impares = malloc((size_t)n * sizeof(*impares));\n    if (pares == NULL || impares == NULL) {\n        free(pares);\n        free(impares);\n        return 0;\n    }\n    int qtd_pares = 0;\n    int qtd_impares = 0;\n    for (int i = 0; i < n; i++) {\n        int v;\n        if (scanf(\"%d\", &v) != 1) {\n            free(pares);\n            free(impares);\n            return 0;\n        }\n        if (v % 2 == 0) {\n            *(pares + qtd_pares) = v;\n            qtd_pares++;\n        } else {\n            *(impares + qtd_impares) = v;\n            qtd_impares++;\n        }\n    }\n    qsort(pares, (size_t)qtd_pares, sizeof(*pares), cmp_asc);\n    qsort(impares, (size_t)qtd_impares, sizeof(*impares), cmp_desc);\n    for (const int *p = pares; p < pares + qtd_pares; p++) {\n        printf(\"%d\\n\", *p);\n    }\n    for (const int *p = impares; p < impares + qtd_impares; p++) {\n        printf(\"%d\\n\", *p);\n    }\n    free(pares);\n    free(impares);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "10\n4\n32\n34\n543\n3456\n654\n567\n87\n6789\n98\n",
+          "saida": "4\n32\n34\n98\n654\n3456\n6789\n567\n543\n87\n"
+        },
+        {
+          "entrada": "6\n0\n1\n2\n3\n4\n5\n",
+          "saida": "0\n2\n4\n5\n3\n1\n"
+        }
+      ]
+    },
+    {
+      "id": "E3-MD-008",
+      "eixo": "E3",
+      "nivel": "MD",
+      "estruturas": [
+        "alocacao dinamica",
+        "else",
+        "for",
+        "if",
+        "matriz",
+        "ponteiro",
+        "while"
+      ],
+      "origem": "Beecrowd (URI Online Judge) — Problema 1827 (Matriz Quadrada IV)",
+      "direitos_restritos": true,
+      "path": "questions/e3/E3-MD-008",
+      "enunciado": "Neste trabalho seu objetivo é ler um valor inteiro ímpar `N` ($5 \\le N \\le 101$) que corresponde ao tamanho da matriz quadrada que será construída. A matriz deve ser preenchida obedecendo às seguintes prioridades: a parte externa é preenchida com `0`; a diagonal principal é preenchida com `2`; a diagonal secundária é preenchida com `3`; a submatriz interna que começa na posição `N / 3` (linha e coluna) e vai até `N - 1 - N / 3` sobrescreve os valores anteriores com `1`; e o elemento central exato da matriz sobrescreve seu valor com `4`.\n\nA entrada contém vários casos de teste até o final do arquivo (EOF). Para cada caso, imprima a matriz resultante sem espaços entre os elementos da mesma linha, seguida de uma linha em branco após cada matriz.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    while (scanf(\"%d\", &n) == 1) {\n        int **m = malloc((size_t)n * sizeof(*m));\n        if (m == NULL) {\n            return 0;\n        }\n        for (int i = 0; i < n; i++) {\n            m[i] = malloc((size_t)n * sizeof(**m));\n            if (m[i] == NULL) {\n                for (int k = 0; k < i; k++) {\n                    free(m[k]);\n                }\n                free(m);\n                return 0;\n            }\n        }\n        int ini = n / 3;\n        int fim = n - 1 - ini;\n        int centro = n / 2;\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                if (i == centro && j == centro) {\n                    m[i][j] = 4;\n                } else if (i >= ini && i <= fim && j >= ini && j <= fim) {\n                    m[i][j] = 1;\n                } else if (i == j) {\n                    m[i][j] = 2;\n                } else if (i + j == n - 1) {\n                    m[i][j] = 3;\n                } else {\n                    m[i][j] = 0;\n                }\n            }\n        }\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                printf(\"%d\", m[i][j]);\n            }\n            printf(\"\\n\");\n            free(m[i]);\n        }\n        free(m);\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "5\n11\n",
+          "saida": "20003\n01110\n01410\n01110\n30002\n\n20000000003\n02000000030\n00200000300\n00011111000\n00011111000\n00011411000\n00011111000\n00011111000\n00300000200\n03000000020\n30000000002\n\n"
+        },
+        {
+          "entrada": "7\n",
+          "saida": "2000003\n0200030\n0011100\n0014100\n0011100\n0300020\n3000002\n\n"
+        }
+      ]
+    }
+  ]
+}

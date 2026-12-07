@@ -1,0 +1,12 @@
+id: "E4-M-002"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "else"
+  - "for"
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "vetor"
+origem: "LeetCode — Problema 704 (Binary Search)"
+direitos_restritos: true

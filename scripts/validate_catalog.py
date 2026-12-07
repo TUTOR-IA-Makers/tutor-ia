@@ -44,7 +44,7 @@ from codeexpert.execution.local import COMPILER, COMPILER_FLAGS, LocalGccRunner
 from codeexpert.settings import Settings
 
 REQUIRED_COVERAGE = 8
-AXES = ("E1", "E2")
+AXES = ("E1", "E2", "E3", "E4")
 LEVELS = ("MF", "F", "M", "D", "MD")
 STRUCTURES = {s.value for s in CStructure}
 QUESTION_FIELDS = {
