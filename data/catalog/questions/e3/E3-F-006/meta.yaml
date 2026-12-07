@@ -1,0 +1,8 @@
+id: "E3-F-006"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "for"
+  - "vetor"
+origem: "Beecrowd (URI Online Judge) — Problema 1173 (Preenchimento de Vetor I)"
+direitos_restritos: true

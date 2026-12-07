@@ -1,0 +1,3 @@
+Dado um vetor `candidates` de `n` inteiros positivos distintos ($1 \le n \le 15$) e um inteiro alvo `target` ($1 \le \text{target} \le 40$), implemente uma função recursiva de backtracking com a assinatura `int combination_sum(const int candidates[], int n, int idx, int restante, int atual[], int tam_atual)` que imprima (uma por linha) todas as combinações únicas de `candidates` cuja soma seja igual a `target`, podendo reutilizar o mesmo número quantas vezes forem necessárias, e retorne a quantidade total de combinações encontradas.
+
+Na função `main`, leia `n`, os `n` candidatos e `target`, invoque `combination_sum(candidates, n, 0, target, atual, 0)` e imprima `NONE` caso o retorno seja `0`.

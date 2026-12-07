@@ -1,0 +1,1 @@
+Neste problema você deve ler um número que indica uma coluna de uma matriz na qual uma operação deve ser realizada, um caractere maiúsculo, indicando a operação que será realizada, e todos os elementos de uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média dos elementos que estão na coluna `C` informada, com 1 casa decimal.

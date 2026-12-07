@@ -1,0 +1,10 @@
+id: "E4-MD-001"
+eixo: "E4"
+nivel: "MD"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "string"
+origem: "LeetCode — Problema 22 (Generate Parentheses)"
+direitos_restritos: true

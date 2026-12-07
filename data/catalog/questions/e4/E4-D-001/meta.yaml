@@ -1,0 +1,9 @@
+id: "E4-D-001"
+eixo: "E4"
+nivel: "D"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 50 (Pow(x, n))"
+direitos_restritos: true

@@ -1,0 +1,13 @@
+id: "E3-MD-001"
+eixo: "E3"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "break"
+  - "else"
+  - "for"
+  - "if"
+  - "ponteiro"
+  - "struct"
+origem: "Codeforces — Problema 230A (Dragons)"
+direitos_restritos: true

@@ -33,6 +33,7 @@ import-acervo: ## Validate and load data/catalog/ into the store
 
 lote: ## Run the 20-prompt regression batch into var/lote/ (resumable)
 	@backend/.venv/bin/python scripts/run_lote.py
+  @backend/.venv/bin/python scripts/import_acervo.py
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh

@@ -1,0 +1,7 @@
+id: "E4-MF-008"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+origem: "LeetCode — Problema 292 (Nim Game)"
+direitos_restritos: true

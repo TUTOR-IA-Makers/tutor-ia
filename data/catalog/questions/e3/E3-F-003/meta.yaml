@@ -1,0 +1,11 @@
+id: "E3-F-003"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "string"
+  - "string.h"
+origem: "Codeforces — Problema 41A (Translation)"
+direitos_restritos: true

@@ -1,0 +1,11 @@
+id: "E3-F-001"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "string"
+  - "string.h"
+origem: "Codeforces — Problema 59A (Word)"
+direitos_restritos: true
