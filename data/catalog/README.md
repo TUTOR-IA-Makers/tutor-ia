@@ -38,7 +38,7 @@ data/catalog/
 * uma solução não compila, termina com erro ou estoura o tempo em algum caso;
 * uma `saida` registrada difere do que a solução imprime de fato (regra 4 do AGENTS.md);
 * `questions/` não bate byte a byte com o que `build_catalog.py` gera;
-* alguma combinação eixo × nível de E1, E2 e E3 tem menos de 8 questões.
+* alguma combinação eixo × nível de E1, E2, E3 e E4 tem menos de 8 questões.
 
 As soluções são compiladas com as mesmas flags do `LocalGccRunner` da plataforma (`-std=c11 -Wall -Wextra -O1`), mais `-lm`, porque o CodeRunner do Moodle também linka a biblioteca matemática. Sem `gcc` no PATH, o `make check` local pula esta etapa; no CI, a falta do compilador reprova.
 
@@ -96,8 +96,16 @@ Consulte `backend/src/codeexpert/domain.py` para a lista autoritativa.
 
 * DAMAS, Luís. **Linguagem C**. 10. ed. Rio de Janeiro: LTC, 2007.
 
+* HACKERRANK. **Plataforma de prática e avaliação técnica em programação**. [S. l.]: HackerRank, [202-]. Disponível em: https://www.hackerrank.com. Acesso em: 6 dez. 2026.
+
+* LEETCODE. **Plataforma de treino algorítmico e entrevistas técnicas**. [S. l.]: LeetCode, [202-]. Disponível em: https://leetcode.com. Acesso em: 6 dez. 2026.
+
 * LOPES, Anita; GARCIA, Guto. **Introdução à programação**: 500 algoritmos resolvidos. Rio de Janeiro: Elsevier; Campus, 2002.
+
+* NEPS ACADEMY. **Plataforma brasileira de ensino de programação e algoritmos**. [S. l.]: Neps Academy, [202-]. Disponível em: https://neps.academy. Acesso em: 6 dez. 2026.
 
 * SALES, André Barros de; DEL ESPOSTE, Arthur de Moura. **Linguagem C**: aprendendo com exercícios resolvidos. Organização: Márcia Barros de Sales. Florianópolis: Departamento de Ciências da Administração / UFSC, 2017. v. 2. (Coleção Introdução à Linguagem C). Disponível em: http://repositorio.unb.br/handle/10482/25306. Acesso em: 21 nov. 2026.
 
 * SOFFNER, Renato. **Algoritmos e programação em linguagem C**. São Paulo: Saraiva, 2013.
+
+* SPOJ BRASIL. **Sphere Online Judge Brasil**. [S. l.]: SPOJ Brasil, [202-]. Disponível em: https://br.spoj.com. Acesso em: 6 dez. 2026.
