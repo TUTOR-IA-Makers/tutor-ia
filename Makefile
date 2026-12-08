@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup run check check-fast fix test docs task clean \
         front-install front-dev front-build front-check front-e2e \
-        catalog catalog-regenerate import_acervo lote \
+        catalog catalog-regenerate import-acervo lote \
         extension extension-dev extension-test
 
 help: ## Show this help
@@ -33,7 +33,6 @@ import-acervo: ## Validate and load data/catalog/ into the store
 
 lote: ## Run the 20-prompt regression batch into var/lote/ (resumable)
 	@backend/.venv/bin/python scripts/run_lote.py
-  @backend/.venv/bin/python scripts/import_acervo.py
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh
