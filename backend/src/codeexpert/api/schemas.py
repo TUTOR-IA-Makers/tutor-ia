@@ -23,10 +23,12 @@ from codeexpert.domain import (
     Constraints,
     Difficulty,
     JobState,
+    LabeledInput,
     QuestionState,
     RunMetadata,
     ScopeVerdict,
     Statement,
+    StoredInput,
     TestCase,
 )
 
@@ -93,7 +95,7 @@ class ScopeResponse(ScopeVerdict):
 
 class InputResponse(BaseModel):
     run_id: str
-    inputs: list[str]
+    inputs: list[LabeledInput]
 
 
 class TestCaseResponse(BaseModel):
@@ -113,7 +115,7 @@ class CreateQuestionResponse(BaseModel):
     statement: Statement
     code: str
     scope: ScopeVerdict
-    inputs: list[str]
+    inputs: list[LabeledInput]
     testcases: list[TestCase]
 
 
@@ -127,7 +129,7 @@ class QuestionDetail(BaseModel):
     scope: ScopeVerdict | None = Field(
         default=None, description="Null for a run that never went through the scope check."
     )
-    inputs: list[str]
+    inputs: list[StoredInput]
     testcases: list[TestCase]
     metadata: RunMetadata
 

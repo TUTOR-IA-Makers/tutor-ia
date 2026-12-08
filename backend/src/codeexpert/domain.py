@@ -206,6 +206,13 @@ class CaseCategory(StrEnum):
     INVALIDO = "invalido"
 
 
+class LabeledInput(BaseModel):
+    """One candidate stdin payload paired with its closed-vocabulary category (G2-5)."""
+
+    entrada: str
+    categoria: CaseCategory
+
+
 class CaseVisibility(StrEnum):
     """Whether the student sees a test case in Moodle (an example) or only its verdict."""
 
@@ -363,3 +370,30 @@ class StoredQuestion(BaseModel):
     state: QuestionState
     testcases: list[TestCase] = Field(default_factory=list)
     metadata: RunMetadata
+
+
+class StoredInput(BaseModel):
+    """Stored input item, tolerating legacy string-only `inputs.json` files."""
+
+    entrada: str
+    categoria: CaseCategory | None = None
+
+
+def load_stored_inputs(items: Iterable[Any]) -> list[StoredInput]:
+    """Read `inputs.json` items whether saved as `{entrada, categoria}`, `{input, ...}`, or legacy `str`."""
+    result: list[StoredInput] = []
+    for item in items:
+        if isinstance(item, StoredInput):
+            result.append(item)
+        elif isinstance(item, str):
+            result.append(StoredInput(entrada=item, categoria=None))
+        elif isinstance(item, dict) and "entrada" not in item and "input" in item:
+            result.append(
+                StoredInput(
+                    entrada=item["input"],
+                    categoria=item.get("category") or item.get("categoria"),
+                )
+            )
+        else:
+            result.append(StoredInput.model_validate(item))
+    return result

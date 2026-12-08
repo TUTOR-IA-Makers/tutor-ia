@@ -17,7 +17,7 @@ from codeexpert.domain import Constraints, CStructure, Difficulty
 PROMPT_VERSIONS = {
     "statement": "2026-12-03.1",
     "code": "2026-12-03.1",
-    "inputs": "2026-09-18.1",
+    "inputs": "2026-12-07.1",
 }
 
 STATEMENT_SYSTEM = (
@@ -165,7 +165,7 @@ Respond with ONLY the C code, no explanations or formatting."""
 
 
 def build_inputs_prompt(statement: str, solution_code: str, quantity: int) -> str:
-    return f"""Analyze this C code and problem statement to generate {quantity} valid test inputs.
+    return f"""Analyze this C code and problem statement to generate {quantity} valid test inputs labeled by category.
 
 Problem Statement:
 {statement}
@@ -173,15 +173,21 @@ Problem Statement:
 C Code:
 {solution_code}
 
-Rules:
-1. Each input must match exactly what the code expects to read from stdin
-2. Follow the scanf patterns in the code to determine input format
-3. Generate {quantity} different valid inputs
-4. If the code has no input instructions (scanf/gets), return an empty array
-5. Return ONLY a JSON array containing the inputs
-6. For multi-line inputs, use \\n between lines
-7. Include edge cases and normal cases
-8. Do not use markdown formatting
-9. Each number must be on a separate line (no space-separated numbers)
+Categories (closed vocabulary — use ONLY one of these exact strings in "categoria"):
+- "tipico": representative normal case within standard bounds
+- "limite": boundary value at the minimum or maximum allowed range
+- "borda": corner/degenerate edge case (e.g., zero, single element, empty/immediate sentinel)
+- "invalido": out-of-range or invalid input expected to be rejected/handled by the program
 
-Respond with ONLY a JSON array. Example: ["3\\n10\\n20\\n30\\n-1\\n", "2\\n5\\n-1\\n"]"""
+Rules:
+1. Each "entrada" must match exactly what the code expects to read from stdin
+2. Follow the scanf patterns in the code to determine input format
+3. Generate {quantity} different valid test items covering normal and edge/boundary cases
+4. If the code has no input instructions (scanf/gets), return an empty array []
+5. Return ONLY a JSON array of objects with keys "entrada" and "categoria"
+6. For multi-line inputs in "entrada", use \\n between lines
+7. Do not use markdown formatting (no ```json or backticks)
+8. Each number must be on a separate line (no space-separated numbers)
+
+Respond with ONLY a JSON array of objects. Example:
+[{{"entrada": "3\\n10\\n20\\n30\\n-1\\n", "categoria": "tipico"}}, {{"entrada": "-1\\n", "categoria": "borda"}}]"""

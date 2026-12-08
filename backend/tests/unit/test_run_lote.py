@@ -45,7 +45,14 @@ class FakeLLM:
         if self._fail_on_inputs_once:
             self._fail_on_inputs_once = False
             raise RuntimeError("Falha simulada na API de LLM")
-        return json.dumps(["2\n3\n", "10\n20\n", "-5\n5\n", "0\n0\n"])
+        return json.dumps(
+            [
+                {"entrada": "2\n3\n", "categoria": "tipico"},
+                {"entrada": "10\n20\n", "categoria": "limite"},
+                {"entrada": "-5\n5\n", "categoria": "borda"},
+                {"entrada": "0\n0\n", "categoria": "invalido"},
+            ]
+        )
 
 
 class FakeRunner:

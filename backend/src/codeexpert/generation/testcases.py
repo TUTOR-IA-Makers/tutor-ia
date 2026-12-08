@@ -7,11 +7,20 @@ verified by execution is never predicted by a model.
 
 import logging
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel
 
-from codeexpert.domain import QuestionState, TestCase, default_visibility, load_testcases
+from codeexpert.domain import (
+    QuestionState,
+    StoredInput,
+    TestCase,
+    default_visibility,
+    load_stored_inputs,
+    load_testcases,
+)
 from codeexpert.errors import CompilationError, ExecutionError
 from codeexpert.execution import CodeRunner
 from codeexpert.generation._trace import record_step
@@ -32,19 +41,18 @@ class CaseResult(BaseModel):
 
 
 def _execute(
-    workspace: RunWorkspace, runner: CodeRunner, code: str, inputs: list[str]
+    workspace: RunWorkspace,
+    runner: CodeRunner,
+    code: str,
+    inputs: Sequence[StoredInput | str | dict[str, Any]],
 ) -> list[TestCase]:
     """Compile `code` and run it on each input; the output is whatever it printed.
 
     Writes nothing to the run, so a caller that fails here leaves the stored
     question as it was.
     """
-    # The compiler needs a file, and nothing else does: the disk is scratch space
-    # for this step alone, and the directory is gone when it ends, failed or not.
-    # Cleanup errors are ignored so they never replace the step's own error: on
-    # Windows a program killed on timeout can still hold its .exe for a moment.
-    # See docs/adr/0012.
     testcases: list[TestCase] = []
+    normalized_inputs = load_stored_inputs(inputs)
     with tempfile.TemporaryDirectory(
         prefix=f"{workspace.run_id}-", ignore_cleanup_errors=True
     ) as scratch:
@@ -54,22 +62,28 @@ def _execute(
 
         runner.compile(source, binary)
 
-        for index, stdin in enumerate(inputs):
-            outcome = runner.run(binary, stdin)
+        for index, item in enumerate(normalized_inputs):
+            outcome = runner.run(binary, item.entrada)
             if outcome.timed_out:
                 raise _VerificationTimeout(
-                    f"Input {index + 1} of {len(inputs)} did not terminate within the time "
+                    f"Input {index + 1} of {len(normalized_inputs)} did not terminate within the time "
                     "limit. The generated solution probably loops forever on it; regenerate "
                     "the solution or drop the input."
                 )
-            testcases.append(TestCase(input=stdin, output=outcome.stdout))
+            testcases.append(
+                TestCase(
+                    input=item.entrada,
+                    output=outcome.stdout,
+                    category=item.categoria,
+                )
+            )
     return testcases
 
 
 def _run_solution(workspace: RunWorkspace, runner: CodeRunner) -> list[TestCase]:
     # The solution first: a run with no code yet is told to generate code, not inputs.
     code = workspace.read_text(SOLUTION)
-    inputs: list[str] = workspace.read_json(INPUTS)["inputs"]
+    inputs = load_stored_inputs(workspace.read_json(INPUTS)["inputs"])
     return _execute(workspace, runner, code, inputs)
 
 

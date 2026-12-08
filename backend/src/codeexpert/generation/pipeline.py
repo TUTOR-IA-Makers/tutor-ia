@@ -8,7 +8,7 @@ the services directly now; the HTTP endpoints are one caller among several.
 
 import logging
 
-from codeexpert.domain import Constraints, ScopeVerdict, Statement, TestCase
+from codeexpert.domain import Constraints, LabeledInput, ScopeVerdict, Statement, TestCase
 from codeexpert.errors import CodeExpertError
 from codeexpert.execution import CodeRunner
 from codeexpert.generation.codegen import generate_code
@@ -32,7 +32,7 @@ class QuestionResult:
         statement: Statement,
         code: str,
         scope: ScopeVerdict,
-        inputs: list[str],
+        inputs: list[LabeledInput],
         testcases: list[TestCase],
     ) -> None:
         self.run_id = run_id

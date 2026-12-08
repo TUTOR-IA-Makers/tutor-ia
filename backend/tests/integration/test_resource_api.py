@@ -20,7 +20,7 @@ pytestmark = pytest.mark.integration
 
 # Uses the `if` the default draft requires, so the scope check passes first time.
 SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
-INPUTS = '["1\\n2\\n", "3\\n4\\n"]'
+INPUTS = '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "3\\n4\\n", "categoria": "limite"}]'
 
 DRAFT_BODY = {
     "content_id": "condicionais",
@@ -81,8 +81,8 @@ class TestSuccess:
                 "expected_output": "out:1\n2\n",
                 "actual_output": "out:1\n2\n",
                 "passed": True,
-                # G1-4: nothing classified it yet; the positional default makes it public.
-                "category": None,
+                # G2-5: classified by gen_inputs; the positional default makes it public.
+                "category": "tipico",
                 "visibility": "publico",
             },
             {
@@ -91,7 +91,7 @@ class TestSuccess:
                 "expected_output": "out:3\n4\n",
                 "actual_output": "out:3\n4\n",
                 "passed": True,
-                "category": None,
+                "category": "limite",
                 "visibility": "privado",
             },
         ]
