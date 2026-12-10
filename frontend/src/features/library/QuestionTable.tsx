@@ -96,7 +96,9 @@ export function QuestionTable({
                     : undefined
                 }
               >
-                <td className={styles.code}>{question.code}</td>
+                <td className={styles.code} title={question.code}>
+                  {question.code}
+                </td>
                 {selecting && (
                   <td className={styles.narrow}>
                     {pickable && (

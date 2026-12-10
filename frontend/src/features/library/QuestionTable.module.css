@@ -90,10 +90,13 @@
 }
 
 .code {
+  overflow: hidden;
   width: 1%;
+  max-width: 12ch;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

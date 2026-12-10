@@ -68,7 +68,9 @@ export function QuestionCard({
       </h3>
       <div className={styles.base}>
         <DifficultyMeter rating={question.difficulty.min} />
-        <span className={styles.code}>{question.code}</span>
+        <span className={styles.code} title={question.code}>
+          {question.code}
+        </span>
       </div>
     </article>
   )
