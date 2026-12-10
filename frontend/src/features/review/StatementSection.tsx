@@ -1,18 +1,26 @@
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Field, Textarea } from '@/components/ui'
-import type { Statement } from '@/domain'
+import type { Statement, TestCase } from '@/domain'
 import { SampleGrid } from './SampleGrid'
 import styles from './StatementSection.module.css'
 
 export interface StatementSectionProps {
   statement: Statement
+  /** The question's test cases; the first ones are shown as examples. */
+  testCases: readonly TestCase[]
   editable: boolean
   saving: boolean
   onSave: (statement: Statement, onSaved: () => void) => void
 }
 
-export function StatementSection({ statement, editable, saving, onSave }: StatementSectionProps) {
+export function StatementSection({
+  statement,
+  testCases,
+  editable,
+  saving,
+  onSave,
+}: StatementSectionProps) {
   const [draft, setDraft] = useState<Statement | null>(null)
 
   return (
@@ -54,7 +62,7 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
               />
             )}
           </Field>
-          <Field label="Entrada">
+          <Field label="Descrição da entrada">
             {(field) => (
               <Textarea
                 {...field}
@@ -66,7 +74,7 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
               />
             )}
           </Field>
-          <Field label="Saída">
+          <Field label="Descrição da saída">
             {(field) => (
               <Textarea
                 {...field}
@@ -97,21 +105,51 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
           </div>
         </form>
       ) : (
-        <StatementBody statement={statement} />
+        <StatementBody statement={statement} examples={testCases.slice(0, EXAMPLE_COUNT)} />
       )}
     </section>
   )
 }
 
-function StatementBody({ statement }: { statement: Statement }) {
+/** How many test cases the statement shows as examples. */
+export const EXAMPLE_COUNT = 3
+
+function StatementBody({
+  statement,
+  examples,
+}: {
+  statement: Statement
+  examples: readonly TestCase[]
+}) {
+  // The examples show what the program reads and prints, from the first cases:
+  // outputs a student can trust, because they came from running the solution.
+  // The model's own description of the input and output stays with the text.
   return (
     <>
       <div className={styles.text}>
         {statement.text.split(/\n{2,}/).map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
+        {statement.input && (
+          <p>
+            <strong>Entrada: </strong>
+            {statement.input}
+          </p>
+        )}
+        {statement.output && (
+          <p>
+            <strong>Saída: </strong>
+            {statement.output}
+          </p>
+        )}
       </div>
-      <SampleGrid input={statement.input} output={statement.output} />
+      {examples.length === 0 ? (
+        <p className={styles.noExamples}>
+          Os exemplos de entrada e saída aparecem aqui quando os casos de teste forem gerados.
+        </p>
+      ) : (
+        <SampleGrid examples={examples} />
+      )}
     </>
   )
 }

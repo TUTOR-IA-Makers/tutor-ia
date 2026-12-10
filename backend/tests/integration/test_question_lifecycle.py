@@ -13,17 +13,17 @@ from httpx import Response
 
 from codeexpert.domain import Constraints, QuestionState
 from codeexpert.errors import CompilationError, ExecutionError
-from codeexpert.export import export_run
 from codeexpert.generation import create_question, generate_testcases
 from codeexpert.settings import get_settings
 from codeexpert.store import LocalFilesystemStore
-from codeexpert.workspace import RunWorkspace
+from codeexpert.workspace import TESTCASES, RunWorkspace
 from tests.conftest import FakeLLM, FakeRunner
 
 pytestmark = pytest.mark.integration
 
-SOLUTION_SOURCE = "int main(void) { return 0; }"
-INPUTS_RESPONSE = '["1\\n2\\n", "10\\n20\\n"]'
+# Uses the `if` the default draft requires, so the scope check passes first time.
+SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
+INPUTS_RESPONSE = '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "10\\n20\\n", "categoria": "limite"}]'
 APPROVER = {"approved_by": "Profa. Ana Lima"}
 
 
@@ -38,8 +38,11 @@ def _generate(client: TestClient, statement_response: str) -> str:
 
 
 def _complete(client: TestClient, statement_response: str) -> str:
+    """Run step 5: the run is completed, and its XML refused until it is approved."""
     run_id = _generate(client, statement_response)
-    assert client.post("/export_moodle_xml_question", json={"run_id": run_id}).status_code == 200
+    response = client.post("/export_moodle_xml_question", json={"run_id": run_id})
+    assert response.status_code == 409
+    assert "Only APROVADA questions can be exported" in response.json()["detail"]
     return run_id
 
 
@@ -248,7 +251,7 @@ def test_retrying_verification_returns_to_generation_and_can_succeed(
     generate_testcases(workspace, FakeRunner())
     assert workspace.state is QuestionState.GERANDO
 
-    export_run(workspace)
+    workspace.complete()
     assert workspace.state is QuestionState.GERADA
 
 
@@ -266,14 +269,51 @@ def test_a_missing_compiler_is_not_the_questions_fault(
     assert workspace.state is QuestionState.GERANDO
 
 
-def test_finishing_step_5_again_keeps_the_review(
+def test_finishing_step_5_again_keeps_the_review_and_gives_the_xml(
     client: TestClient, statement_response: str
 ) -> None:
     run_id = _complete(client, statement_response)
     client.post(f"/questions/{run_id}/approve", json=APPROVER)
 
-    assert client.post("/export_moodle_xml_question", json={"run_id": run_id}).status_code == 200
+    response = client.post("/export_moodle_xml_question", json={"run_id": run_id})
+
+    assert response.status_code == 200
+    assert "<quiz>" in response.json()["xml"]
     assert client.get(f"/questions/{run_id}").json()["state"] == "APROVADA"
+
+
+# ── Approval needs a public and a private test case (G1-4) ────────────────────
+
+
+@pytest.mark.parametrize(("only", "missing"), [("publico", "privado"), ("privado", "publico")])
+def test_approving_without_one_public_and_one_private_case_is_409(
+    client: TestClient, statement_response: str, only: str, missing: str
+) -> None:
+    run_id = _complete(client, statement_response)
+    workspace = RunWorkspace.open(LocalFilesystemStore(get_settings().workspace_root), run_id)
+    cases = workspace.read_json(TESTCASES)["testcases"]
+    workspace.write_json(TESTCASES, {"testcases": [{**c, "visibility": only} for c in cases]})
+
+    response = client.post(f"/questions/{run_id}/approve", json=APPROVER)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        f"Question '{run_id}' cannot be approved: it needs at least one publico and one "
+        f"privado test case, and has no {missing} case. Change the visibility of a case first."
+    )
+    assert _state_on_disk(run_id) is QuestionState.GERADA
+
+
+def test_generated_cases_are_one_public_and_one_private_so_approval_passes(
+    client: TestClient, statement_response: str
+) -> None:
+    run_id = _complete(client, statement_response)
+
+    cases = client.get(f"/questions/{run_id}").json()["testcases"]
+
+    assert [case["visibility"] for case in cases] == ["publico", "privado"]
+    assert [case["category"] for case in cases] == ["tipico", "limite"]
+    assert client.post(f"/questions/{run_id}/approve", json=APPROVER).status_code == 200
 
 
 def test_a_failed_reverification_of_a_reviewed_question_keeps_its_state(

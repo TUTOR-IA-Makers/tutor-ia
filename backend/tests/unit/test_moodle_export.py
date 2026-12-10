@@ -12,35 +12,71 @@ from xml.etree import ElementTree
 
 import pytest
 
-from codeexpert.domain import Constraints, Difficulty, RunMetadata, Statement
+from codeexpert.domain import (
+    CaseVisibility,
+    Constraints,
+    Difficulty,
+    QuestionState,
+    RunMetadata,
+    Statement,
+)
 from codeexpert.domain import TestCase as Case  # a bare `TestCase` is collected by pytest
-from codeexpert.errors import MissingArtefactError
-from codeexpert.export import ExportQuestion, export_questions, export_run, read_question
+from codeexpert.errors import MissingArtefactError, NotApprovedError
+from codeexpert.export import (
+    ExportQuestion,
+    export_questions,
+    export_run,
+    read_question,
+    read_questions,
+)
 from codeexpert.store import LocalFilesystemStore
 from codeexpert.workspace import SOLUTION, STATEMENT, TESTCASES, RunWorkspace
 
+PUBLIC = CaseVisibility.PUBLICO
+PRIVATE = CaseVisibility.PRIVADO
 
-def _question(name: str = "Soma", *, output: str = "3\n", reviewed: bool = False) -> ExportQuestion:
+
+def _question(
+    name: str = "Soma",
+    *,
+    output: str = "3\n",
+    state: QuestionState = QuestionState.APROVADA,
+    cases: tuple[Case, ...] | None = None,
+) -> ExportQuestion:
     return ExportQuestion(
         statement=Statement(name=name, statement="Some 1 e 2."),
         code="int main(void) { return 0; }",
-        testcases=(Case(input="1\n2\n", output=output),),
+        testcases=cases or (Case(input="1\n2\n", output=output, visibility=PUBLIC),),
         metadata=RunMetadata(
             run_id=f"run-{name}",
             created_at="2026-11-19T00:00:00+00:00",
             constraints=Constraints(difficulty=Difficulty.FACIL),
-            reviewed=reviewed,
+            reviewed=state is QuestionState.APROVADA,
         ),
+        state=state,
     )
 
 
-def _populate(workspace: RunWorkspace, *, name: str = "Soma") -> None:
+def _populate(workspace: RunWorkspace, *, name: str = "Soma", approve: bool = True) -> None:
+    """A run with everything step 5 reads, approved unless asked otherwise."""
     workspace.write_json(STATEMENT, {"name": name, "statement": "Some 1 e 2."})
     workspace.write_text(SOLUTION, "int main(void) { return 0; }")
-    workspace.write_json(TESTCASES, {"testcases": [{"input": "1\n2\n", "output": "3\n"}]})
+    cases = [{"input": "1\n2\n", "output": "3\n"}, {"input": "5\n5\n", "output": "10\n"}]
+    workspace.write_json(TESTCASES, {"testcases": cases})
     metadata = workspace.read_metadata()
     metadata.constraints = Constraints(difficulty=Difficulty.FACIL)
     workspace.write_metadata(metadata)
+    if approve:
+        workspace.complete()
+        workspace.approve("Profa. Ana Lima")
+
+
+def _cases(xml: str) -> list[tuple[str | None, str | None, str | None]]:
+    """Each test case's stdin, `useasexample` and `display`, in document order."""
+    return [
+        (case.findtext("stdin/text"), case.get("useasexample"), case.findtext("display/text"))
+        for case in ElementTree.fromstring(xml).iter("testcase")
+    ]
 
 
 def _names(xml: str) -> list[str | None]:
@@ -74,20 +110,71 @@ def test_special_characters_in_output_do_not_break_the_xml() -> None:
     assert root.findtext(".//testcase/expected/text") == "a < b && c > d"
 
 
-def test_question_is_not_tagged_as_reviewed_when_it_was_not() -> None:
-    """The template used to assert a human review that never happened."""
+def test_an_approved_question_is_tagged_as_reviewed() -> None:
     root = ElementTree.fromstring(export_questions([_question()]))
     tags = {tag.text for tag in root.iter("text")}
-    assert "Nao revisado" in tags
-    assert "Revisado" not in tags
-    assert "Gerado por IA" in tags
-
-
-def test_an_approved_question_is_tagged_as_reviewed() -> None:
-    root = ElementTree.fromstring(export_questions([_question(reviewed=True)]))
-    tags = {tag.text for tag in root.iter("text")}
     assert "Revisado" in tags
+    assert "Gerado por IA" in tags
     assert "Nao revisado" not in tags
+
+
+# ── Only an approved question becomes XML (G3-4) ──────────────────────────────
+
+
+@pytest.mark.parametrize("state", [s for s in QuestionState if s is not QuestionState.APROVADA])
+def test_a_question_that_is_not_approved_is_refused(state: QuestionState) -> None:
+    with pytest.raises(NotApprovedError) as refused:
+        export_questions([_question("Pendente", state=state)])
+
+    assert str(refused.value) == (
+        f"Only APROVADA questions can be exported; not approved: 'run-Pendente' ({state}). "
+        "Approve them or remove them from the selection."
+    )
+    assert refused.value.run_id == "run-Pendente"
+
+
+def test_the_refusal_names_every_unapproved_question_and_renders_none() -> None:
+    questions = [
+        _question("A"),
+        _question("B", state=QuestionState.GERADA),
+        _question("C", state=QuestionState.REJEITADA),
+    ]
+
+    with pytest.raises(NotApprovedError, match=r"'run-B' \(GERADA\), 'run-C' \(REJEITADA\)\."):
+        export_questions(questions)
+
+
+def test_states_are_judged_before_any_artefact_is_read(workspace: RunWorkspace) -> None:
+    """A question still generating is not approved; that it lacks test cases is beside the point."""
+    with pytest.raises(NotApprovedError, match=r"\(GERANDO\)"):
+        read_questions([workspace])
+
+
+# ── Visibility of the test cases (G1-4) ───────────────────────────────────────
+
+
+def test_public_cases_are_examples_and_private_ones_are_hidden() -> None:
+    cases = (
+        Case(input="1", output="1", visibility=PRIVATE),
+        Case(input="2", output="2", visibility=PUBLIC),
+        Case(input="3", output="3", visibility=PRIVATE),
+    )
+    xml = export_questions([_question(cases=cases)])
+
+    assert _cases(xml) == [("1", "0", "HIDE"), ("2", "1", "SHOW"), ("3", "0", "HIDE")]
+
+
+def test_cases_stored_without_visibility_keep_the_old_first_three_examples(
+    workspace: RunWorkspace,
+) -> None:
+    """Questions saved before G1-4 export as they did, except the last case is never shown."""
+    _populate(workspace)
+    legacy = [{"input": str(n), "output": str(n)} for n in range(5)]
+    workspace.write_json(TESTCASES, {"testcases": legacy})
+
+    xml = export_run(workspace).xml
+
+    assert [example for _, example, _ in _cases(xml)] == ["1", "1", "1", "0", "0"]
 
 
 # ── Numbering is the position in the list ─────────────────────────────────────
@@ -214,8 +301,23 @@ def test_read_question_matches_what_the_run_holds(workspace: RunWorkspace) -> No
     question = read_question(workspace)
 
     assert question.statement.name == "Lida"
-    assert question.testcases == (Case(input="1\n2\n", output="3\n"),)
+    assert question.testcases == (
+        Case(input="1\n2\n", output="3\n", visibility=PUBLIC),
+        Case(input="5\n5\n", output="10\n", visibility=PRIVATE),
+    )
     assert question.metadata.run_id == workspace.run_id
+    assert question.state is QuestionState.APROVADA
+
+
+def test_step_5_completes_a_fresh_run_and_then_refuses_its_xml(workspace: RunWorkspace) -> None:
+    """Completing is step 5's job; rendering waits for a teacher's approval."""
+    _populate(workspace, approve=False)
+
+    with pytest.raises(NotApprovedError, match=r"\(GERADA\)"):
+        export_run(workspace)
+
+    assert workspace.is_complete()
+    assert workspace.state is QuestionState.GERADA
 
 
 def test_a_run_without_testcases_is_not_exported_nor_completed(workspace: RunWorkspace) -> None:

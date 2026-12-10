@@ -1,0 +1,73 @@
+.brand {
+  --symbol: var(--size-logo);
+
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--symbol) * 0.3);
+  font-family: var(--font-sans);
+  line-height: 1;
+}
+
+.lg {
+  --symbol: calc(var(--size-logo) * 1.7);
+}
+
+.symbol {
+  width: var(--symbol);
+  height: auto;
+  flex: none;
+}
+
+/* The tagline is centred under the name, as in the identity's signature. */
+.words {
+  display: inline-grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.name {
+  font-family: var(--font-brand);
+  font-size: calc(var(--symbol) * 0.62);
+  font-weight: var(--weight-brand);
+  letter-spacing: var(--tracking-tight);
+}
+
+.tagline {
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+/* The full signature, in the identity's proportions: a large name with the
+   tagline about as wide as it, centred underneath. */
+.signature .words {
+  gap: calc(var(--symbol) * 0.06);
+}
+
+.signature .name {
+  font-size: calc(var(--symbol) * 0.8);
+}
+
+.signature .tagline {
+  font-size: max(var(--text-xs), calc(var(--symbol) * 0.2));
+}
+
+.color .name,
+.color .tagline {
+  color: var(--color-primary);
+}
+
+.white .name,
+.white .tagline {
+  color: var(--color-on-fill);
+}
+
+@media (width < 480px) {
+  .compact .words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -13,7 +13,7 @@
 | `runs` | `job_state`, `job_step`, `job_failure_reason`, `job_error`, `job_updated_at` | O job de geração em segundo plano: `EM_ANDAMENTO`, `INTERROMPIDO`, `FALHOU` ou `CONCLUIDO`, a etapa, o motivo para o professor e a classe da exceção. `NULL` em execuções que nenhum job iniciou ([ADR-0017](../adr/0017-resumable-generation-job.md)) |
 | `runs` | `input_tokens`, `output_tokens` (bigint), `cost` (numeric) | Reservados para G2-4; permanecem `NULL`, não zero |
 | `questions` | `run_id` (PK e FK para `runs`), `name`, `statement`, `reference_solution`, `constraints` (JSONB), `difficulty`, `axis` | Uma questão por execução; o estado fica em `runs.state`, porque esta linha só existe depois da etapa 5 |
-| `test_cases` | (`run_id`, `position`) (PK), `input`, `output` | Casos ligados à questão; ordem a partir de zero, duplicatas e espaços preservados |
+| `test_cases` | (`run_id`, `position`) (PK), `input`, `output`, `category`, `visibility` | Casos ligados à questão; ordem a partir de zero, duplicatas e espaços preservados. `category` e `visibility` são os [rótulos do caso](../reference/api.md#rotulos-dos-casos); `visibility` nula é linha de antes deles, lida com o padrão por posição |
 | `run_artifacts` | (`run_id`, `name`) (PK), `content`, `updated_at` | Artefatos originais, inclusive trabalho ainda em andamento |
 
 Cada elemento de `steps` contém `step`, `model`, `prompt_version` e

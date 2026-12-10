@@ -1,9 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { EMPTY_FILTERS } from '@/domain'
+import { GENERATION_POLL_MS } from '@/features/questions'
 import { HttpError } from '@/lib/http'
 import { saveFile } from '@/lib/dom'
 import { blockingViolations } from '@/test/axe'
 import { renderInRouter } from '@/test/render'
+import { createTestServices } from '@/test/render'
 import { withQuestions } from '@/test/services'
 import { LibraryView } from './LibraryView'
 
@@ -65,6 +68,31 @@ describe('LibraryView', () => {
       expect(screen.getAllByRole('article')).toHaveLength(7)
     })
   })
+
+  it('atualiza sozinha enquanto alguma questão está sendo gerada, e para depois', async () => {
+    const base = createTestServices()
+    const seeded = await base.questions.list(EMPTY_FILTERS)
+    const settled = seeded.map((question) => ({
+      ...question,
+      status: question.status === 'GERANDO' ? ('GERADA' as const) : question.status,
+    }))
+    const [first, ...rest] = settled
+    if (!first) throw new Error('the seed has no questions')
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce([{ ...first, status: 'GERANDO' }, ...rest])
+      .mockResolvedValue(settled)
+    await renderLibrary('/biblioteca', withQuestions({ list }, base))
+
+    await waitFor(
+      () => {
+        expect(list).toHaveBeenCalledTimes(2)
+      },
+      { timeout: 3 * GENERATION_POLL_MS },
+    )
+    await new Promise((resolve) => setTimeout(resolve, 2 * GENERATION_POLL_MS))
+    expect(list).toHaveBeenCalledTimes(2)
+  }, 15_000)
 
   it('filtra por status e grava o filtro no endereço', async () => {
     const user = userEvent.setup()
@@ -269,7 +297,7 @@ describe('LibraryView', () => {
   })
 
   describe('modo selecionar', () => {
-    it('só mostra caixas de seleção depois de ativar o modo, e só nas aprovadas', async () => {
+    it('só mostra caixas depois de ativar o modo, em tudo que já terminou de gerar', async () => {
       const user = userEvent.setup()
       await renderLibrary()
       const results = screen.getByRole('region', { name: 'Resultados' })
@@ -280,15 +308,17 @@ describe('LibraryView', () => {
       expect(toggle).toHaveAttribute('aria-pressed', 'false')
       await user.click(toggle)
       expect(toggle).toHaveAttribute('aria-pressed', 'true')
-      expect(within(results).getAllByRole('checkbox')).toHaveLength(3)
+      // Seven seeded questions, one still generating.
+      expect(within(results).getAllByRole('checkbox')).toHaveLength(6)
+      expect(screen.queryByRole('checkbox', { name: 'Selecionar Soma de um vetor' })).toBeNull()
       expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
-        '0 selecionadas',
+        '0 questões selecionadas',
       )
       expect(screen.getByRole('button', { name: 'Exportar XML' })).toBeDisabled()
       expect(screen.queryByRole('link', { name: 'Ano bissexto' })).toBeNull()
     })
 
-    it('clicar num card aprovado alterna a seleção sem navegar', async () => {
+    it('clicar num card alterna a seleção sem navegar', async () => {
       const user = userEvent.setup()
       const { router } = await renderLibrary()
       await user.click(screen.getByRole('button', { name: 'Selecionar' }))
@@ -303,42 +333,42 @@ describe('LibraryView', () => {
         screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }),
       ).not.toBeChecked()
 
-      await user.click(screen.getByRole('article', { name: 'Ano bissexto' }))
+      await user.click(screen.getByRole('article', { name: 'Soma de um vetor' }))
       expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
-        '0 selecionadas',
+        '0 questões selecionadas',
       )
     })
 
-    it('na lista, as caixas aparecem só no modo e só nas aprovadas', async () => {
+    it('na lista, as caixas aparecem só no modo', async () => {
       const user = userEvent.setup()
       await renderLibrary('/biblioteca?modo=lista')
       const table = screen.getByRole('table', { name: 'Questões' })
       expect(within(table).queryByRole('checkbox')).toBeNull()
       await user.click(screen.getByRole('button', { name: 'Selecionar' }))
-      expect(within(table).getAllByRole('checkbox')).toHaveLength(3)
+      expect(within(table).getAllByRole('checkbox')).toHaveLength(6)
       await user.click(
         within(table).getByRole('checkbox', { name: 'Selecionar Maior de três números' }),
       )
       expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
-        '1 selecionada',
+        '1 questão selecionada',
       )
     })
 
-    it('seleciona todas as aprovadas, exporta o XML do lote e cancela limpando a seleção', async () => {
+    it('seleciona todas, exporta o XML das aprovadas e cancela limpando a seleção', async () => {
       const user = userEvent.setup()
       const save = vi.mocked(saveFile)
       await renderLibrary()
       await user.click(screen.getByRole('button', { name: 'Selecionar' }))
       const bar = screen.getByRole('region', { name: 'Questões selecionadas' })
-      await user.click(within(bar).getByRole('button', { name: 'Selecionar todas as aprovadas' }))
-      expect(bar).toHaveTextContent('3 selecionadas')
-      expect(
-        within(bar).getByRole('button', { name: 'Selecionar todas as aprovadas' }),
-      ).toBeDisabled()
+      await user.click(within(bar).getByRole('button', { name: 'Selecionar todas' }))
+      expect(bar).toHaveTextContent('6 questões selecionadas')
+      expect(bar).toHaveTextContent('3 aprovadas para exportar')
+      expect(within(bar).getByRole('button', { name: 'Selecionar todas' })).toBeDisabled()
 
       await user.click(within(bar).getByRole('button', { name: 'Exportar XML' }))
       const dialog = screen.getByRole('dialog', { name: 'Exportar questões' })
       expect(within(dialog).getByText('Maior de três números')).toBeInTheDocument()
+      expect(within(dialog).queryByText('Ano bissexto')).toBeNull()
       await user.click(within(dialog).getByRole('button', { name: 'Baixar XML' }))
       await waitFor(() => {
         expect(save).toHaveBeenCalledOnce()
@@ -352,8 +382,87 @@ describe('LibraryView', () => {
       expect(screen.queryByRole('checkbox', { name: /^Selecionar/ })).toBeNull()
       await user.click(screen.getByRole('button', { name: 'Selecionar' }))
       expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
-        '0 selecionadas',
+        '0 questões selecionadas',
       )
+    })
+
+    it('exporta só as aprovadas de uma seleção misturada', async () => {
+      const user = userEvent.setup()
+      await renderLibrary()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Ano bissexto' }))
+      const bar = screen.getByRole('region', { name: 'Questões selecionadas' })
+      expect(bar).toHaveTextContent('1 aprovada para exportar')
+
+      await user.click(within(bar).getByRole('button', { name: 'Exportar XML' }))
+      const dialog = screen.getByRole('dialog', { name: 'Exportar questões' })
+      expect(within(dialog).getByText('Maior de três números')).toBeInTheDocument()
+      expect(within(dialog).queryByText('Ano bissexto')).toBeNull()
+    })
+
+    it('abre a lista em PDF das aprovadas selecionadas numa aba nova', async () => {
+      const user = userEvent.setup()
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      await renderLibrary()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Ano bissexto' }))
+      await user.click(screen.getByRole('button', { name: 'Exportar PDF' }))
+      // Only the approved one: the PDF goes to students.
+      expect(open).toHaveBeenCalledWith('/questoes/imprimir?ids=q-0138', '_blank', 'noopener')
+      open.mockRestore()
+    })
+
+    it('sem aprovada na seleção, as exportações ficam desabilitadas', async () => {
+      const user = userEvent.setup()
+      await renderLibrary()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Ano bissexto' }))
+      const bar = screen.getByRole('region', { name: 'Questões selecionadas' })
+      expect(bar).toHaveTextContent('nenhuma aprovada para exportar')
+      expect(within(bar).getByRole('button', { name: 'Exportar XML' })).toBeDisabled()
+      expect(within(bar).getByRole('button', { name: 'Exportar PDF' })).toBeDisabled()
+    })
+
+    it('seleciona todas, confirma e exclui em massa', async () => {
+      const user = userEvent.setup()
+      const { services } = await renderLibrary()
+      const removeMany = vi.spyOn(services.questions, 'removeMany')
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      const bar = screen.getByRole('region', { name: 'Questões selecionadas' })
+      await user.click(within(bar).getByRole('button', { name: 'Selecionar todas' }))
+
+      await user.click(within(bar).getByRole('button', { name: 'Excluir' }))
+      const dialog = screen.getByRole('dialog', { name: 'Excluir 6 questões?' })
+      expect(within(dialog).getByText('Fatorial sem repetição')).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+      expect(removeMany).not.toHaveBeenCalled()
+
+      await user.click(within(bar).getByRole('button', { name: 'Excluir' }))
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir questões' }),
+      )
+      expect(await screen.findByText('6 questões excluídas')).toBeInTheDocument()
+      expect(removeMany).toHaveBeenCalledOnce()
+      await waitFor(() => {
+        expect(screen.getAllByRole('article')).toHaveLength(1)
+      })
+      expect(bar).toHaveTextContent('0 questões selecionadas')
+    })
+
+    it('mostra a recusa da exclusão em massa e mantém as questões', async () => {
+      const user = userEvent.setup()
+      const removeMany = () => Promise.reject(new HttpError(409, 'ainda gerando'))
+      await renderLibrary('/biblioteca', withQuestions({ removeMany }))
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Ano bissexto' }))
+      await user.click(screen.getByRole('button', { name: 'Excluir' }))
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir questão' }),
+      )
+      expect(await screen.findByText('A questão mudou de estado')).toBeInTheDocument()
+      expect(screen.getAllByRole('article')).toHaveLength(7)
     })
   })
 

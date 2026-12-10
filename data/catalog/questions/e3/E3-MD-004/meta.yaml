@@ -1,0 +1,15 @@
+id: "E3-MD-004"
+eixo: "E3"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "break"
+  - "else"
+  - "for"
+  - "if"
+  - "ponteiro"
+  - "string"
+  - "string.h"
+  - "struct"
+origem: "Codeforces — Problema 43A (Football)"
+direitos_restritos: true

@@ -68,6 +68,18 @@
 
 A logo foi vetorizada a partir da imagem de referência, com as cores exatas da seção 4.1. As imagens desta página são cópias em `docs/design/marca/`; ao mudar a logo, atualize as duas.
 
+### Assinatura
+
+A assinatura junta o símbolo, o nome **Milani** em Bitter 800 (`--font-brand`, `--weight-brand`) e a frase **Tecnologia para quem ensina**, centralizada sob o nome. Nas telas, ela é sempre o componente `Brand` (`frontend/src/components/ui/Brand/`), para a marca ser igual em todo lugar:
+
+| Onde | Versão |
+|---|---|
+| Cabeçalho da landing e do app | na barra azul, símbolo e nome em branco, sem a frase. Abaixo de 480px, só o símbolo; o nome continua no link para leitores de tela |
+| Rodapé e painel de entrada | assinatura branca sobre azul, com a frase |
+| Aba do navegador e site da documentação | símbolo (`favicon.svg`); no cabeçalho da documentação, a versão branca |
+
+Ao redor da marca fica livre pelo menos o diâmetro do círculo que forma a cabeça.
+
 ### Regras de uso
 
 | Regra | Valor |
@@ -164,7 +176,6 @@ Cada amostra abaixo é o texto real sobre o fundo real. O `make check` recalcula
 | <span class="ce-id-pair" style="color:#B42318;background:#FFFFFF">Aa 123</span> | Erro / superfície<br><span class="ce-id-mono">#B42318 / #FFFFFF</span> | 6.57 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#B42318;background:#FDECEA">Aa 123</span> | Erro / fundo de erro<br><span class="ce-id-mono">#B42318 / #FDECEA</span> | 5.75 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#FFFFFF;background:#1E3557">Aa 123</span> | Branco / rodapé<br><span class="ce-id-mono">#FFFFFF / #1E3557</span> | 12.34 | 4.5 | <span class="ce-id-pass">AA</span> |
-| <span class="ce-id-pair" style="color:#FFFFFF;background:#355DA8">Aa 123</span> | Branco / chamada final da landing<br><span class="ce-id-mono">#FFFFFF / #355DA8</span> | 6.40 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#2456A6;background:#E8EFFA">Aa 123</span> | Gerando<br><span class="ce-id-mono">#2456A6 / #E8EFFA</span> | 6.14 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#8A5A00;background:#FDF3E1">Aa 123</span> | Aguardando revisão<br><span class="ce-id-mono">#8A5A00 / #FDF3E1</span> | 5.39 | 4.5 | <span class="ce-id-pass">AA</span> |
 | <span class="ce-id-pair" style="color:#12635A;background:#E3F2EF">Aa 123</span> | Aprovada<br><span class="ce-id-mono">#12635A / #E3F2EF</span> | 6.16 | 4.5 | <span class="ce-id-pass">AA</span> |
@@ -245,6 +256,7 @@ Escala de 4px. Todo espaçamento da interface usa um destes tokens. `--space-16`
 | Biblioteca | filtros numa lateral à direita; 3 colunas de cards acima de 1024px, 2 entre 640 e 1024px, 1 abaixo de 640px, com os filtros atrás do botão "Filtros" |
 | Gerar questão | seções em sequência, título em `--font-sans` 700 com ícone azul e linha embaixo: conteúdos em blocos (5 por linha), dificuldade e casos lado a lado, estruturas obrigatórias e proibidas lado a lado, detalhes; barra fixa no rodapé com o resumo e o botão; empilha abaixo de 1024px |
 | Revisão | conteúdo em abas + barra lateral de 280px com a revisão pedagógica; a barra desce para baixo do conteúdo abaixo de 1024px |
+| Lista em PDF (`/questoes/imprimir`) | aberta por **Exportar PDF** na barra de seleção da biblioteca, só com as aprovadas. Folha A4 para o aluno resolver: assinatura do Milani, campos de nome, matrícula, turma e data, uma orientação, e cada questão com número em círculo azul, conteúdo e dificuldade, enunciado e só os casos **públicos** como exemplo; nunca a solução nem um caso privado. Uma questão pode continuar na página seguinte, mas o título nunca fica sozinho no fim de uma página e nenhum exemplo se parte. Rodapé de cada página com a assinatura da marca, sem número de página: a página não tem margem própria (a margem é desenhada pelo documento), e é isso que impede o Chrome de imprimir data, título e endereço. O PDF sai do diálogo de impressão do navegador ("Salvar como PDF"), que abre sozinho depois que fontes e imagens carregam; nenhuma biblioteca de PDF vai para o cliente |
 | Sombra | só em elementos que flutuam (menu do usuário, barra de resumo do formulário); o resto usa 1px de borda |
 | Foco | anel `--color-primary` de 2px com afastamento de 2px em todo controle |
 
@@ -402,7 +414,7 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 
 <figure class="ce-id-screen" markdown>
 ![Configurar nova questão](telas/gerar.png)
-<figcaption>Conteúdos em blocos com ícone. Dificuldade e quantidade de casos como números que se pode digitar, com slider; a quantidade tem atalhos 5, 10, 15 e 20. Marcar uma estrutura num grupo desmarca a mesma no outro. A barra do rodapé repete as escolhas ao lado do botão.</figcaption>
+<figcaption>Conteúdos em blocos com ícone. Dificuldade e quantidade de casos como números que se pode digitar, com slider; a quantidade tem atalhos 5, 10, 15 e 20. Marcar uma estrutura num grupo desmarca a mesma no outro. A barra do rodapé repete as escolhas e tem a quantidade de questões ao lado do botão; com mais de uma, as estruturas obrigatórias são divididas entre as questões do lote.</figcaption>
 </figure>
 
 ### 12.3 Acompanhar geração
@@ -416,14 +428,14 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 
 <figure class="ce-id-screen" markdown>
 ![Revisão, aba de enunciado e solução](telas/revisao-enunciado.png)
-<figcaption>Trilha com o conteúdo da questão. Descrição editável e exemplos de entrada e saída em linhas numeradas, vindos dos primeiros casos de teste; abaixo, a solução em fundo preto com o terminal. À direita, o status, os dados da questão com ícones e as ações "Aprovar e salvar", "Solicitar regeneração" e "Rejeitar". Esta questão de exemplo falhou na verificação.</figcaption>
+<figcaption>Trilha com o conteúdo da questão. Descrição editável e exemplos de entrada e saída em linhas numeradas, vindos dos três primeiros casos de teste; abaixo, a solução em fundo preto com o terminal. À direita, o status, os dados da questão com ícones e as ações "Aprovar e salvar", "Solicitar regeneração" e "Rejeitar". Esta questão de exemplo falhou na verificação.</figcaption>
 </figure>
 
 ### 12.5 Revisão: casos de teste
 
 <figure class="ce-id-screen" markdown>
 ![Revisão, aba de casos de teste](telas/revisao-testes.png)
-<figcaption>Tabela com entrada, saída esperada (vinda da execução da solução) e resultado de cada caso, seguida das restrições quando a questão tem alguma.</figcaption>
+<figcaption>"Executar casos" roda a solução de novo; a tabela mostra entrada, saída esperada (vinda da execução da solução), saída obtida e resultado de cada caso, seguida das restrições quando há alguma.</figcaption>
 </figure>
 
 ### 12.6 Ajustes em relação aos protótipos
@@ -510,10 +522,10 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 ??? note "D9: Gradiente só nas páginas públicas"
     | Campo | Valor |
     |---|---|
-    | Contexto | a seção 1 proíbe gradientes decorativos, mas o hero e a chamada final da landing já usam o gradiente azul para verde-azulado, e a tela de entrada repete o hero para parecer continuação da landing |
+    | Contexto | a seção 1 proíbe gradientes decorativos, mas o hero da landing já usa o gradiente azul para verde-azulado, e a tela de entrada repete o hero para parecer continuação da landing |
     | Alternativas | voltar ao azul sólido nas duas páginas; liberar gradiente em todo o app |
-    | Decisão | os gradientes da marca (do azul `--color-primary-hover` ao verde-azulado `--color-accent` no hero e na tela de entrada; do azul ao `--color-closing-blue` na chamada final) valem só na landing e na tela de entrada. Dentro do app (biblioteca, geração, revisão) a regra da seção 1 continua |
-    | Consequências | doc e código voltam a dizer a mesma coisa; texto sobre o gradiente precisa passar no contraste com a ponta mais clara (branco sobre `#1B7A70`: 5.17; sobre `#355DA8`: 6.40); a logo em cor não vai sobre o gradiente, só a monocromática |
+    | Decisão | o gradiente da marca (do azul `--color-primary-hover` ao verde-azulado `--color-accent`, no hero e na tela de entrada) vale só na landing e na tela de entrada. Dentro do app (biblioteca, geração, revisão) a regra da seção 1 continua |
+    | Consequências | doc e código voltam a dizer a mesma coisa; texto sobre o gradiente precisa passar no contraste com a ponta mais clara (branco sobre `#1B7A70`: 5.17); a logo em cor não vai sobre o gradiente, só a monocromática |
 
 ??? note "D10: Bitter e Libre Franklin no lugar da família Source"
     | Campo | Valor |

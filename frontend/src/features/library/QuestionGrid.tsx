@@ -1,4 +1,4 @@
-import type { QuestionSummary } from '@/domain'
+import { can, type QuestionSummary } from '@/domain'
 import { QuestionCard } from '@/features/questions'
 import styles from './QuestionGrid.module.css'
 
@@ -17,7 +17,8 @@ export function QuestionGrid({ questions, selecting, isSelected, onToggle }: Que
           <QuestionCard
             question={question}
             selecting={selecting}
-            selectable={question.status === 'APROVADA'}
+            // Anything that finished generating: to delete it, and if approved, to export it.
+            selectable={can(question.status, 'delete')}
             selected={isSelected(question.id)}
             onSelectedChange={(selected) => {
               onToggle(question.id, selected)

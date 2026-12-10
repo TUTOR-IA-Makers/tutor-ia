@@ -8,6 +8,8 @@ Every message is written for a human to read, because it reaches the client as
 the `detail` field. State what is missing *and* what to do about it.
 """
 
+from collections.abc import Sequence
+
 
 class CodeExpertError(Exception):
     """Base class for every error this package raises deliberately.
@@ -35,6 +37,19 @@ class InvalidTransitionError(CodeExpertError):
     """The question's current state does not allow the requested one."""
 
 
+class NotApprovedError(InvalidTransitionError):
+    """Questions to export that are not `APROVADA`. Names every one, with its state."""
+
+    def __init__(self, refused: Sequence[tuple[str, str]]) -> None:
+        names = ", ".join(f"'{run_id}' ({state})" for run_id, state in refused)
+        super().__init__(
+            f"Only APROVADA questions can be exported; not approved: {names}. "
+            "Approve them or remove them from the selection."
+        )
+        self.refused = list(refused)
+        self.run_id = refused[0][0]
+
+
 class JobNotResumableError(CodeExpertError):
     """Only an interrupted generation can be resumed; this one is running or ended."""
 
@@ -59,6 +74,10 @@ class TooManyRequestsError(CodeExpertError):
         self.retry_after = retry_after
 
 
+class BatchTooLargeError(CodeExpertError):
+    """A batch larger than the daily generation limit: it would never fit, so no wait helps."""
+
+
 class LLMError(CodeExpertError):
     """The language model provider failed or answered in an unusable shape."""
 
@@ -73,3 +92,15 @@ class CompilationError(CodeExpertError):
 
 class ExecutionError(CodeExpertError):
     """The compiled program could not be run to completion."""
+
+
+class ScopeViolationError(CodeExpertError):
+    """Every attempt produced a solution that breaks the requested constraints."""
+
+    def __init__(self, violated: list[str], attempts: int) -> None:
+        super().__init__(
+            f"The solution still violates the constraints after {attempts} attempt(s): "
+            f"{', '.join(violated)}."
+        )
+        self.violated = violated
+        self.attempts = attempts

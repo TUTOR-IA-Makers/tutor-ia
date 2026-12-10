@@ -1,0 +1,9 @@
+id: "E4-D-007"
+eixo: "E4"
+nivel: "D"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 1545 (Find Kth Bit in Nth Binary String)"
+direitos_restritos: true

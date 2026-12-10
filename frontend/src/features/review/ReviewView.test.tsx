@@ -22,7 +22,10 @@ function at<T>(items: readonly T[], index: number): T {
 
 function renderReview(question: Question, path = '/questoes/x', services = withQuestions({})) {
   return renderRoutes(
-    [{ path: '/questoes/:id', element: <ReviewView question={question} /> }],
+    [
+      { path: '/questoes/:id', element: <ReviewView question={question} /> },
+      { path: '/biblioteca', element: <p>Biblioteca</p> },
+    ],
     path,
     { services },
   )
@@ -81,8 +84,8 @@ describe('ReviewView', () => {
     const outputs = within(within(panel).getByRole('list', { name: 'Saída' })).getAllByRole(
       'listitem',
     )
-    expect(inputs).toHaveLength(2)
-    expect(outputs).toHaveLength(2)
+    expect(inputs).toHaveLength(3)
+    expect(outputs).toHaveLength(3)
     expect(inputs[0]).toHaveTextContent(/^1/)
     expect(inputs[1]).toHaveTextContent(/^2/)
     expect(outputs[1]).not.toHaveAttribute('data-highlighted')
@@ -110,7 +113,33 @@ describe('ReviewView', () => {
     const actions = within(side)
       .getAllByRole('button')
       .map((button) => button.textContent)
-    expect(actions).toEqual(['Aprovar e salvar', 'Solicitar regeneração', 'Rejeitar'])
+    expect(actions).toEqual([
+      'Aprovar e salvar',
+      'Solicitar regeneração',
+      'Rejeitar',
+      'Excluir questão',
+    ])
+  })
+
+  it('mostra os três primeiros casos de teste como exemplos de entrada e saída', () => {
+    const question = seed('q-0142')
+    expect(question.testCases.length).toBeGreaterThan(3)
+    renderReview(question)
+    question.testCases.slice(0, 3).forEach((testCase, index) => {
+      const number = String(index + 1)
+      expect(screen.getByLabelText(`Entrada do exemplo ${number}`)).toHaveTextContent(
+        testCase.input.trim(),
+      )
+      expect(screen.getByLabelText(`Saída do exemplo ${number}`)).toHaveTextContent(
+        testCase.expectedOutput.trim(),
+      )
+    })
+    expect(screen.queryByLabelText('Entrada do exemplo 4')).toBeNull()
+  })
+
+  it('sem casos de teste, explica que os exemplos ainda vão aparecer', () => {
+    renderReview({ ...seed('q-0142'), testCases: [] })
+    expect(screen.getByText(/aparecem aqui quando os casos de teste forem gerados/)).toBeVisible()
   })
 
   it('tem só duas abas e mostra as restrições na aba de casos de teste', async () => {
@@ -126,13 +155,13 @@ describe('ReviewView', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Resultado'])
+    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Saída obtida', 'Resultado'])
     expect(
       within(table).getByRole('img', { name: 'Vem da execução da solução' }),
     ).toBeInTheDocument()
     expect(within(table).getAllByRole('img', { name: 'Passou' })).toHaveLength(6)
     expect(within(panel).queryByText(/Tempo|ms$/)).toBeNull()
-    expect(within(panel).queryByRole('button')).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Executar de novo' })).toBeInTheDocument()
     expect(
       within(panel).getByRole('heading', { name: 'Restrições e estruturas em C' }),
     ).toBeInTheDocument()
@@ -164,6 +193,30 @@ describe('ReviewView', () => {
     expect(screen.getByText('A solução usa um laço for na linha 8.')).toBeInTheDocument()
   })
 
+  it('executa os casos pedindo o resultado ao servidor', async () => {
+    const user = userEvent.setup()
+    const base = seed('q-0142')
+    const notRun: Question = {
+      ...base,
+      testCases: base.testCases.map((testCase) => ({
+        ...testCase,
+        actualOutput: null,
+        passed: null,
+      })),
+    }
+    const { services } = renderReview(notRun, '/questoes/q-0142?aba=testes', withQuestions({}))
+    const run = vi.spyOn(services.questions, 'runTestCases')
+    expect(screen.getByText('Ainda não executados')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Executar casos' }))
+    expect(run).toHaveBeenCalledWith('q-0142')
+    // The review screen receives the question as a prop; the fresh copy goes to the cache.
+    await waitFor(() => {
+      expect(run).toHaveReturnedWith(expect.any(Promise))
+    })
+    const updated = await (run.mock.results[0]?.value as Promise<Question>)
+    expect(updated.testCases.every((testCase) => testCase.passed === true)).toBe(true)
+  })
+
   it('aprova a questão e atualiza o estado', async () => {
     const user = userEvent.setup()
     const { services } = renderReview(seed('q-0142'))
@@ -190,6 +243,40 @@ describe('ReviewView', () => {
       expect(reject).toHaveBeenCalledWith('q-0142')
     })
     expect(await screen.findByText('Questão rejeitada')).toBeInTheDocument()
+  })
+
+  it('pede confirmação, exclui a questão e volta à biblioteca', async () => {
+    const user = userEvent.setup()
+    const { services, router } = renderReview(seed('q-0138'), '/questoes/q-0138')
+    const remove = vi.spyOn(services.questions, 'remove')
+    await user.click(screen.getByRole('button', { name: 'Excluir questão' }))
+    const dialog = screen.getByRole('dialog', { name: 'Excluir questão?' })
+    expect(dialog).toHaveTextContent('não pode ser recuperada')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(remove).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Excluir questão' }))
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir questão' }),
+    )
+    expect(remove).toHaveBeenCalledWith('q-0138')
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/biblioteca')
+    })
+    expect(await screen.findByText('Questão excluída')).toBeInTheDocument()
+    await expect(services.questions.get('q-0138')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('mostra a recusa da exclusão e fica na questão', async () => {
+    const user = userEvent.setup()
+    const remove = () => Promise.reject(new HttpError(409, 'ainda gerando'))
+    const { router } = renderReview(seed('q-0142'), '/questoes/q-0142', withQuestions({ remove }))
+    await user.click(screen.getByRole('button', { name: 'Excluir questão' }))
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir questão' }),
+    )
+    expect(await screen.findByText('A questão mudou de estado')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/questoes/q-0142')
   })
 
   it('mostra em qual etapa falhou, a causa e o que fazer, e oferece gerar de novo', async () => {
@@ -229,31 +316,6 @@ describe('ReviewView', () => {
     expect(screen.queryByRole('button', { name: 'Rejeitar' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Aprovar e salvar' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Solicitar regeneração' })).toBeNull()
-  })
-
-  it('preenche entrada e saída com os dois primeiros casos de teste, também na edição', async () => {
-    const user = userEvent.setup()
-    const question = seed('q-0142')
-    const [first, second] = question.testCases
-    if (!first || !second) throw new Error('fixture q-0142 precisa de dois casos')
-    const input = `${first.input}\n\n${second.input}`
-    const output = `${first.expectedOutput}\n\n${second.expectedOutput}`
-    renderReview(question)
-    const panel = screen.getByRole('tabpanel')
-    expect(within(panel).queryByText(/Exemplos? de execução/)).toBeNull()
-    const inputs = within(within(panel).getByRole('list', { name: 'Entrada' })).getAllByRole(
-      'listitem',
-    )
-    const outputs = within(within(panel).getByRole('list', { name: 'Saída' })).getAllByRole(
-      'listitem',
-    )
-    expect(inputs[0]).toHaveTextContent(first.input)
-    expect(inputs[1]).toHaveTextContent(second.input)
-    expect(outputs[0]).toHaveTextContent(first.expectedOutput)
-    expect(outputs[1]).toHaveTextContent(second.expectedOutput)
-    await user.click(screen.getByRole('button', { name: 'Editar' }))
-    expect(screen.getByRole('textbox', { name: 'Entrada' })).toHaveValue(input)
-    expect(screen.getByRole('textbox', { name: 'Saída' })).toHaveValue(output)
   })
 
   it('edita o enunciado e salva', async () => {

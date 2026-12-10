@@ -27,6 +27,10 @@
   white-space: pre-line;
 }
 
+.noExamples {
+  color: var(--color-text-muted);
+}
+
 .editor {
   display: grid;
   gap: var(--space-4);

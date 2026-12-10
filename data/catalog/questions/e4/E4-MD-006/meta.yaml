@@ -1,0 +1,9 @@
+id: "E4-MD-006"
+eixo: "E4"
+nivel: "MD"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 1922 (Count Good Numbers)"
+direitos_restritos: true

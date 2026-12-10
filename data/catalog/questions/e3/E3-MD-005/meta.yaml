@@ -1,0 +1,11 @@
+id: "E3-MD-005"
+eixo: "E3"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "else"
+  - "for"
+  - "if"
+  - "ponteiro"
+origem: "Codeforces — Problema 381A (Sereja and Dima)"
+direitos_restritos: true

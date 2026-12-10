@@ -18,12 +18,25 @@ export interface Statement {
   example: Example | null
 }
 
+export type CaseVisibility = 'publico' | 'privado'
+
 export interface TestCase {
   id: string
   input: string
   expectedOutput: string
   actualOutput: string | null
   passed: boolean | null
+  /** Public cases are the examples a student sees; private ones only give a verdict. */
+  visibility: CaseVisibility
+}
+
+// The server's default when a case was never relabelled
+// (backend/src/codeexpert/domain.py, `default_visibility`): the first three are
+// public, never the last one.
+const PUBLIC_CASE_LIMIT = 3
+
+export function defaultVisibility(index: number, count: number): CaseVisibility {
+  return index < PUBLIC_CASE_LIMIT && index < count - 1 ? 'publico' : 'privado'
 }
 
 export interface ConstraintCheck {
@@ -80,23 +93,4 @@ export function passedCount(testCases: readonly TestCase[]): number {
 export interface Example {
   input: string
   output: string
-}
-
-/** How many test cases fill the statement's input and output. */
-export const STATEMENT_EXAMPLE_COUNT = 2
-
-/** The statement with its input and output filled by the first test cases, one
-    blank line between cases. Expected outputs come from running the solution,
-    never from the model. Without test cases the statement is left as it is. */
-export function withTestCaseExamples(
-  statement: Statement,
-  testCases: readonly TestCase[],
-): Statement {
-  const first = testCases.slice(0, STATEMENT_EXAMPLE_COUNT)
-  if (first.length === 0) return statement
-  return {
-    ...statement,
-    input: first.map(({ input }) => input).join('\n\n'),
-    output: first.map(({ expectedOutput }) => expectedOutput).join('\n\n'),
-  }
 }

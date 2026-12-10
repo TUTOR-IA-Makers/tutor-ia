@@ -1,14 +1,10 @@
 import { useState } from 'react'
+import type { TestCase } from '@/domain'
 import styles from './SampleGrid.module.css'
 
 export interface SampleGridProps {
-  input: string
-  output: string
-}
-
-/** Test cases arrive joined by a blank line (see `withTestCaseExamples`). */
-function splitSamples(text: string): string[] {
-  return text.trim() === '' ? [] : text.split(/\n{2,}/)
+  /** The first test cases: outputs a student can trust, because they came from running the solution. */
+  examples: readonly TestCase[]
 }
 
 interface RowsProps {
@@ -35,7 +31,9 @@ function Rows({ title, samples, highlighted }: RowsProps) {
             <span className={styles.number} aria-hidden="true">
               {index + 1}
             </span>
-            <pre className={styles.value}>{sample}</pre>
+            <pre className={styles.value} aria-label={`${title} do exemplo ${String(index + 1)}`}>
+              {sample}
+            </pre>
           </li>
         ))}
       </ol>
@@ -43,7 +41,7 @@ function Rows({ title, samples, highlighted }: RowsProps) {
   )
 }
 
-export function SampleGrid({ input, output }: SampleGridProps) {
+export function SampleGrid({ examples }: SampleGridProps) {
   const [highlighted, setHighlighted] = useState<number | null>(null)
   return (
     <div
@@ -57,8 +55,16 @@ export function SampleGrid({ input, output }: SampleGridProps) {
         setHighlighted(null)
       }}
     >
-      <Rows title="Entrada" samples={splitSamples(input)} highlighted={highlighted} />
-      <Rows title="Saída" samples={splitSamples(output)} highlighted={highlighted} />
+      <Rows
+        title="Entrada"
+        samples={examples.map(({ input }) => input)}
+        highlighted={highlighted}
+      />
+      <Rows
+        title="Saída"
+        samples={examples.map(({ expectedOutput }) => expectedOutput)}
+        highlighted={highlighted}
+      />
     </div>
   )
 }

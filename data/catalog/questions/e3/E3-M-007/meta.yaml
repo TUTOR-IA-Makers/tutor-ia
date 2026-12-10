@@ -1,0 +1,11 @@
+id: "E3-M-007"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "for"
+  - "if"
+  - "string"
+  - "string.h"
+  - "ternario"
+origem: "Codeforces — Problema 112A (Petya and Strings)"
+direitos_restritos: true

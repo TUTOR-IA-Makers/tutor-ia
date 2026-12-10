@@ -1,0 +1,10 @@
+id: "E3-D-002"
+eixo: "E3"
+nivel: "D"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "matriz"
+origem: "Beecrowd (URI Online Judge) — Problema 1189 (Área Esquerda)"
+direitos_restritos: true

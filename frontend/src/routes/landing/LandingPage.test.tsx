@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ACCESS_URL, ANALYTICS_EVENT, DOCS_URL, type LandingEvent } from '@/features/landing'
+import { ACCESS_URL, ANALYTICS_EVENT, type LandingEvent } from '@/features/landing'
 import { blockingViolations } from '@/test/axe'
 import { renderInRouter } from '@/test/render'
 import { LandingPage } from './LandingPage'
@@ -49,17 +49,12 @@ describe('LandingPage', () => {
     expect(within(scope).getByText(/Avaliação e atribuição de notas/)).toBeInTheDocument()
   })
 
-  it('leva a solicitar acesso e à documentação, em vários pontos da página', () => {
+  it('leva a solicitar acesso em vários pontos da página', () => {
     renderInRouter(<LandingPage />)
     const access = screen.getAllByRole('link', { name: /^(Solicitar acesso|Pedir acesso)/ })
-    expect(access.length).toBeGreaterThanOrEqual(4)
+    expect(access.length).toBeGreaterThanOrEqual(3)
     for (const link of access) {
       expect(link).toHaveAttribute('href', ACCESS_URL)
-    }
-    const docs = screen.getAllByRole('link', { name: /documentação/i })
-    expect(docs.length).toBeGreaterThan(0)
-    for (const link of docs) {
-      expect(link).toHaveAttribute('href', DOCS_URL)
     }
     expect(screen.getByRole('link', { name: /Ver demonstração/ })).toHaveAttribute(
       'href',

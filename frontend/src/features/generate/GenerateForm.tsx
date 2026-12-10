@@ -2,10 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, BookOpen, Braces, PenLine } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
-import { Button, Callout, ErrorState, Field, LoadingState, Textarea } from '@/components/ui'
+import {
+  Button,
+  Callout,
+  ErrorState,
+  Field,
+  LoadingState,
+  NumberStepper,
+  Textarea,
+  useToast,
+} from '@/components/ui'
 import { structureLabel, type QuestionDraft } from '@/domain'
 import { describeError } from '@/lib/http'
-import { questionPath, useCreateQuestion } from '@/features/questions'
+import { questionPath, useCreateQuestion, useCreateQuestionBatch } from '@/features/questions'
+import { BatchPlanPreview } from './BatchPlanPreview'
 import { CaseCountField } from './CaseCountField'
 import { ContentPicker } from './ContentPicker'
 import { DifficultyField } from './DifficultyField'
@@ -13,7 +23,10 @@ import { FormSection } from './FormSection'
 import { GenerateSummary } from './GenerateSummary'
 import {
   CONTEXT_MAX,
+  DEFAULT_QUESTION_COUNT,
   DEFAULT_VALUES,
+  QUESTIONS_MAX,
+  QUESTIONS_MIN,
   generateSchema,
   TEST_CASE_HINTS_MAX,
   type GenerateFormValues,
@@ -28,18 +41,27 @@ export interface GenerateFormProps {
 
 export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormProps) {
   const navigate = useNavigate()
+  const toast = useToast()
   const create = useCreateQuestion()
+  const createBatch = useCreateQuestionBatch()
   const catalog = useStructureCatalog()
   const {
     control,
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<GenerateFormValues>({ resolver: zodResolver(generateSchema), defaultValues })
+  } = useForm<GenerateFormValues>({
+    resolver: zodResolver(generateSchema),
+    // The count belongs to this submit, not to the draft: it is not stored with
+    // the question, so regenerating one never starts a whole batch again.
+    defaultValues: { ...defaultValues, questionCount: DEFAULT_QUESTION_COUNT },
+  })
+  const questionCount = useWatch({ control, name: 'questionCount' })
+  const structures = useWatch({ control, name: 'structures' })
 
   const draft = useWatch({ control }) as GenerateFormValues
 
-  const submit = handleSubmit((draft) => {
+  const submit = handleSubmit(({ questionCount: count, ...draft }) => {
     if (!catalog.data?.length || catalog.isError) return
     const known = new Set(catalog.data.map(({ id }) => id))
     if (
@@ -52,14 +74,33 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
       })
       return
     }
-    create.mutate(draft, {
-      onSuccess: ({ id }) => {
-        void navigate(questionPath(id))
+    if (count === 1) {
+      create.mutate(draft, {
+        onSuccess: ({ id }) => {
+          void navigate(questionPath(id))
+        },
+      })
+      return
+    }
+    // Several questions have no single progress screen; the library shows each
+    // one's state and refreshes itself while any is still generating.
+    createBatch.mutate(
+      { draft, count },
+      {
+        onSuccess: ({ ids }) => {
+          toast.show({
+            tone: 'info',
+            title: `Gerando ${String(ids.length)} questões`,
+            description: 'Elas aparecem na biblioteca e são geradas uma depois da outra.',
+          })
+          void navigate('/biblioteca')
+        },
       },
-    })
+    )
   })
 
-  const failure = create.isError ? describeError(create.error) : null
+  const error = create.error ?? createBatch.error
+  const failure = error ? describeError(error) : null
 
   const structuresBlocked = catalog.isPending || catalog.isError || !catalog.data.length
   const labelOf = (id: string) =>
@@ -141,6 +182,9 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
             )}
           />
         )}
+        {questionCount > 1 && catalog.data?.length ? (
+          <BatchPlanPreview structures={structures} count={questionCount} options={catalog.data} />
+        ) : null}
       </div>
       <div className={styles.full}>
         <FormSection title="Detalhes" icon={PenLine} optional>
@@ -191,17 +235,39 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
       )}
       <div className={styles.bar}>
         <GenerateSummary draft={draft} labelOf={labelOf} />
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          icon={ArrowRight}
-          iconPosition="end"
-          disabled={!catalog.data?.length || catalog.isError}
-          isLoading={create.isPending}
-        >
-          Gerar questão
-        </Button>
+        <div className={styles.barActions}>
+          <Field label="Quantidade de questões" error={errors.questionCount?.message}>
+            {(fieldProps) => (
+              <Controller
+                control={control}
+                name="questionCount"
+                render={({ field }) => (
+                  <NumberStepper
+                    {...fieldProps}
+                    value={field.value}
+                    min={QUESTIONS_MIN}
+                    max={QUESTIONS_MAX}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    decrementLabel="Diminuir questões"
+                    incrementLabel="Aumentar questões"
+                  />
+                )}
+              />
+            )}
+          </Field>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            icon={ArrowRight}
+            iconPosition="end"
+            disabled={!catalog.data?.length || catalog.isError}
+            isLoading={create.isPending || createBatch.isPending}
+          >
+            {questionCount > 1 ? `Gerar ${String(questionCount)} questões` : 'Gerar questão'}
+          </Button>
+        </div>
       </div>
     </form>
   )

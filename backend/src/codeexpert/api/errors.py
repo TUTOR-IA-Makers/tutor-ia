@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from codeexpert.errors import (
     AccountRefusedError,
+    BatchTooLargeError,
     CodeExpertError,
     CompilationError,
     ConfigurationError,
@@ -24,6 +25,7 @@ from codeexpert.errors import (
     MissingArtefactError,
     NotSignedInError,
     RunNotFoundError,
+    ScopeViolationError,
     TooManyRequestsError,
 )
 
@@ -42,6 +44,8 @@ STATUS_BY_ERROR: list[tuple[type[CodeExpertError], int]] = [
     (LLMError, 502),  # an upstream dependency failed
     (CompilationError, 422),  # the generated artefact is unusable
     (ExecutionError, 422),
+    (ScopeViolationError, 422),
+    (BatchTooLargeError, 422),  # the request itself can never be satisfied
 ]
 
 

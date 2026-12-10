@@ -63,6 +63,13 @@ CREATE TABLE IF NOT EXISTS test_cases (
     output text NOT NULL,
     PRIMARY KEY (run_id, position)
 );
+-- Category and visibility of each case (G1-4, #74). NULL visibility marks a row
+-- written before the column existed; it is read with the positional default
+-- (codeexpert.domain.load_testcases). The CHECKs list CaseCategory and CaseVisibility.
+ALTER TABLE test_cases ADD COLUMN IF NOT EXISTS
+    category text CHECK (category IN ('tipico', 'limite', 'borda', 'invalido'));
+ALTER TABLE test_cases ADD COLUMN IF NOT EXISTS
+    visibility text CHECK (visibility IN ('publico', 'privado'));
 
 -- The background generation job (G0-8, docs/adr/0017). On runs, beside the
 -- question state and independent of it: INTERROMPIDO describes the process that

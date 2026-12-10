@@ -2,7 +2,9 @@
 # commands work identically whether they are typed, run by CI, or run by an agent.
 .DEFAULT_GOAL := help
 .PHONY: help setup run check check-fast fix test docs task clean \
-        front-install front-dev front-build front-check front-e2e
+        front-install front-dev front-build front-check front-e2e \
+        catalog catalog-regenerate import-acervo lote lote-compare \
+        extension extension-dev extension-test
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -19,6 +21,21 @@ check: ## The gate — run before every push (same checks as CI)
 
 check-fast: ## The gate without the documentation build
 	@./scripts/check.sh --fast
+
+catalog: ## Check data/catalog/: schema, coverage, outputs re-run with gcc
+	@backend/.venv/bin/python scripts/validate_catalog.py
+
+catalog-regenerate: ## Rewrite catalog outputs by running each solution — review the diff
+	@backend/.venv/bin/python scripts/validate_catalog.py --regenerate
+
+import-acervo: ## Validate and load data/catalog/ into the store
+	@backend/.venv/bin/python scripts/import_acervo.py
+
+lote: ## Run the 20-prompt regression batch into var/lote/ (resumable)
+	@backend/.venv/bin/python scripts/run_lote.py
+
+lote-compare: ## Compare two batch reports side by side (usage: make lote-compare A=... B=...)
+	@backend/.venv/bin/python scripts/compare_lotes.py $(A) $(B)
 
 fix: ## Apply formatting and auto-fixable lint
 	@./scripts/fix.sh
@@ -47,8 +64,17 @@ front-check: ## Front-end gate: format, lint, types, contrast, tests, build, sec
 front-e2e: ## Playwright end-to-end and axe tests against the production build
 	@cd frontend && npm run test:e2e
 
+extension: ## Build the Aprender 3 extension: make extension SITE=https://<domain>
+	@node extension/scripts/build.mjs --site "$(SITE)"
+
+extension-dev: ## Build the extension for the local servers (Vite and make run)
+	@node extension/scripts/build.mjs --dev
+
+extension-test: ## Test the extension (node --test, no dependencies)
+	@node --test 'extension/test/*.test.*'
+
 clean: ## Remove build output and generation runs
 	@rm -rf .dist backend/var backend/.pytest_cache backend/.ruff_cache backend/.coverage \
-	  frontend/dist frontend/coverage frontend/test-results frontend/playwright-report
+	  frontend/dist extension/dist frontend/coverage frontend/test-results frontend/playwright-report
 	@find . -name __pycache__ -type d -prune -exec rm -rf {} +
 	@echo "✓ clean"

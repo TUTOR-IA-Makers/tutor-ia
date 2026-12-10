@@ -33,6 +33,28 @@ export function useCreateQuestion() {
   })
 }
 
+export function useCreateQuestionBatch() {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ draft, count }: { draft: QuestionDraft; count: number }) =>
+      questions.createBatch(draft, count),
+    onSuccess: () => client.invalidateQueries({ queryKey: questionKeys.lists() }),
+  })
+}
+
+export function useRunTestCases(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => questions.runTestCases(id),
+    onSuccess: (question) => {
+      storeQuestion(client, question)
+    },
+    onError: useOnError(id),
+  })
+}
+
 export function useApproveQuestion(id: string) {
   const { questions } = useServices()
   const client = useQueryClient()
@@ -78,6 +100,41 @@ export function useRegenerateQuestion(id: string) {
       await navigate(`/questoes/${encodeURIComponent(created.id)}`)
     },
     onError: useOnError(id),
+  })
+}
+
+export function useDeleteQuestion(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  const toast = useToast()
+  const navigate = useNavigate()
+  return useMutation({
+    mutationFn: () => questions.remove(id),
+    onSuccess: async () => {
+      client.removeQueries({ queryKey: questionKeys.detail(id) })
+      void client.invalidateQueries({ queryKey: questionKeys.lists() })
+      toast.show({ tone: 'info', title: 'Questão excluída' })
+      await navigate('/biblioteca')
+    },
+    onError: useOnError(id),
+  })
+}
+
+export function useDeleteQuestions() {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: (ids: readonly string[]) => questions.removeMany(ids),
+    onSuccess: (_, ids) => {
+      for (const id of ids) client.removeQueries({ queryKey: questionKeys.detail(id) })
+      void client.invalidateQueries({ queryKey: questionKeys.lists() })
+      toast.show({
+        tone: 'info',
+        title: ids.length === 1 ? 'Questão excluída' : `${String(ids.length)} questões excluídas`,
+      })
+    },
+    onError: useOnError(),
   })
 }
 

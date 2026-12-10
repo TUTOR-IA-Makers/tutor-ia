@@ -12,12 +12,12 @@ CODEOWNERS) and by `.agents/rules/prompts.md`:
     depends on the answer being a JSON array. Mismatches fail silently, not loudly.
 """
 
-from codeexpert.domain import Constraints, Difficulty
+from codeexpert.domain import Constraints, CStructure, Difficulty
 
 PROMPT_VERSIONS = {
-    "statement": "2026-09-18.1",
-    "code": "2026-09-18.1",
-    "inputs": "2026-09-18.1",
+    "statement": "2026-12-03.1",
+    "code": "2026-12-03.1",
+    "inputs": "2026-12-07.1",
 }
 
 STATEMENT_SYSTEM = (
@@ -43,35 +43,68 @@ _DIFFICULTY_LINE = {
     Difficulty.MUITO_DIFICIL: "A questão deve ser de nivel MUITO DIFICIL",
 }
 
+# What each structure means in C. The ids are what the scope check
+# (analysis/c_structures.py) reports; this only makes the model read each id the
+# way the check counts it. Every CStructure has a line:
+# tests/unit/test_code_prompt.py fails when a new one is added without it.
+STRUCTURE_MEANING: dict[CStructure, str] = {
+    CStructure.IF: "comando if",
+    CStructure.ELSE: "ramo else",
+    CStructure.TERNARY: "operador ternário (?:)",
+    CStructure.SWITCH: "comando switch",
+    CStructure.FOR: "laço for",
+    CStructure.WHILE: "laço while",
+    CStructure.DO_WHILE: "laço do-while",
+    CStructure.BREAK: "break",
+    CStructure.CONTINUE: "continue",
+    CStructure.GOTO: "goto",
+    CStructure.ARRAY_1D: "vetores (arrays de uma dimensão), inclusive como parâmetro",
+    CStructure.ARRAY_2D: "matrizes (arrays de duas dimensões)",
+    CStructure.STRING: "strings (vetores de char usados como texto)",
+    CStructure.STRUCT: "struct",
+    CStructure.TYPEDEF: "typedef",
+    CStructure.ENUM: "enum",
+    CStructure.POINTER: "ponteiros",
+    CStructure.DYNAMIC_ALLOC: "alocação dinâmica (malloc, calloc, realloc, free)",
+    CStructure.FUNCTION: "funções além da main",
+    CStructure.PASS_BY_REFERENCE: "passagem de parâmetro por referência (ponteiro)",
+    CStructure.RECURSION: "recursão",
+    CStructure.FILE_IO: "leitura ou escrita de arquivos (fopen...)",
+    CStructure.MATH_LIB: "a biblioteca math.h",
+    CStructure.STRING_LIB: "a biblioteca string.h",
+    CStructure.STDLIB: "a biblioteca stdlib.h",
+}
+
+
+def describe_structures(constraints: Constraints) -> list[str]:
+    """The structure rules, straight from the three lists the scope check applies.
+
+    One function for both prompts, so the statement asks for exactly what the
+    solution is told and then checked against. A structure in no list is free,
+    and no line mentions it. Empty when the request names no structure.
+    """
+
+    def names(items: list[CStructure]) -> str:
+        return "; ".join(f"{item.value} ({STRUCTURE_MEANING[item]})" for item in items)
+
+    lines: list[str] = []
+    if constraints.required:
+        lines.append(f"DEVE usar cada uma destas estruturas: {names(constraints.required)}")
+    if constraints.forbidden:
+        lines.append(f"NÃO PODE usar nenhuma destas estruturas: {names(constraints.forbidden)}")
+    if constraints.allowed:
+        lines.append(f"PODE usar, se ajudar: {names(constraints.allowed)}")
+    return lines
+
 
 def describe_constraints(constraints: Constraints) -> list[str]:
-    """The restriction lines, in the order the prompt presents them.
+    """The statement prompt's requirement lines: the structures, then the level.
 
-    Returned separately from the prompt because a scope check (FEAT-024) will
-    need the same list to verify the generated solution against what was asked.
+    Until 2026-12-03.1 this spoke in the five flags, which can only say "DEVE" or
+    "NÃO deve": an allowed structure became a requirement, and every group the
+    teacher left out was forbidden. See docs/adr/0025.
     """
-    lines: list[str] = []
-
-    if not constraints.can_has_if:
-        lines.append("NÃO deve usar estruturas condicionais (if)")
-    elif not constraints.can_has_else:
-        lines.append("DEVE usar if mas NÃO deve usar else")
-    else:
-        lines.append("DEVE usar estruturas condicionais completas (if e else)")
-
-    lines.append(_DIFFICULTY_LINE[constraints.difficulty])
-    lines.append(
-        "DEVE usar estruturas de repetição (for, while ou do while)"
-        if constraints.can_has_repetition
-        else "NÃO deve usar estruturas de repetição"
-    )
-    lines.append("DEVE usar funções" if constraints.can_has_function else "NÃO deve usar funções")
-    lines.append(
-        "DEVE usar vetores ou matrizes"
-        if constraints.can_has_matrix
-        else "NÃO deve usar vetores ou matrizes"
-    )
-    return lines
+    return [*describe_structures(constraints), _DIFFICULTY_LINE[constraints.difficulty]]
 
 
 def build_statement_prompt(constraints: Constraints) -> str:
@@ -80,6 +113,7 @@ def build_statement_prompt(constraints: Constraints) -> str:
 
 Requisitos da solução:
 {requirements}
+- Estruturas que não aparecem acima podem ser usadas ou não, como o problema pedir
 
 Gere um título curto e descritivo para o exercício que reflita os requisitos acima.
 
@@ -103,24 +137,35 @@ IMPORTANTE:
 """
 
 
-def build_code_prompt(statement: str) -> str:
+def build_code_prompt(statement: str, constraints: Constraints) -> str:
+    """The solution prompt, with the same structure rules as the statement.
+
+    Before 2026-12-03.1 it had no constraints at all and told the model to "use
+    function for input", which the scope check rejected every time functions
+    were forbidden.
+    """
+    rules = describe_structures(constraints) or ["nenhuma estrutura é exigida nem proibida"]
+    structures = "\n".join(f"- {line}" for line in rules)
     return f"""Write C code that solves this problem:
 
 {statement}
 
+Structure rules, in Portuguese (the code is checked automatically and rejected if it breaks any
+of them; a structure not listed is free to use):
+{structures}
+
 Rules:
-1. Use function for input without any prompting messages
-2. Read inputs directly without printing any messages or instructions
-3. Do not use any markdown formatting (no backticks, no language indicators)
-4. Use meaningful variable names
-5. Add comments explaining the code
-6. Follow good programming practices
+1. Read inputs directly without printing any messages or instructions
+2. Do not use any markdown formatting (no backticks, no language indicators)
+3. Use meaningful variable names
+4. Add comments explaining the code
+5. Follow good programming practices
 
 Respond with ONLY the C code, no explanations or formatting."""
 
 
 def build_inputs_prompt(statement: str, solution_code: str, quantity: int) -> str:
-    return f"""Analyze this C code and problem statement to generate {quantity} valid test inputs.
+    return f"""Analyze this C code and problem statement to generate {quantity} valid test inputs labeled by category.
 
 Problem Statement:
 {statement}
@@ -128,15 +173,21 @@ Problem Statement:
 C Code:
 {solution_code}
 
-Rules:
-1. Each input must match exactly what the code expects to read from stdin
-2. Follow the scanf patterns in the code to determine input format
-3. Generate {quantity} different valid inputs
-4. If the code has no input instructions (scanf/gets), return an empty array
-5. Return ONLY a JSON array containing the inputs
-6. For multi-line inputs, use \\n between lines
-7. Include edge cases and normal cases
-8. Do not use markdown formatting
-9. Each number must be on a separate line (no space-separated numbers)
+Categories (closed vocabulary — use ONLY one of these exact strings in "categoria"):
+- "tipico": representative normal case within standard bounds
+- "limite": boundary value at the minimum or maximum allowed range
+- "borda": corner/degenerate edge case (e.g., zero, single element, empty/immediate sentinel)
+- "invalido": out-of-range or invalid input expected to be rejected/handled by the program
 
-Respond with ONLY a JSON array. Example: ["3\\n10\\n20\\n30\\n-1\\n", "2\\n5\\n-1\\n"]"""
+Rules:
+1. Each "entrada" must match exactly what the code expects to read from stdin
+2. Follow the scanf patterns in the code to determine input format
+3. Generate {quantity} different valid test items covering normal and edge/boundary cases
+4. If the code has no input instructions (scanf/gets), return an empty array []
+5. Return ONLY a JSON array of objects with keys "entrada" and "categoria"
+6. For multi-line inputs in "entrada", use \\n between lines
+7. Do not use markdown formatting (no ```json or backticks)
+8. Each number must be on a separate line (no space-separated numbers)
+
+Respond with ONLY a JSON array of objects. Example:
+[{{"entrada": "3\\n10\\n20\\n30\\n-1\\n", "categoria": "tipico"}}, {{"entrada": "-1\\n", "categoria": "borda"}}]"""

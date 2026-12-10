@@ -1,0 +1,13 @@
+id: "E3-MD-007"
+eixo: "E3"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "else"
+  - "for"
+  - "funcao"
+  - "if"
+  - "ponteiro"
+  - "stdlib.h"
+origem: "Beecrowd (URI Online Judge) — Problema 1259 (Pares e Ímpares)"
+direitos_restritos: true

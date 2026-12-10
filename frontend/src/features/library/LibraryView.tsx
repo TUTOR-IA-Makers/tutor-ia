@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Button, EmptyState, LinkButton, LoadingState, PageHeader } from '@/components/ui'
 import {
   EMPTY_FILTERS,
+  can,
   facetCounts,
   hasActiveFilters,
   sortQuestions,
@@ -11,8 +12,10 @@ import {
   type QuestionSummary,
   type SortKey,
 } from '@/domain'
+import { printPath } from '@/features/print'
 import { useQuestionList } from '@/features/questions'
 import { RequestErrorState } from '@/features/session'
+import { DeleteDialog } from './DeleteDialog'
 import { ExportDialog } from './ExportDialog'
 import { LibraryFilters } from './LibraryFilters'
 import { LibraryToolbar } from './LibraryToolbar'
@@ -33,14 +36,17 @@ export function LibraryView() {
     () => facetCounts(everything.data ?? list.data ?? [], filters),
     [everything.data, list.data, filters],
   )
-  const approvedIds = useMemo(
-    () => questions.filter((question) => question.status === 'APROVADA').map(({ id }) => id),
+  const selectableIds = useMemo(
+    () => questions.filter(({ status }) => can(status, 'delete')).map(({ id }) => id),
     [questions],
   )
-  const selection = useSelection(approvedIds)
+  const selection = useSelection(selectableIds)
   const [selecting, setSelecting] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const selectedQuestions = questions.filter((question) => selection.selected.includes(question.id))
+  // Only approved questions become XML or PDF; the rest of a selection is there to delete.
+  const exportable = selectedQuestions.filter(({ status }) => status === 'APROVADA')
   const filtered = hasActiveFilters(filters)
 
   const changeSelecting = (next: boolean) => {
@@ -77,10 +83,18 @@ export function LibraryView() {
           {selecting && (
             <SelectionBar
               count={selection.selected.length}
-              approvedCount={approvedIds.length}
+              approvedCount={exportable.length}
+              allSelected={selection.allSelected}
               onSelectAll={selection.selectAll}
               onExport={() => {
                 setExporting(true)
+              }}
+              onExportPdf={() => {
+                // A new tab, so the library keeps its selection and filters.
+                window.open(printPath(exportable.map(({ id }) => id)), '_blank', 'noopener')
+              }}
+              onDelete={() => {
+                setDeleting(true)
               }}
               onCancel={() => {
                 changeSelecting(false)
@@ -105,9 +119,17 @@ export function LibraryView() {
           </LibraryContent>
         </section>
       </div>
+      <DeleteDialog
+        open={deleting}
+        questions={selectedQuestions}
+        onClose={() => {
+          setDeleting(false)
+        }}
+        onDeleted={selection.clear}
+      />
       <ExportDialog
         open={exporting}
-        questions={selectedQuestions}
+        questions={exportable}
         onClose={() => {
           setExporting(false)
         }}

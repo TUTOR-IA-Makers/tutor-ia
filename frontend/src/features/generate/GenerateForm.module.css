@@ -32,6 +32,14 @@
   box-shadow: var(--shadow-float);
 }
 
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
 @media (width < 1024px) {
   .form {
     grid-template-columns: minmax(0, 1fr);
@@ -44,7 +52,8 @@
 }
 
 @media (width < 640px) {
-  .bar > button {
+  .barActions,
+  .barActions > button {
     flex: 1 1 100%;
   }
 }

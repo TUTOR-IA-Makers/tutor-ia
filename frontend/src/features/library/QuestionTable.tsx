@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { Checkbox, Icon } from '@/components/ui'
-import { contentLabel, type LibrarySort, type QuestionSummary, type SortKey } from '@/domain'
+import { can, contentLabel, type LibrarySort, type QuestionSummary, type SortKey } from '@/domain'
 import { DifficultyMeter, questionPath, QuestionStatusIcon } from '@/features/questions'
 import { cx } from '@/lib/cx'
 import styles from './QuestionTable.module.css'
@@ -76,7 +76,7 @@ export function QuestionTable({
         </thead>
         <tbody>
           {questions.map((question) => {
-            const selectable = question.status === 'APROVADA'
+            const selectable = can(question.status, 'delete')
             const pickable = selecting && selectable
             const selected = isSelected(question.id)
             return (

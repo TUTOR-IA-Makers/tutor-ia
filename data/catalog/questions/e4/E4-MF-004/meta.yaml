@@ -1,0 +1,7 @@
+id: "E4-MF-004"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+origem: "LeetCode — Problema 2651 (Calculate Delayed Arrival Time)"
+direitos_restritos: true

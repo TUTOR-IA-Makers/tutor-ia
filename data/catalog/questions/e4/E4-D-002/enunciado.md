@@ -1,0 +1,3 @@
+O quebra-cabeça das Torres de Hanói possui três pinos e `N` discos de tamanhos diferentes. Apenas um disco pode ser movido por vez e nunca um disco maior pode ficar sobre um disco menor.
+
+Implemente uma função recursiva com a assinatura `int hanoi(int n)` que retorne o número mínimo de movimentos necessários para transferir `n` discos ($1 \le n \le 30$) de um pino para outro segundo a recorrência $hanoi(1) = 1$ e $hanoi(n) = 2 \cdot hanoi(n - 1) + 1$. Na função `main`, leia vários valores de `N` até encontrar `N = 0` e imprima, para cada caso `k` (iniciando em 1), `Teste k` na primeira linha, o resultado de `hanoi(N)` na segunda linha e uma linha em branco após cada teste.

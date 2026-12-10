@@ -1,0 +1,254 @@
+{
+  "eixo": "E4",
+  "nivel": "D",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E4-D-001",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 50 (Pow(x, n))",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-001",
+      "enunciado": "Implemente uma função recursiva de exponenciação rápida com a assinatura `double my_pow(double x, int n)` que calcule $x^n$ ($-100.0 < x < 100.0$, $-2^{31} \\le n \\le 2^{31} - 1$), tratando corretamente expoentes negativos (incluindo $n = -2^{31}$ sem estouro de inteiro).\n\nNa função `main`, leia `x` e `n`, chame `my_pow(x, n)` e imprima o resultado com 5 casas decimais.\n",
+      "solucao_referencia": "#include <stdio.h>\n\ndouble pow_recursivo(double base, long long exp) {\n    if (exp == 0) {\n        return 1.0;\n    }\n    double metade = pow_recursivo(base, exp / 2);\n    if (exp % 2 == 0) {\n        return metade * metade;\n    }\n    return base * metade * metade;\n}\n\ndouble my_pow(double x, int n) {\n    long long exp = n;\n    if (exp < 0) {\n        x = 1.0 / x;\n        exp = -exp;\n    }\n    return pow_recursivo(x, exp);\n}\n\nint main(void) {\n    double x;\n    int n;\n    if (scanf(\"%lf %d\", &x, &n) != 2) {\n        return 0;\n    }\n    printf(\"%.5f\\n\", my_pow(x, n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2.00000 10\n",
+          "saida": "1024.00000\n"
+        },
+        {
+          "entrada": "2.10000 3\n",
+          "saida": "9.26100\n"
+        },
+        {
+          "entrada": "2.00000 -2\n",
+          "saida": "0.25000\n"
+        },
+        {
+          "entrada": "1.00000 -2147483648\n",
+          "saida": "1.00000\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-002",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao",
+        "while"
+      ],
+      "origem": "Neps Academy — Exercício 334 (Torres de Hanói)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-002",
+      "enunciado": "O quebra-cabeça das Torres de Hanói possui três pinos e `N` discos de tamanhos diferentes. Apenas um disco pode ser movido por vez e nunca um disco maior pode ficar sobre um disco menor.\n\nImplemente uma função recursiva com a assinatura `int hanoi(int n)` que retorne o número mínimo de movimentos necessários para transferir `n` discos ($1 \\le n \\le 30$) de um pino para outro segundo a recorrência $hanoi(1) = 1$ e $hanoi(n) = 2 \\cdot hanoi(n - 1) + 1$. Na função `main`, leia vários valores de `N` até encontrar `N = 0` e imprima, para cada caso `k` (iniciando em 1), `Teste k` na primeira linha, o resultado de `hanoi(N)` na segunda linha e uma linha em branco após cada teste.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint hanoi(int n) {\n    if (n == 1) {\n        return 1;\n    }\n    return 2 * hanoi(n - 1) + 1;\n}\n\nint main(void) {\n    int n;\n    int teste = 1;\n    while (scanf(\"%d\", &n) == 1 && n != 0) {\n        printf(\"Teste %d\\n%d\\n\\n\", teste++, hanoi(n));\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n2\n3\n0\n",
+          "saida": "Teste 1\n1\n\nTeste 2\n3\n\nTeste 3\n7\n\n"
+        },
+        {
+          "entrada": "5\n10\n0\n",
+          "saida": "Teste 1\n31\n\nTeste 2\n1023\n\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-003",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 779 (K-th Symbol in Grammar)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-003",
+      "enunciado": "Construímos uma tabela de `n` linhas (indexadas a partir de `1`). Na primeira linha escrevemos `0`. Em cada linha subsequente, substituímos cada ocorrência de `0` por `01` e cada ocorrência de `1` por `10`.\n\nImplemente uma função recursiva com a assinatura `int kth_grammar(int n, int k)` ($1 \\le n \\le 30$, $1 \\le k \\le 2^{n-1}$) que retorne o `k`-ésimo símbolo (indexado a partir de `1`) da linha `n` sem construir explicitamente as linhas. Na função `main`, leia `n` e `k`, chame `kth_grammar(n, k)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint kth_grammar(int n, int k) {\n    if (n == 1) {\n        return 0;\n    }\n    int pai = kth_grammar(n - 1, (k + 1) / 2);\n    if (k % 2 == 1) {\n        return pai;\n    }\n    return 1 - pai;\n}\n\nint main(void) {\n    int n, k;\n    if (scanf(\"%d %d\", &n, &k) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", kth_grammar(n, k));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1 1\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "2 1\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "2 2\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "4 5\n",
+          "saida": "1\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-004",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 1823 (Find the Winner of the Circular Game)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-004",
+      "enunciado": "Há `n` amigos sentados em um círculo numerados de `1` a `n` no sentido horário. Começando no amigo `1`, contam-se `k` amigos no sentido horário (incluindo o inicial) e o `k`-ésimo amigo deixa o círculo. O jogo continua a partir do próximo amigo no sentido horário até restar apenas um vencedor.\n\nImplemente uma função recursiva com a assinatura `int find_the_winner(int n, int k)` ($1 \\le k \\le n \\le 500$) que retorne o número do amigo vencedor. Na função `main`, leia `n` e `k`, invoque `find_the_winner(n, k)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint find_the_winner(int n, int k) {\n    if (n == 1) {\n        return 1;\n    }\n    return (find_the_winner(n - 1, k) + k - 1) % n + 1;\n}\n\nint main(void) {\n    int n, k;\n    if (scanf(\"%d %d\", &n, &k) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", find_the_winner(n, k));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "5 2\n",
+          "saida": "3\n"
+        },
+        {
+          "entrada": "6 5\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "1 1\n",
+          "saida": "1\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-005",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 390 (Elimination Game)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-005",
+      "enunciado": "Você possui uma lista ordenada de todos os inteiros no intervalo `[1, n]` ($1 \\le n \\le 10^9$). Na primeira rodada, começando da esquerda para a direita, remova o primeiro número e depois alternadamente um sim e um não até o fim da lista. Na segunda rodada, faça o mesmo da direita para a esquerda. Repita alternando as direções até restar apenas um número.\n\nImplemente uma função recursiva com a assinatura `int last_remaining(int n)` que retorne o último número restante. Na função `main`, leia `n`, chame `last_remaining(n)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint last_remaining(int n) {\n    if (n == 1) {\n        return 1;\n    }\n    return 2 * (n / 2 + 1 - last_remaining(n / 2));\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", last_remaining(n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "9\n",
+          "saida": "6\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "24\n",
+          "saida": "14\n"
+        },
+        {
+          "entrada": "1000000\n",
+          "saida": "481110\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-006",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "for",
+        "funcao",
+        "matriz",
+        "passagem por referencia",
+        "ponteiro"
+      ],
+      "origem": "LeetCode — Problema 48 (Rotate Image)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-006",
+      "enunciado": "Implemente quatro funções modulares para rotacionar uma matriz quadrada $n \\times n$ ($1 \\le n \\le 20$) em $90^\\circ$ no sentido horário diretamente na memória (*in-place*):\n- `void trocar(int *a, int *b)`: troca os valores de dois inteiros por referência;\n- `void transpor_matriz(int n, int mat[20][20])`: transpõe a matriz quadrada usando `trocar`;\n- `void inverter_linhas(int n, int mat[20][20])`: inverte horizontalmente cada linha da matriz usando `trocar`;\n- `void rotate(int n, int mat[20][20])`: compõe `transpor_matriz` e `inverter_linhas` para concluir a rotação.\n\nNa função `main`, leia `n` e os elementos da matriz, invoque `rotate(n, mat)` e imprima a matriz rotacionada.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nvoid trocar(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\nvoid transpor_matriz(int n, int mat[20][20]) {\n    for (int i = 0; i < n; i++) {\n        for (int j = i + 1; j < n; j++) {\n            trocar(&mat[i][j], &mat[j][i]);\n        }\n    }\n}\n\nvoid inverter_linhas(int n, int mat[20][20]) {\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n / 2; j++) {\n            trocar(&mat[i][j], &mat[i][n - 1 - j]);\n        }\n    }\n}\n\nvoid rotate(int n, int mat[20][20]) {\n    transpor_matriz(n, mat);\n    inverter_linhas(n, mat);\n}\n\nint main(void) {\n    int n;\n    int mat[20][20];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++) {\n            if (scanf(\"%d\", &mat[i][j]) != 1) {\n                return 0;\n            }\n        }\n    }\n    rotate(n, mat);\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++) {\n            if (j > 0) {\n                printf(\" \");\n            }\n            printf(\"%d\", mat[i][j]);\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n1 2 3\n4 5 6\n7 8 9\n",
+          "saida": "7 4 1\n8 5 2\n9 6 3\n"
+        },
+        {
+          "entrada": "4\n5 1 9 11\n2 4 8 10\n13 3 6 7\n15 14 12 16\n",
+          "saida": "15 13 2 5\n14 3 4 1\n12 6 8 9\n16 7 10 11\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-007",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 1545 (Find Kth Bit in Nth Binary String)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-007",
+      "enunciado": "Considere a sequência de strings binárias definida por $S_1 = \"0\"$ e $S_i = S_{i-1} + \"1\" + \\text{reverse}(\\text{invert}(S_{i-1}))$ para $i > 1$, onde `invert(x)` troca cada `'0'` por `'1'` e vice-versa, e `reverse(x)` inverte a string.\n\nImplemente uma função recursiva de divisão e conquista com a assinatura `char find_kth_bit(int n, int k)` ($1 \\le n \\le 20$, $1 \\le k \\le 2^n - 1$) que retorne o `k`-ésimo caractere (indexado a partir de `1`) de $S_n$ sem construir a string completa. Na função `main`, leia `n` e `k`, chame `find_kth_bit(n, k)` e imprima o caractere retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nchar find_kth_bit(int n, int k) {\n    if (n == 1) {\n        return '0';\n    }\n    int meio = 1 << (n - 1);\n    if (k == meio) {\n        return '1';\n    }\n    if (k < meio) {\n        return find_kth_bit(n - 1, k);\n    }\n    char espelho = find_kth_bit(n - 1, 2 * meio - k);\n    return espelho == '0' ? '1' : '0';\n}\n\nint main(void) {\n    int n, k;\n    if (scanf(\"%d %d\", &n, &k) != 2) {\n        return 0;\n    }\n    printf(\"%c\\n\", find_kth_bit(n, k));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3 1\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "4 11\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "1 1\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "4 8\n",
+          "saida": "1\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-D-008",
+      "eixo": "E4",
+      "nivel": "D",
+      "estruturas": [
+        "else",
+        "funcao",
+        "if",
+        "passagem por referencia",
+        "ponteiro",
+        "vetor",
+        "while"
+      ],
+      "origem": "LeetCode — Problema 34 (Find First and Last Position of Element in Sorted Array)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-D-008",
+      "enunciado": "Dado um vetor de inteiros `nums` ordenado em ordem não decrescente ($0 \\le \\text{numsSize} \\le 10000$), implemente três funções:\n- `int buscar_primeiro(const int nums[], int n, int target)`: retorna o primeiro índice de ocorrência de `target` em `nums` ou `-1` se não existir;\n- `int buscar_ultimo(const int nums[], int n, int target)`: retorna o último índice de ocorrência de `target` em `nums` ou `-1` se não existir;\n- `void search_range(const int nums[], int n, int target, int *first, int *last)`: utiliza as duas funções anteriores e grava os limites inicial e final nos ponteiros `first` e `last` por referência.\n\nNa função `main`, leia `n`, os `n` inteiros e `target`, invoque `search_range` e imprima `<first> <last>`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint buscar_primeiro(const int nums[], int n, int target) {\n    int esq = 0, dir = n - 1, ans = -1;\n    while (esq <= dir) {\n        int meio = esq + (dir - esq) / 2;\n        if (nums[meio] == target) {\n            ans = meio;\n            dir = meio - 1;\n        } else if (nums[meio] < target) {\n            esq = meio + 1;\n        } else {\n            dir = meio - 1;\n        }\n    }\n    return ans;\n}\n\nint buscar_ultimo(const int nums[], int n, int target) {\n    int esq = 0, dir = n - 1, ans = -1;\n    while (esq <= dir) {\n        int meio = esq + (dir - esq) / 2;\n        if (nums[meio] == target) {\n            ans = meio;\n            esq = meio + 1;\n        } else if (nums[meio] < target) {\n            esq = meio + 1;\n        } else {\n            dir = meio - 1;\n        }\n    }\n    return ans;\n}\n\nvoid search_range(const int nums[], int n, int target, int *first, int *last) {\n    *first = buscar_primeiro(nums, n, target);\n    *last = buscar_ultimo(nums, n, target);\n}\n\nint main(void) {\n    int n, target, first, last;\n    int nums[10005];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &nums[i]) != 1) {\n            return 0;\n        }\n    }\n    if (scanf(\"%d\", &target) != 1) {\n        return 0;\n    }\n    search_range(nums, n, target, &first, &last);\n    printf(\"%d %d\\n\", first, last);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "6\n5 7 7 8 8 10\n8\n",
+          "saida": "3 4\n"
+        },
+        {
+          "entrada": "6\n5 7 7 8 8 10\n6\n",
+          "saida": "-1 -1\n"
+        },
+        {
+          "entrada": "0\n0\n",
+          "saida": "-1 -1\n"
+        }
+      ]
+    }
+  ]
+}
