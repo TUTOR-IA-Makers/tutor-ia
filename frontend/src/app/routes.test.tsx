@@ -54,17 +54,22 @@ describe('rotas da aplicação', () => {
       'aria-current',
       'page',
     )
-    await user.click(within(nav).getByRole('link', { name: 'Gerar questão' }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Configurar nova questão' }),
-    ).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Gerar questão' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    expect(within(nav).queryByRole('link', { name: 'Gerar questão' })).not.toBeInTheDocument()
     await user.click(within(nav).getByRole('link', { name: 'Ajuda' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ajuda' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveAttribute('id', MAIN_CONTENT_ID)
+  }, 15_000)
+
+  it('marca a Biblioteca como seção atual em Gerar questão', async () => {
+    renderRoutes(routes, '/gerar')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Configurar nova questão' }),
+    ).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(within(nav).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
   }, 15_000)
 
   it('o primeiro Tab leva ao link de pular para o conteúdo', async () => {

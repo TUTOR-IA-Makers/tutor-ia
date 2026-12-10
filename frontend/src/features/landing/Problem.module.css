@@ -23,7 +23,7 @@
 .title {
   font-family: var(--font-heading);
   font-size: var(--text-display);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-heading);
   text-align: center;
   text-wrap: balance;
 }

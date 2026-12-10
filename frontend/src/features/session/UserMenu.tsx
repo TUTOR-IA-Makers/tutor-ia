@@ -67,7 +67,7 @@ export function UserMenu() {
           <span className={styles.name}>{teacher.name}</span>
           {teacher.department && <span className={styles.department}>{teacher.department}</span>}
         </span>
-        <Avatar initials={initials(teacher.name)} />
+        <Avatar initials={initials(teacher.name)} tone="inverse" />
         <Icon icon={ChevronDown} />
         <span className="visually-hidden">Menu da conta</span>
       </button>

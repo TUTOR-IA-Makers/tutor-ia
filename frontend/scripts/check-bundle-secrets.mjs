@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const PATTERNS = [
-  ['chave estilo OpenAI', /sk-(?:proj-)?[A-Za-z0-9_-]{20,}/],
+  ['chave estilo OpenAI', /(?<![A-Za-z0-9])sk-(?:proj-)?[A-Za-z0-9_-]{20,}/],
   ['chave Google', /AIza[0-9A-Za-z_-]{35}/],
   ['token GitHub', /gh[pousr]_[A-Za-z0-9]{36,}/],
   ['chave AWS', /AKIA[0-9A-Z]{16}/],
