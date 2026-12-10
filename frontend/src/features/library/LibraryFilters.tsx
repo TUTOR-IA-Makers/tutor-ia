@@ -20,7 +20,6 @@ export const SEARCH_DEBOUNCE_MS = 250
 const STATUS_OPTIONS: readonly QuestionStatus[] = [
   'APROVADA',
   'GERADA',
-  'GERANDO',
   'FALHOU_VERIFICACAO',
   'REJEITADA',
 ]
