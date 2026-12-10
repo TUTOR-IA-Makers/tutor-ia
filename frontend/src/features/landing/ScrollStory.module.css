@@ -45,7 +45,8 @@
 }
 
 .appName {
-  font-weight: var(--weight-semibold);
+  font-family: var(--font-brand);
+  font-weight: var(--weight-brand);
 }
 
 .screen {

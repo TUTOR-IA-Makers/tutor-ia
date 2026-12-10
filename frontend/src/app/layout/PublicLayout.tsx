@@ -1,5 +1,4 @@
 import { Link, Outlet } from 'react-router'
-import logo from '@/assets/brand/logo.svg'
 import logoMono from '@/assets/brand/logo-mono.svg'
 import { SkipLink } from '@/components/ui'
 import { ACCESS_URL, DOCS_URL, ExternalButtonLink, REPOSITORY_URL } from '@/features/landing'
@@ -15,7 +14,7 @@ export function PublicLayout() {
       <header className={styles.header}>
         <div className={styles.bar}>
           <Link to="/" className={styles.brand}>
-            <img src={logo} alt="" width={38} height={24} className={styles.logo} />
+            <img src={logoMono} alt="" width={38} height={24} className={styles.logo} />
             <span className={styles.brandName}>Milani</span>
           </Link>
           <nav aria-label="Seções da página" className={styles.nav}>
@@ -41,7 +40,12 @@ export function PublicLayout() {
             <Link to="/entrar" className={styles.signIn}>
               Entrar
             </Link>
-            <ExternalButtonLink href={ACCESS_URL} variant="primary" location="header">
+            <ExternalButtonLink
+              href={ACCESS_URL}
+              variant="primary"
+              location="header"
+              className={styles.cta}
+            >
               Pedir acesso
             </ExternalButtonLink>
           </div>

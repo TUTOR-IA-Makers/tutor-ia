@@ -29,9 +29,9 @@ Para rodar os testes de ponta a ponta uma vez por máquina: `npx playwright inst
 
 Mudanças em relação aos protótipos:
 
-- **Dificuldade** é um intervalo de rating no estilo Codeforces: duas alças de 500 a 3500, passo 50. A faixa em palavras (Muito fácil a Muito difícil) é derivada do rating em `src/domain/difficulty.ts`.
+- **Dificuldade** é um rating no estilo Codeforces: uma alça de 500 a 3500, passo 50, enviado à API como `difficulty_min` e `difficulty_max` iguais. A faixa em palavras (Muito fácil a Muito difícil) é derivada do rating em `src/domain/difficulty.ts`.
 - **Casos de teste específicos** é um campo opcional abaixo da quantidade. O texto vai no pedido de geração como `test_case_hints`.
-- **Revisão** tem duas abas: "Enunciado e solução" (enunciado e, abaixo, a solução num editor escuro com números de linha, comentários em cor própria e terminal com o resultado da compilação) e "Casos de teste e restrições" (tabela entrada / esperada / obtida e verificação das estruturas). A aba fica na URL (`?aba=testes`).
+- **Revisão** tem duas abas: "Enunciado e solução" (enunciado e, abaixo, a solução num editor escuro com números de linha, comentários em cor própria e terminal com o resultado da compilação) e "Casos de teste e restrições" (tabela entrada / esperada / obtida e verificação das estruturas; sem regras de estrutura, a aba se chama só "Casos de teste" e a verificação some). A aba fica na URL (`?aba=testes`).
 - Rejeitar pede confirmação; estruturas em conflito ficam desabilitadas antes de o erro acontecer.
 
 ## Estrutura
@@ -159,9 +159,9 @@ A CSP em `<meta>` não suporta `frame-ancestors`. Os headers de segurança compl
 
 ## Estilo
 
-Os valores vêm da página [Identidade visual](../docs/design/identidade.md) da documentação: azul `#243C8C` para navegar e iniciar, verde-azulado `#1B7A70` para concluir e aprovar, Source Sans 3 e IBM Plex Mono servidas pelo próprio projeto (latin, 4 arquivos woff2), ícones Lucide com traço 1,75.
+Os valores vêm da página [Identidade visual](../docs/design/identidade.md) da documentação: azul `#243C8C` para navegar e iniciar, verde-azulado `#1B7A70` para concluir e aprovar, Newsreader no título de página, Hanken Grotesk no texto, Albert Sans no card da biblioteca e na trilha, Source Code Pro no código e na dificuldade, Bitter 800 só no nome "Milani", servidas pelo próprio projeto (latin, 11 arquivos woff2), ícones Lucide com traço 1,75.
 
-Todo valor de cor, espaço, fonte, raio, sombra e duração vem de `src/styles/tokens.css`. O Stylelint recusa hex, `rgb()` e valores literais nessas propriedades em qualquer outro arquivo. `npm run contrast` recalcula o contraste WCAG de 32 pares de tokens e falha abaixo de 4.5 (texto) ou 3 (não-texto).
+Todo valor de cor, espaço, fonte, raio, sombra e duração vem de `src/styles/tokens.css`. O Stylelint recusa hex, `rgb()` e valores literais nessas propriedades em qualquer outro arquivo. `npm run contrast` recalcula o contraste WCAG de 42 pares de tokens e falha abaixo de 4.5 (texto) ou 3 (não-texto).
 
 ## Testes
 

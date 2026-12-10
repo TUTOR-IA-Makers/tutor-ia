@@ -40,7 +40,7 @@
   margin: 0;
   font-family: var(--font-heading);
   font-size: var(--text-display);
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-heading);
   line-height: var(--leading-tight);
   text-wrap: balance;
 }
