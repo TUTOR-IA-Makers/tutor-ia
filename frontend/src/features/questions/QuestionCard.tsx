@@ -22,7 +22,7 @@ export function QuestionCard({
   selected = false,
   onSelectedChange,
 }: QuestionCardProps) {
-  const pickable = selecting && selectable
+  const checkable = selecting && selectable
   const dimmed = selecting && !selectable
   const titleId = `${question.id}-title`
 
@@ -33,17 +33,17 @@ export function QuestionCard({
       className={cx(
         styles.card,
         selected && styles.selected,
-        pickable && styles.pickable,
+        checkable && styles.checkable,
         dimmed && styles.dimmed,
         !selecting && styles.linked,
       )}
       aria-labelledby={titleId}
-      onClick={pickable ? () => onSelectedChange?.(!selected) : undefined}
+      onClick={checkable ? () => onSelectedChange?.(!selected) : undefined}
     >
       <div className={styles.top}>
         <span className={styles.content}>{contentLabel(question.contentId)}</span>
         <span className={styles.marks}>
-          {pickable && (
+          {checkable && (
             <Checkbox
               label={`Selecionar ${question.title}`}
               hideLabel

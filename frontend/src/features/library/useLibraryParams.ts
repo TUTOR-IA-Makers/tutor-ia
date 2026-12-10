@@ -16,7 +16,7 @@ import {
 } from '@/domain'
 
 /** Everything lives in the address, so a copied link opens the same screen. */
-export function useLibraryFilters() {
+export function useLibraryParams() {
   const [params, setParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(params), [params])
   const sort = useMemo(() => parseSort(params), [params])

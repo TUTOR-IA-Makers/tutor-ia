@@ -50,7 +50,7 @@
   background: var(--color-accent-tint);
 }
 
-.pickable {
+.checkable {
   cursor: pointer;
 }
 

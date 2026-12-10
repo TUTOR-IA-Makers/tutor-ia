@@ -12,12 +12,12 @@
   transition-timing-function: var(--ease-enter);
 }
 
-.pickable {
+.checkable {
   cursor: pointer;
 }
 
 .linked:hover,
-.pickable:hover {
+.checkable:hover {
   border-color: var(--color-primary);
 }
 

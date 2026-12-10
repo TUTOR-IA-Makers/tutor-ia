@@ -12,12 +12,12 @@ import { LibraryToolbar } from './LibraryToolbar'
 import { QuestionGrid } from './QuestionGrid'
 import { QuestionTable } from './QuestionTable'
 import { SelectionBar } from './SelectionBar'
-import { useLibraryFilters } from './useLibraryFilters'
+import { useLibraryParams } from './useLibraryParams'
 import { useSelection } from './useSelection'
 import styles from './LibraryView.module.css'
 
 export function LibraryView() {
-  const { filters, update, clear, sort, toggleSort, view, setView } = useLibraryFilters()
+  const { filters, update, clear, sort, toggleSort, view, setView } = useLibraryParams()
   const list = useQuestionList(filters)
   // Without filters this is the same request as `list`, so it costs nothing extra.
   const everything = useQuestionList(EMPTY_FILTERS)

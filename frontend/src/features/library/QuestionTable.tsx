@@ -77,19 +77,19 @@ export function QuestionTable({
         <tbody>
           {questions.map((question) => {
             const selectable = can(question.status, 'delete')
-            const pickable = selecting && selectable
+            const checkable = selecting && selectable
             const selected = isSelected(question.id)
             return (
               <tr
                 key={question.id}
                 className={cx(
                   selected && styles.selected,
-                  pickable && styles.pickable,
+                  checkable && styles.checkable,
                   selecting && !selectable && styles.dimmed,
                 )}
                 // The click on the row only repeats what the checkbox already offers to the keyboard.
                 onClick={
-                  pickable
+                  checkable
                     ? () => {
                         onToggle(question.id, !selected)
                       }
@@ -101,7 +101,7 @@ export function QuestionTable({
                 </td>
                 {selecting && (
                   <td className={styles.narrow}>
-                    {pickable && (
+                    {checkable && (
                       <Checkbox
                         label={`Selecionar ${question.title}`}
                         hideLabel
