@@ -180,9 +180,10 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
         )}
         {can(question.status, 'delete') && (
           <Button
-            variant="ghost"
+            variant="danger"
             block
             icon={Trash2}
+            className={styles.reject}
             disabled={busy}
             onClick={() => {
               setConfirmingDelete(true)
