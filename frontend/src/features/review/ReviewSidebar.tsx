@@ -33,6 +33,7 @@ import {
   useRegenerateQuestion,
   useRejectQuestion,
 } from '@/features/questions'
+import { cx } from '@/lib/cx'
 import styles from './ReviewSidebar.module.css'
 
 export interface ReviewSidebarProps {
@@ -95,7 +96,7 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
 
   return (
     <aside className={styles.sidebar} aria-label="Revisão pedagógica">
-      <div className={styles.status} data-tone={statusTone(question.status)} aria-live="polite">
+      <div className={cx(styles.status, styles[statusTone(question.status)])} aria-live="polite">
         <QuestionStatusIcon status={question.status} size="md" />
         <b>{STATUS[question.status].label}</b>
       </div>

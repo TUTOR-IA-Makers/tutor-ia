@@ -11,7 +11,7 @@ export function DifficultyMeter({ rating, showRating = true }: DifficultyMeterPr
   const band = bandOf(rating)
   const level = DIFFICULTY_BANDS.findIndex((item) => item.id === band.id) + 1
   return (
-    <span className={cx(styles.meter, styles[band.tone])} data-group={band.tone}>
+    <span className={cx(styles.meter, styles[band.tone])}>
       <span className={styles.bars} aria-hidden="true">
         {DIFFICULTY_BANDS.map((item, index) => (
           <i key={item.id} data-on={index < level} />

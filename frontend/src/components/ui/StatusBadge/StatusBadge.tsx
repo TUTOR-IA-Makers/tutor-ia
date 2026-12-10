@@ -11,7 +11,7 @@ export interface StatusBadgeProps {
 
 export function StatusBadge({ tone, children }: StatusBadgeProps) {
   return (
-    <span className={cx(styles.badge, styles[tone])} data-tone={tone}>
+    <span className={cx(styles.badge, styles[tone])}>
       <span className={styles.dot} aria-hidden="true" />
       {children}
     </span>

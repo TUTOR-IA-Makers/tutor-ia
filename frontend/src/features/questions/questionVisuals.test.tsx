@@ -11,13 +11,13 @@ describe('QuestionStatusIcon', () => {
   })
 
   it('usa só três cores: verde, âmbar e vermelho', () => {
-    const tones = new Set(
-      QUESTION_STATUSES.map((status) => {
-        const { container } = render(<QuestionStatusIcon status={status} />)
-        return container.firstElementChild?.getAttribute('data-tone')
-      }),
-    )
-    expect([...tones].sort()).toEqual(['danger', 'success', 'warning'])
+    const tones = QUESTION_STATUSES.map((status) => {
+      render(<QuestionStatusIcon status={status} />)
+      return ['success', 'warning', 'danger'].find((tone) =>
+        screen.getByRole('img', { name: STATUS[status].label }).classList.contains(tone),
+      )
+    })
+    expect(new Set(tones)).toEqual(new Set(['danger', 'success', 'warning']))
   })
 })
 
@@ -27,14 +27,14 @@ describe('DifficultyMeter', () => {
     expect(screen.getByText('Fácil')).toBeInTheDocument()
     expect(screen.getByText('1300')).toBeInTheDocument()
     expect(container.querySelectorAll('[data-on="true"]')).toHaveLength(2)
-    expect(container.firstElementChild).toHaveAttribute('data-group', 'easy')
+    expect(container.firstElementChild).toHaveClass('easy')
   })
 
   it('agrupa as cinco faixas em três cores', () => {
-    const group = (rating: number) =>
-      render(<DifficultyMeter rating={rating} />).container.firstElementChild?.getAttribute(
-        'data-group',
-      )
+    const group = (rating: number) => {
+      const meter = render(<DifficultyMeter rating={rating} />).container.firstElementChild
+      return ['easy', 'medium', 'hard'].find((tone) => meter?.classList.contains(tone))
+    }
     expect([group(600), group(1300), group(1600), group(2100), group(3000)]).toEqual([
       'easy',
       'easy',

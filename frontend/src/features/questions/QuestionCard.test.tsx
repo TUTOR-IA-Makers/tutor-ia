@@ -103,6 +103,6 @@ describe('QuestionStatusBadge', () => {
     ['REJEITADA', 'Rejeitada', 'neutral'],
   ] as const)('%s vira "%s"', (status, label, tone) => {
     renderInRouter(<QuestionStatusBadge status={status} />)
-    expect(screen.getByText(label)).toHaveAttribute('data-tone', tone)
+    expect(screen.getByText(label)).toHaveClass(tone)
   })
 })

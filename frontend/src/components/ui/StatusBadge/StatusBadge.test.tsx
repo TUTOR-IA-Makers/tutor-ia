@@ -7,7 +7,6 @@ describe('StatusBadge', () => {
     (tone) => {
       render(<StatusBadge tone={tone}>Aprovada</StatusBadge>)
       const badge = screen.getByText('Aprovada')
-      expect(badge).toHaveAttribute('data-tone', tone)
       expect(badge).toHaveClass('badge', tone)
     },
   )

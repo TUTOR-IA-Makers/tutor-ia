@@ -13,13 +13,7 @@ export function QuestionStatusIcon({ status, size = 'md' }: QuestionStatusIconPr
   const { icon, tone } = STATUS_PRESENTATION[status]
   const { label } = STATUS[status]
   return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      data-tone={tone}
-      className={cx(styles.icon, styles[tone])}
-    >
+    <span role="img" aria-label={label} title={label} className={cx(styles.icon, styles[tone])}>
       <Icon icon={icon} size={size} />
     </span>
   )

@@ -8,7 +8,7 @@ describe('Callout', () => {
         Texto
       </Callout>,
     )
-    expect(screen.getByText('Título').closest('[data-tone]')).toHaveAttribute('data-tone', tone)
+    expect(screen.getByText('Título').closest('.callout')).toHaveClass(tone)
   })
 
   it('pode anunciar como alerta', () => {

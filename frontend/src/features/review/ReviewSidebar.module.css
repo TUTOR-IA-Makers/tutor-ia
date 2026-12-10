@@ -23,15 +23,15 @@
   font-size: var(--text-md);
 }
 
-.status[data-tone='success'] {
+.status.success {
   color: var(--color-accent);
 }
 
-.status[data-tone='warning'] {
+.status.warning {
   color: var(--color-warning);
 }
 
-.status[data-tone='danger'] {
+.status.danger {
   color: var(--color-danger);
 }
 
