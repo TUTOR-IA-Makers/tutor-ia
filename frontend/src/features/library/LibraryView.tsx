@@ -79,6 +79,8 @@ export function LibraryView() {
             shown={questions.length}
             total={everything.data?.length ?? questions.length}
             ready={!list.isPending}
+            filtered={filtered}
+            onClearFilters={clear}
           />
           {selecting && (
             <SelectionBar

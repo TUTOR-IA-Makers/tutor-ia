@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Rows3,
   SquareCheck,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { Icon } from '@/components/ui'
@@ -31,6 +32,9 @@ export interface LibraryToolbarProps {
   shown: number
   total: number
   ready: boolean
+  /** Shows "Limpar filtros" here too: the sidebar's button sits below every option. */
+  filtered: boolean
+  onClearFilters: () => void
 }
 
 export function LibraryToolbar({
@@ -43,6 +47,8 @@ export function LibraryToolbar({
   shown,
   total,
   ready,
+  filtered,
+  onClearFilters,
 }: LibraryToolbarProps) {
   return (
     <div className={styles.toolbar}>
@@ -84,9 +90,17 @@ export function LibraryToolbar({
           )
         })}
       </div>
-      <p role="status" className={styles.count}>
-        {ready ? countLabel(shown, total) : ''}
-      </p>
+      <div className={styles.summary}>
+        <p role="status" className={styles.count}>
+          {ready ? countLabel(shown, total) : ''}
+        </p>
+        {filtered && (
+          <button type="button" className={styles.clear} onClick={onClearFilters}>
+            <Icon icon={X} />
+            Limpar filtros
+          </button>
+        )}
+      </div>
       <div role="group" aria-label="Modo de exibição" className={styles.segment}>
         <button
           type="button"

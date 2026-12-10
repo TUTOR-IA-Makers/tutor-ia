@@ -268,11 +268,32 @@ describe('LibraryView', () => {
     expect(
       await screen.findByRole('heading', { name: 'Nenhuma questão com esses filtros' }),
     ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+    // The empty state offers its own button, after the one in the toolbar.
+    const buttons = screen.getAllByRole('button', { name: 'Limpar filtros' })
+    expect(buttons).toHaveLength(2)
+    const fromEmptyState = buttons[1]
+    if (!fromEmptyState) throw new Error('botão da tela vazia')
+    await user.click(fromEmptyState)
     await waitFor(() => {
       expect(screen.getAllByRole('article')).toHaveLength(7)
     })
     expect(screen.getByRole('searchbox')).toHaveValue('')
+  })
+
+  it('limpa os filtros pelo botão do topo, que só aparece com filtro ativo', async () => {
+    const user = userEvent.setup()
+    renderInRouter(<LibraryView />, '/biblioteca?estado=APROVADA', {
+      services: withQuestions({}),
+    })
+    const results = screen.getByRole('region', { name: 'Resultados' })
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(3)
+    })
+    await user.click(within(results).getByRole('button', { name: 'Limpar filtros' }))
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(7)
+    })
+    expect(within(results).queryByRole('button', { name: 'Limpar filtros' })).toBeNull()
   })
 
   it('mostra estado vazio convidando a gerar a primeira questão', async () => {
