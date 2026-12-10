@@ -1,65 +1,70 @@
-import { ListChecks } from 'lucide-react'
-import { Icon, StatusBadge } from '@/components/ui'
-import { passedCount, type TestCase } from '@/domain'
+import { CircleCheck, CircleX, Lock, Minus, type LucideIcon } from 'lucide-react'
+import { Icon } from '@/components/ui'
+import type { TestCase } from '@/domain'
 import styles from './TestCasesTable.module.css'
 
 export interface TestCasesTableProps {
   testCases: readonly TestCase[]
 }
 
+const LOCK_HINT = 'Vem da execução da solução'
+
+const RESULT: Record<'passed' | 'failed' | 'pending', { icon: LucideIcon; label: string }> = {
+  passed: { icon: CircleCheck, label: 'Passou' },
+  failed: { icon: CircleX, label: 'Falhou' },
+  pending: { icon: Minus, label: 'Sem resultado' },
+}
+
 function Result({ passed }: { passed: boolean | null }) {
-  if (passed === null) return <StatusBadge tone="neutral">Não executado</StatusBadge>
-  return passed ? (
-    <StatusBadge tone="success">Passou</StatusBadge>
-  ) : (
-    <StatusBadge tone="danger">Falhou</StatusBadge>
+  const key = passed === null ? 'pending' : passed ? 'passed' : 'failed'
+  const { icon, label } = RESULT[key]
+  return (
+    <span role="img" aria-label={label} title={label} className={styles[key]}>
+      <Icon icon={icon} size="md" />
+    </span>
   )
 }
 
 export function TestCasesTable({ testCases }: TestCasesTableProps) {
   return (
-    <section className={styles.section} aria-labelledby="tests-title">
-      <header className={styles.header}>
-        <h2 id="tests-title" className={styles.title}>
-          <Icon icon={ListChecks} size="md" />
-          Casos de teste
-        </h2>
-        <p className={styles.summary}>
-          {passedCount(testCases)} de {testCases.length} passaram
-        </p>
-      </header>
-      <div className={styles.scroller} tabIndex={0} role="region" aria-labelledby="tests-title">
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Caso</th>
-              <th scope="col">Entrada</th>
-              <th scope="col">Saída esperada</th>
-              <th scope="col">Saída obtida</th>
-              <th scope="col">Resultado</th>
+    <div className={styles.scroller} tabIndex={0} role="region" aria-label="Casos de teste">
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th scope="col" className={styles.number}>
+              #
+            </th>
+            <th scope="col">Entrada</th>
+            <th scope="col">
+              <span className={styles.withHint}>
+                Saída esperada
+                <span role="img" aria-label={LOCK_HINT} title={LOCK_HINT} className={styles.hint}>
+                  <Icon icon={Lock} />
+                </span>
+              </span>
+            </th>
+            <th scope="col" className={styles.result}>
+              Resultado
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {testCases.map((testCase, index) => (
+            <tr key={testCase.id}>
+              <td className={styles.number}>{index + 1}</td>
+              <td>
+                <pre className={styles.value}>{testCase.input}</pre>
+              </td>
+              <td>
+                <pre className={styles.value}>{testCase.expectedOutput}</pre>
+              </td>
+              <td className={styles.result}>
+                <Result passed={testCase.passed} />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {testCases.map((testCase, index) => (
-              <tr key={testCase.id}>
-                <th scope="row">{index + 1}</th>
-                <td>
-                  <pre className={styles.value}>{testCase.input}</pre>
-                </td>
-                <td>
-                  <pre className={styles.value}>{testCase.expectedOutput}</pre>
-                </td>
-                <td>
-                  <pre className={styles.value}>{testCase.actualOutput ?? '—'}</pre>
-                </td>
-                <td>
-                  <Result passed={testCase.passed} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

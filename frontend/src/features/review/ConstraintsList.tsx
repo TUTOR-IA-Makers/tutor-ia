@@ -31,7 +31,11 @@ export function ConstraintsList({ structures, checks }: ConstraintsListProps) {
         Restrições e estruturas em C
       </h2>
       <div className={styles.groups}>
-        {STRUCTURE_GROUPS.map((group) => (
+        {/* "Allowed" is no longer offered when generating; show it only on older
+            questions that still carry it. */}
+        {STRUCTURE_GROUPS.filter(
+          ({ kind }) => kind !== 'allowed' || structures.allowed.length > 0,
+        ).map((group) => (
           <div key={group.kind} className={styles.group}>
             <h3 className={styles.groupTitle}>{group.title}</h3>
             {structures[group.kind].length === 0 ? (

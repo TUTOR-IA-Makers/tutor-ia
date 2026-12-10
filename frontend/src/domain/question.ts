@@ -15,7 +15,7 @@ export interface Statement {
   text: string
   input: string
   output: string
-  example: { input: string; output: string } | null
+  example: Example | null
 }
 
 export interface TestCase {
@@ -75,4 +75,28 @@ export function isQuestionStatus(value: unknown): value is QuestionStatus {
 
 export function passedCount(testCases: readonly TestCase[]): number {
   return testCases.filter((testCase) => testCase.passed === true).length
+}
+
+export interface Example {
+  input: string
+  output: string
+}
+
+/** How many test cases fill the statement's input and output. */
+export const STATEMENT_EXAMPLE_COUNT = 2
+
+/** The statement with its input and output filled by the first test cases, one
+    blank line between cases. Expected outputs come from running the solution,
+    never from the model. Without test cases the statement is left as it is. */
+export function withTestCaseExamples(
+  statement: Statement,
+  testCases: readonly TestCase[],
+): Statement {
+  const first = testCases.slice(0, STATEMENT_EXAMPLE_COUNT)
+  if (first.length === 0) return statement
+  return {
+    ...statement,
+    input: first.map(({ input }) => input).join('\n\n'),
+    output: first.map(({ expectedOutput }) => expectedOutput).join('\n\n'),
+  }
 }

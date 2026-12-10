@@ -29,6 +29,22 @@ describe('CodeViewer', () => {
     expect(screen.getByText('Compilação bem-sucedida')).toHaveClass('ok')
   })
 
+  it('mostra a linha de resumo depois da saída do compilador', () => {
+    render(
+      <CodeViewer
+        code="x"
+        filename="a.c"
+        terminal={{
+          command: 'gcc a.c',
+          output: 'ok',
+          succeeded: true,
+          summary: '3 de 4 casos passaram',
+        }}
+      />,
+    )
+    expect(screen.getByText('3 de 4 casos passaram')).toBeInTheDocument()
+  })
+
   it('marca falha de compilação', () => {
     render(
       <CodeViewer

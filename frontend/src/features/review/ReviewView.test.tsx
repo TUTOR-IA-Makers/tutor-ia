@@ -14,6 +14,12 @@ function seed(id: string): Question {
   return question
 }
 
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new Error(`item ${String(index)} ausente`)
+  return item
+}
+
 function renderReview(question: Question, path = '/questoes/x', services = withQuestions({})) {
   return renderRoutes(
     [{ path: '/questoes/:id', element: <ReviewView question={question} /> }],
@@ -23,17 +29,35 @@ function renderReview(question: Question, path = '/questoes/x', services = withQ
 }
 
 describe('ReviewView', () => {
-  it('abre na aba de enunciado e solução, com código em editor escuro', () => {
+  it('mostra a trilha no cabeçalho, sem voltar nem status ao lado do título', () => {
     renderReview(seed('q-0142'))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Ano bissexto$/)
-    expect(screen.getByText('Revisar questão')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent(/^Ano bissexto$/)
+    expect(heading.parentElement).not.toHaveTextContent('Aguardando revisão')
+    const trail = screen.getByRole('navigation', { name: 'Trilha' })
+    expect(within(trail).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute(
+      'href',
+      '/biblioteca',
+    )
+    expect(within(trail).getByRole('link', { name: 'Condicionais' })).toHaveAttribute(
+      'href',
+      '/biblioteca?conteudo=condicionais',
+    )
+    expect(within(trail).getByText('Ano bissexto')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: /Voltar/ })).toBeNull()
+  })
+
+  it('abre na aba de enunciado e solução, com código em bloco preto e terminal', () => {
+    renderReview(seed('q-0142'))
     expect(screen.getByRole('tab', { name: 'Enunciado e solução' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
     const panel = screen.getByRole('tabpanel')
-    expect(within(panel).getByRole('heading', { name: 'Enunciado da questão' })).toBeInTheDocument()
+    expect(within(panel).getByRole('heading', { name: 'Descrição' })).toBeInTheDocument()
     expect(within(panel).getByText(/divisível por 400/)).toBeInTheDocument()
+    expect(within(panel).getByRole('heading', { name: 'Entrada' })).toBeInTheDocument()
+    expect(within(panel).getByRole('heading', { name: 'Saída' })).toBeInTheDocument()
     expect(within(panel).getByRole('heading', { name: 'Solução em C' })).toBeInTheDocument()
     expect(within(panel).getByLabelText('Código da solução em C')).toBeInTheDocument()
     expect(
@@ -42,22 +66,92 @@ describe('ReviewView', () => {
     expect(
       within(panel).getByText('Compilação bem-sucedida, sem advertências.'),
     ).toBeInTheDocument()
+    expect(within(panel).getByText(/^6 de 6 casos passaram$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Executar casos/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Restaurar/ })).toBeNull()
   })
 
-  it('tem só duas abas e junta casos de teste e restrições', async () => {
+  it('mostra as entradas e saídas em linhas numeradas e destaca a linha par no outro bloco', async () => {
+    const user = userEvent.setup()
+    renderReview(seed('q-0142'))
+    const panel = screen.getByRole('tabpanel')
+    const inputs = within(within(panel).getByRole('list', { name: 'Entrada' })).getAllByRole(
+      'listitem',
+    )
+    const outputs = within(within(panel).getByRole('list', { name: 'Saída' })).getAllByRole(
+      'listitem',
+    )
+    expect(inputs).toHaveLength(2)
+    expect(outputs).toHaveLength(2)
+    expect(inputs[0]).toHaveTextContent(/^1/)
+    expect(inputs[1]).toHaveTextContent(/^2/)
+    expect(outputs[1]).not.toHaveAttribute('data-highlighted')
+    await user.hover(at(inputs, 1))
+    expect(inputs[1]).toHaveAttribute('data-highlighted', 'true')
+    expect(outputs[1]).toHaveAttribute('data-highlighted', 'true')
+    expect(outputs[0]).not.toHaveAttribute('data-highlighted')
+    await user.unhover(at(inputs, 1))
+    expect(outputs[1]).not.toHaveAttribute('data-highlighted')
+    await user.hover(at(outputs, 0))
+    expect(inputs[0]).toHaveAttribute('data-highlighted', 'true')
+  })
+
+  it('mostra na lateral o estado, os dados e as ações da revisão', () => {
+    renderReview(seed('q-0142'))
+    const side = screen.getByRole('complementary', { name: 'Revisão pedagógica' })
+    expect(within(side).getByRole('img', { name: 'Aguardando revisão' })).toBeInTheDocument()
+    expect(within(side).queryByRole('heading')).toBeNull()
+    const terms = within(side)
+      .getAllByRole('term')
+      .map((term) => term.textContent)
+    expect(terms).toEqual(['Conteúdo', 'Dificuldade', 'Rating', 'Casos de teste', 'Código'])
+    expect(within(side).getByText('Condicionais')).toBeInTheDocument()
+    expect(within(side).getByText('#0142')).toBeInTheDocument()
+    const actions = within(side)
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(actions).toEqual(['Aprovar e salvar', 'Solicitar regeneração', 'Rejeitar'])
+  })
+
+  it('tem só duas abas e mostra as restrições na aba de casos de teste', async () => {
     const user = userEvent.setup()
     const { router } = renderReview(seed('q-0142'))
     expect(screen.getAllByRole('tab')).toHaveLength(2)
-    await user.click(screen.getByRole('tab', { name: /Casos de teste e restrições/ }))
+    await user.click(screen.getByRole('tab', { name: /Casos de teste/ }))
     expect(router.state.location.search).toBe('?aba=testes')
     const panel = screen.getByRole('tabpanel')
     const table = within(panel).getByRole('table')
     expect(within(table).getAllByRole('row')).toHaveLength(7)
-    expect(within(panel).getByText('6 de 6 passaram')).toBeInTheDocument()
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Resultado'])
+    expect(
+      within(table).getByRole('img', { name: 'Vem da execução da solução' }),
+    ).toBeInTheDocument()
+    expect(within(table).getAllByRole('img', { name: 'Passou' })).toHaveLength(6)
+    expect(within(panel).queryByText(/Tempo|ms$/)).toBeNull()
+    expect(within(panel).queryByRole('button')).toBeNull()
     expect(
       within(panel).getByRole('heading', { name: 'Restrições e estruturas em C' }),
     ).toBeInTheDocument()
     expect(within(panel).getByText('laços de repetição')).toBeInTheDocument()
+  })
+
+  it('esconde a verificação de estruturas quando a questão não tem regras', async () => {
+    const user = userEvent.setup()
+    const question = {
+      ...seed('q-0142'),
+      structures: { required: [], allowed: [], forbidden: [] },
+      constraints: [],
+    }
+    renderReview(question)
+    const tab = screen.getByRole('tab', { name: /Casos de teste/ })
+    await user.click(tab)
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getByRole('table')).toBeInTheDocument()
+    expect(within(panel).queryByRole('heading', { name: /Restrições/ })).toBeNull()
   })
 
   it('abre direto na aba indicada pelo endereço', () => {
@@ -133,6 +227,33 @@ describe('ReviewView', () => {
       '/biblioteca?estado=APROVADA',
     )
     expect(screen.queryByRole('button', { name: 'Rejeitar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Aprovar e salvar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Solicitar regeneração' })).toBeNull()
+  })
+
+  it('preenche entrada e saída com os dois primeiros casos de teste, também na edição', async () => {
+    const user = userEvent.setup()
+    const question = seed('q-0142')
+    const [first, second] = question.testCases
+    if (!first || !second) throw new Error('fixture q-0142 precisa de dois casos')
+    const input = `${first.input}\n\n${second.input}`
+    const output = `${first.expectedOutput}\n\n${second.expectedOutput}`
+    renderReview(question)
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).queryByText(/Exemplos? de execução/)).toBeNull()
+    const inputs = within(within(panel).getByRole('list', { name: 'Entrada' })).getAllByRole(
+      'listitem',
+    )
+    const outputs = within(within(panel).getByRole('list', { name: 'Saída' })).getAllByRole(
+      'listitem',
+    )
+    expect(inputs[0]).toHaveTextContent(first.input)
+    expect(inputs[1]).toHaveTextContent(second.input)
+    expect(outputs[0]).toHaveTextContent(first.expectedOutput)
+    expect(outputs[1]).toHaveTextContent(second.expectedOutput)
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(screen.getByRole('textbox', { name: 'Entrada' })).toHaveValue(input)
+    expect(screen.getByRole('textbox', { name: 'Saída' })).toHaveValue(output)
   })
 
   it('edita o enunciado e salva', async () => {

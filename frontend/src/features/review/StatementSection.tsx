@@ -1,7 +1,8 @@
-import { FileInput, FileOutput, FileText, Pencil, SquareTerminal } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Field, Icon, Textarea } from '@/components/ui'
+import { Button, Field, Textarea } from '@/components/ui'
 import type { Statement } from '@/domain'
+import { SampleGrid } from './SampleGrid'
 import styles from './StatementSection.module.css'
 
 export interface StatementSectionProps {
@@ -18,8 +19,7 @@ export function StatementSection({ statement, editable, saving, onSave }: Statem
     <section className={styles.section} aria-labelledby="statement-title">
       <header className={styles.header}>
         <h2 id="statement-title" className={styles.title}>
-          <Icon icon={FileText} size="md" />
-          Enunciado da questão
+          Descrição
         </h2>
         {editable && !draft && (
           <Button
@@ -111,40 +111,7 @@ function StatementBody({ statement }: { statement: Statement }) {
           <p key={paragraph}>{paragraph}</p>
         ))}
       </div>
-      <div className={styles.io}>
-        <div className={styles.ioBox}>
-          <p className={styles.ioLabel}>
-            <Icon icon={FileInput} />
-            Entrada
-          </p>
-          <p>{statement.input}</p>
-        </div>
-        <div className={styles.ioBox}>
-          <p className={styles.ioLabel}>
-            <Icon icon={FileOutput} />
-            Saída
-          </p>
-          <p>{statement.output}</p>
-        </div>
-      </div>
-      {statement.example && (
-        <div className={styles.example}>
-          <p className={styles.exampleTitle}>
-            <Icon icon={SquareTerminal} />
-            Exemplo de execução
-          </p>
-          <div className={styles.exampleGrid}>
-            <div className={styles.exampleCell}>
-              <span className={styles.exampleLabel}>Entrada</span>
-              <pre className={styles.sample}>{statement.example.input}</pre>
-            </div>
-            <div className={styles.exampleCell}>
-              <span className={styles.exampleLabel}>Saída esperada</span>
-              <pre className={styles.sample}>{statement.example.output}</pre>
-            </div>
-          </div>
-        </div>
-      )}
+      <SampleGrid input={statement.input} output={statement.output} />
     </>
   )
 }

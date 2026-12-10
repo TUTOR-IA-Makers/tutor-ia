@@ -1,18 +1,22 @@
-import { FileCode2 } from 'lucide-react'
-import { Callout, CodeViewer, Icon } from '@/components/ui'
-import type { Question } from '@/domain'
+import { Callout, CodeViewer } from '@/components/ui'
+import { passedCount, type Question } from '@/domain'
 import styles from './SolutionSection.module.css'
 
 export interface SolutionSectionProps {
-  question: Pick<Question, 'solution' | 'compilation'>
+  question: Pick<Question, 'solution' | 'compilation' | 'testCases'>
+}
+
+function casesSummary(testCases: Question['testCases']): string | undefined {
+  if (!testCases.some((testCase) => testCase.passed !== null)) return undefined
+  return `${String(passedCount(testCases))} de ${String(testCases.length)} casos passaram`
 }
 
 export function SolutionSection({ question }: SolutionSectionProps) {
-  const { solution, compilation } = question
+  const { solution, compilation, testCases } = question
+  const summary = casesSummary(testCases)
   return (
     <section className={styles.section} aria-labelledby="solution-title">
       <h2 id="solution-title" className={styles.title}>
-        <Icon icon={FileCode2} size="md" />
         Solução em C
       </h2>
       {solution ? (
@@ -25,6 +29,7 @@ export function SolutionSection({ question }: SolutionSectionProps) {
               command: compilation.command,
               output: compilation.message,
               succeeded: compilation.succeeded,
+              ...(summary && { summary }),
             }
           }
         />

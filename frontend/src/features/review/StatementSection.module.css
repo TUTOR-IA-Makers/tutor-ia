@@ -9,15 +9,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  font-family: var(--font-sans);
   font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
 }
 
 .text {
@@ -26,80 +23,8 @@
   max-width: var(--width-prose);
 }
 
-.text p,
-.ioBox p {
+.text p {
   white-space: pre-line;
-}
-
-.io {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.ioBox {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-primary-tint);
-  border-radius: var(--radius-panel);
-  background: var(--color-primary-tint);
-}
-
-.ioLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-primary);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.example {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-page);
-}
-
-.exampleTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-semibold);
-}
-
-.exampleGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.exampleCell {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-}
-
-.exampleLabel {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.sample {
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
-  background: var(--color-page);
-  font-size: var(--text-sm);
-  white-space: pre-wrap;
 }
 
 .editor {
@@ -111,11 +36,4 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-
-@media (width < 640px) {
-  .io,
-  .exampleGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

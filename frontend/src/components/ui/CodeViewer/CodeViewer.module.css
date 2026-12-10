@@ -152,6 +152,10 @@
   color: var(--code-keyword);
 }
 
+.summary {
+  color: var(--code-comment);
+}
+
 .ok {
   color: var(--code-success);
 }
