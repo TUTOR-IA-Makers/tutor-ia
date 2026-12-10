@@ -4,31 +4,37 @@ test('gerar, acompanhar, revisar, aprovar e exportar', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/gerar')
 
-  await page.getByRole('combobox', { name: /Conteúdo de programação/ }).selectOption('condicionais')
-  const min = page.getByRole('slider', { name: 'Dificuldade mínima' })
-  await min.focus()
+  await page.getByRole('radio', { name: /Condicionais/ }).check()
+  const rating = page.getByRole('slider', { name: 'Dificuldade' })
+  await rating.focus()
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByText('1250 a 1600')).toBeVisible()
-  await page.getByRole('button', { name: 'Aumentar casos de teste' }).click()
-  await page.getByRole('textbox', { name: /Casos de teste específicos/ }).fill('incluir o ano 1900')
+  await expect(rating).toHaveAttribute('aria-valuetext', '1250, Fácil')
+  await page
+    .getByRole('group', { name: 'Quantidades comuns' })
+    .getByRole('button', { name: '10' })
+    .click()
+  await page.getByRole('textbox', { name: /Casos específicos/ }).fill('incluir o ano 1900')
   await page.getByRole('textbox', { name: /Contexto do exercício/ }).fill('par ou ímpar')
-  const required = page.getByRole('group', { name: 'Estruturas obrigatórias' })
+  const required = page.getByRole('group', { name: 'Obrigatórias' })
+  const forbidden = page.getByRole('group', { name: 'Proibidas' })
   await required.getByRole('button', { name: 'for', exact: true }).click()
-  await expect(
-    page.getByRole('group', { name: 'Estruturas proibidas' }).getByRole('button', { name: 'for' }),
-  ).toBeDisabled()
-  await required.getByRole('button', { name: 'for', exact: true }).click()
+  await forbidden.getByRole('button', { name: 'for', exact: true }).click()
+  await expect(required.getByRole('button', { name: 'for', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  await forbidden.getByRole('button', { name: 'for', exact: true }).click()
   await required.getByRole('button', { name: 'if' }).click()
   await page.getByRole('button', { name: 'Gerar questão' }).click()
 
   await expect(page.getByRole('heading', { name: 'Acompanhar geração' })).toBeVisible()
   await expect(page.getByRole('progressbar')).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Revisar questão/ })).toBeVisible({
+  await expect(page.getByRole('tab', { name: 'Enunciado e solução' })).toBeVisible({
     timeout: 20_000,
   })
 
   await expect(page.getByLabel('Código da solução em C')).toBeVisible()
-  await page.getByRole('tab', { name: /Casos de teste e restrições/ }).click()
+  await page.getByRole('tab', { name: /Casos de teste/ }).click()
   await expect(page).toHaveURL(/aba=testes/)
   await expect(page.getByRole('table')).toBeVisible()
 
@@ -36,6 +42,7 @@ test('gerar, acompanhar, revisar, aprovar e exportar', async ({ page }) => {
   await expect(page.getByText('Questão aprovada', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Exportar na biblioteca' }).click()
 
+  await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Selecionar Par ou ímpar' }).check()
   await page
     .getByRole('region', { name: 'Questões selecionadas' })

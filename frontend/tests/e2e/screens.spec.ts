@@ -24,6 +24,7 @@ for (const [name, path] of SCREENS) {
 test('captura exportar', async ({ page }, info) => {
   test.skip(!process.env.SCREENSHOTS)
   await page.goto('/biblioteca')
+  await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Selecionar Maior de três números' }).check()
   await page.getByRole('checkbox', { name: 'Selecionar Cálculo de média ponderada' }).check()
   await page.getByRole('button', { name: 'Exportar XML' }).click()

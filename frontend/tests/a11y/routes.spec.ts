@@ -32,6 +32,7 @@ for (const path of ROUTES) {
 
 test('modal de exportação sem violações', async ({ page }) => {
   await page.goto('/biblioteca')
+  await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Selecionar Maior de três números' }).check()
   await page.getByRole('button', { name: 'Exportar XML' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
