@@ -11,8 +11,8 @@ export function useQuestionList(filters: LibraryFilters) {
     queryKey: questionKeys.list(filters),
     queryFn: ({ signal }) => questions.list(filters, { signal }),
     placeholderData: keepPreviousData,
-    // A batch lands on the library with its questions still generating; keep the
-    // cards moving until none is, then stop asking.
+    // A question can reach the library still generating; keep the cards moving
+    // until none is, then stop asking.
     refetchInterval: (query) =>
       query.state.data?.some(({ status }) => status === 'GERANDO') ? GENERATION_POLL_MS : false,
   })

@@ -63,36 +63,6 @@ describe('createMockServices', () => {
     expect(created.code).toMatch(/^#\d{4}$/)
   })
 
-  it('gera um lote uma questão depois da outra', async () => {
-    const { clock, questions } = setup()
-    const { ids } = await questions.createBatch(draft, 2)
-    expect(ids).toHaveLength(2)
-    const [first, second] = ids as [string, string]
-
-    clock.now += 5 * STEP
-    expect(await questions.generation(first)).toMatchObject({ status: 'GERADA' })
-    expect(await questions.generation(second)).toMatchObject({
-      status: 'GERANDO',
-      completedSteps: 0,
-    })
-
-    clock.now += 5 * STEP
-    expect(await questions.generation(second)).toMatchObject({ status: 'GERADA' })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(9)
-  })
-
-  it('divide as obrigatórias do lote entre as questões, como o plano', async () => {
-    const { questions } = setup()
-    const rules = { required: ['for', 'while'], allowed: ['if'], forbidden: [] }
-    const plan = await questions.planBatch(rules, 3)
-    expect(plan.map(({ required }) => required)).toEqual([['for'], ['while'], ['for']])
-    expect(plan.every(({ allowed }) => allowed[0] === 'if')).toBe(true)
-
-    const { ids } = await questions.createBatch({ ...draft, structures: rules }, 3)
-    const created = await Promise.all(ids.map((id) => questions.get(id)))
-    expect(created.map(({ structures }) => structures)).toEqual(plan)
-  })
-
   it('exclui a questão da biblioteca, mas não enquanto ela é gerada', async () => {
     const { questions } = setup()
     await questions.remove('q-0138')

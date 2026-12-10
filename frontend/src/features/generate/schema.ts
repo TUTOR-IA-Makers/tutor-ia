@@ -8,9 +8,6 @@ import {
   type QuestionDraft,
 } from '@/domain'
 
-export const QUESTIONS_MIN = 1
-// The server's BATCH_MAX (backend/src/codeexpert/api/schemas.py).
-export const QUESTIONS_MAX = 10
 export const TEST_CASES_MIN = 1
 export const TEST_CASES_MAX = 20
 export const TEST_CASE_HINTS_MAX = 1000
@@ -39,13 +36,6 @@ export const generateSchema = z.object({
       z.minimum(TEST_CASES_MIN, `Peça pelo menos ${String(TEST_CASES_MIN)} caso de teste.`),
       z.maximum(TEST_CASES_MAX, `Peça no máximo ${String(TEST_CASES_MAX)} casos de teste.`),
     ),
-  questionCount: z
-    .number()
-    .check(
-      z.refine(Number.isInteger, 'Use um número inteiro de questões.'),
-      z.minimum(QUESTIONS_MIN, `Peça pelo menos ${String(QUESTIONS_MIN)} questão.`),
-      z.maximum(QUESTIONS_MAX, `Peça no máximo ${String(QUESTIONS_MAX)} questões de uma vez.`),
-    ),
   testCaseHints: z
     .string()
     .check(
@@ -73,8 +63,6 @@ export const generateSchema = z.object({
 })
 
 export type GenerateFormValues = z.infer<typeof generateSchema>
-
-export const DEFAULT_QUESTION_COUNT = 1
 
 export const DEFAULT_VALUES: QuestionDraft = {
   contentId: '',

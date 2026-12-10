@@ -1,8 +1,7 @@
-import { DEFAULT_QUESTION_COUNT, DEFAULT_VALUES, generateSchema } from './schema'
+import { DEFAULT_VALUES, generateSchema } from './schema'
 
 const valid = {
   ...DEFAULT_VALUES,
-  questionCount: DEFAULT_QUESTION_COUNT,
   contentId: 'condicionais',
   structures: { ...DEFAULT_VALUES.structures, required: ['if-else'] },
 }
@@ -39,16 +38,6 @@ describe('generateSchema', () => {
     expect(messages({ ...valid, testCaseCount: 0 })).toContain('Peça pelo menos 1 caso de teste.')
     expect(messages({ ...valid, testCaseCount: 21 })).toContain('Peça no máximo 20 casos de teste.')
     expect(messages({ ...valid, testCaseCount: 2.5 })).toContain('Use um número inteiro de casos.')
-  })
-
-  it('limita a quantidade de questões do lote', () => {
-    expect(messages({ ...valid, questionCount: 0 })).toContain('Peça pelo menos 1 questão.')
-    expect(messages({ ...valid, questionCount: 11 })).toContain(
-      'Peça no máximo 10 questões de uma vez.',
-    )
-    expect(messages({ ...valid, questionCount: 1.5 })).toContain(
-      'Use um número inteiro de questões.',
-    )
   })
 
   it('limita o tamanho dos textos opcionais', () => {

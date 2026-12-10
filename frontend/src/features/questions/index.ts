@@ -2,7 +2,6 @@ export {
   useApproveQuestion,
   useRunTestCases,
   useCreateQuestion,
-  useCreateQuestionBatch,
   useDeleteQuestion,
   useDeleteQuestions,
   useExportMoodleXml,

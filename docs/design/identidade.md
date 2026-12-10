@@ -414,7 +414,7 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 
 <figure class="ce-id-screen" markdown>
 ![Configurar nova questão](telas/gerar.png)
-<figcaption>Conteúdos em blocos com ícone. Dificuldade e quantidade de casos como números que se pode digitar, com slider; a quantidade tem atalhos 5, 10, 15 e 20. Marcar uma estrutura num grupo desmarca a mesma no outro. A barra do rodapé repete as escolhas e tem a quantidade de questões ao lado do botão; com mais de uma, as estruturas obrigatórias são divididas entre as questões do lote.</figcaption>
+<figcaption>Conteúdos em blocos com ícone. Dificuldade e quantidade de casos como números que se pode digitar, com slider; a quantidade tem atalhos 5, 10, 15 e 20. Marcar uma estrutura num grupo desmarca a mesma no outro. A barra do rodapé repete as escolhas ao lado do botão.</figcaption>
 </figure>
 
 ### 12.3 Acompanhar geração
