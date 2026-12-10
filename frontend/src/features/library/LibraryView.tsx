@@ -66,7 +66,7 @@ export function LibraryView() {
       />
       <div className={styles.layout}>
         <aside className={styles.side} aria-label="Filtros">
-          <LibraryFilters filters={filters} counts={counts} onChange={update} onClear={clear} />
+          <LibraryFilters filters={filters} counts={counts} onChange={update} />
         </aside>
         <section className={styles.results} aria-label="Resultados">
           <LibraryToolbar

@@ -63,7 +63,8 @@ describe('LibraryView', () => {
     expect(within(results).queryByRole('checkbox')).toBeNull()
     expect(within(results).queryByText('Aprovada')).toBeNull()
     expect(screen.getByText('3 de 7 questões')).toBeInTheDocument()
-    await user.click(within(side).getByRole('button', { name: 'Limpar' }))
+    expect(within(side).queryByRole('button', { name: /Limpar/ })).toBeNull()
+    await user.click(within(results).getByRole('button', { name: 'Limpar filtros' }))
     await waitFor(() => {
       expect(screen.getAllByRole('article')).toHaveLength(7)
     })

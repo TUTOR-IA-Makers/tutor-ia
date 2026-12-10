@@ -1,11 +1,10 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Button, Icon, SearchInput } from '@/components/ui'
+import { Icon, SearchInput } from '@/components/ui'
 import {
   bandRange,
   CONTENTS,
   DIFFICULTY_BANDS,
-  hasActiveFilters,
   STATUS,
   type FacetCounts,
   type LibraryFilters as Filters,
@@ -28,7 +27,6 @@ export interface LibraryFiltersProps {
   filters: Filters
   counts: FacetCounts
   onChange: (patch: Partial<Filters>) => void
-  onClear: () => void
 }
 
 function toggled<T>(values: readonly T[], value: T, checked: boolean): T[] {
@@ -77,7 +75,7 @@ function Group({ title, children }: GroupProps) {
   )
 }
 
-export function LibraryFilters({ filters, counts, onChange, onClear }: LibraryFiltersProps) {
+export function LibraryFilters({ filters, counts, onChange }: LibraryFiltersProps) {
   const [search, setSearch] = useState(filters.search)
   const [committed, setCommitted] = useState(filters.search)
   const [open, setOpen] = useState(false)
@@ -168,11 +166,6 @@ export function LibraryFilters({ filters, counts, onChange, onClear }: LibraryFi
             </Option>
           ))}
         </Group>
-        {hasActiveFilters(filters) && (
-          <Button variant="ghost" onClick={onClear}>
-            Limpar
-          </Button>
-        )}
       </div>
     </div>
   )
