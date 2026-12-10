@@ -1,23 +1,30 @@
 .grid {
   display: grid;
+  grid-template-rows: auto repeat(var(--examples), auto);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: 0 var(--space-4);
 }
 
 .block {
   display: grid;
-  gap: var(--space-2);
-  align-content: start;
+  grid-row: span calc(var(--examples) + 1);
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-width: 0;
 }
 
 .title {
+  margin-bottom: var(--space-2);
   font-family: var(--font-sans);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
 
 .rows {
+  display: grid;
+  grid-row: span var(--examples);
+  grid-template-rows: subgrid;
+  row-gap: 0;
   overflow: hidden;
   margin: 0;
   padding: 0;
@@ -77,8 +84,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Stacked, the blocks no longer sit side by side: nothing to line up. */
 @media (width < 640px) {
   .grid {
+    grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
+  }
+
+  .block,
+  .rows {
+    grid-row: auto;
+    grid-template-rows: none;
   }
 }

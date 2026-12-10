@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { TestCase } from '@/domain'
 import styles from './SampleGrid.module.css'
 
@@ -43,9 +43,14 @@ function Rows({ title, samples, highlighted }: RowsProps) {
 
 export function SampleGrid({ examples }: SampleGridProps) {
   const [highlighted, setHighlighted] = useState<number | null>(null)
+  // Both blocks share the grid's rows (subgrid), so example N has the same
+  // height in Entrada and Saída: a one-line input sits beside a three-line
+  // output as three lines tall, and the numbers line up across.
+  const rows = { '--examples': examples.length } as CSSProperties
   return (
     <div
       className={styles.grid}
+      style={rows}
       role="presentation"
       onPointerOver={(event) => {
         const row = (event.target as Element).closest('[data-row]')
