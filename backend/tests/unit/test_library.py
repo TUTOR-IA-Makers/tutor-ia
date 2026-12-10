@@ -160,8 +160,8 @@ class TestAStoppedGeneration:
             _listing("stopped", state=QuestionState.GERANDO, job=JobState.INTERROMPIDO),
         ]
 
-        assert _ids(listings, status=QuestionState.GERANDO) == ["running"]
-        assert _ids(listings, status=QuestionState.FALHOU_VERIFICACAO) == ["stopped"]
+        assert _ids(listings, status=[QuestionState.GERANDO]) == ["running"]
+        assert _ids(listings, status=[QuestionState.FALHOU_VERIFICACAO]) == ["stopped"]
 
 
 class TestFilters:
@@ -181,36 +181,52 @@ class TestFilters:
         ]
 
     def test_by_content(self, listings) -> None:
-        assert _ids(listings, content="repeticao") == ["rep"]
+        assert _ids(listings, content=["repeticao"]) == ["rep"]
 
     def test_by_axis_groups_contents(self, listings) -> None:
         assert _ids(listings, axis=ContentAxis.CONTROLE_FLUXO) == ["rep", "cond"]
 
     def test_by_state(self, listings) -> None:
-        assert _ids(listings, status=QuestionState.APROVADA) == ["vet"]
+        assert _ids(listings, status=[QuestionState.APROVADA]) == ["vet"]
 
     def test_by_difficulty_band(self, listings) -> None:
-        assert _ids(listings, difficulty=DifficultyBand.MUITO_FACIL) == ["cond"]
+        assert _ids(listings, difficulty=[DifficultyBand.MUITO_FACIL]) == ["cond"]
 
     def test_difficulty_matches_any_overlap(self, listings) -> None:
         # "rec" is 1200-1600: fácil (to 1350) and médio (from 1351) both list it.
-        assert _ids(listings, difficulty=DifficultyBand.FACIL) == ["rec"]
-        assert _ids(listings, difficulty=DifficultyBand.MEDIO) == ["rec", "vet"]
+        assert _ids(listings, difficulty=[DifficultyBand.FACIL]) == ["rec"]
+        assert _ids(listings, difficulty=[DifficultyBand.MEDIO]) == ["rec", "vet"]
 
     def test_difficulty_band_edges(self) -> None:
         at_edge = _listing("edge", rating=(950, 950))
 
-        assert _ids([at_edge], difficulty=DifficultyBand.MUITO_FACIL) == ["edge"]
-        assert _ids([at_edge], difficulty=DifficultyBand.FACIL) == []
+        assert _ids([at_edge], difficulty=[DifficultyBand.MUITO_FACIL]) == ["edge"]
+        assert _ids([at_edge], difficulty=[DifficultyBand.FACIL]) == []
 
     def test_filters_combine(self, listings) -> None:
-        both = {"axis": ContentAxis.ESTRUTURAS_PONTEIROS, "status": QuestionState.APROVADA}
+        both = {"axis": ContentAxis.ESTRUTURAS_PONTEIROS, "status": [QuestionState.APROVADA]}
 
         assert _ids(listings, **both) == ["vet"]
-        assert _ids(listings, **both, difficulty=DifficultyBand.MUITO_DIFICIL) == []
+        assert _ids(listings, **both, difficulty=[DifficultyBand.MUITO_DIFICIL]) == []
+
+    def test_several_values_of_one_filter_match_any(self, listings) -> None:
+        assert _ids(listings, content=["condicionais", "vetores"]) == ["vet", "cond"]
+        assert _ids(listings, status=[QuestionState.APROVADA, QuestionState.REJEITADA]) == [
+            "rec",
+            "vet",
+        ]
+        assert _ids(listings, difficulty=[DifficultyBand.MUITO_FACIL, DifficultyBand.DIFICIL]) == [
+            "rep",
+            "cond",
+        ]
+
+    def test_several_values_still_combine_with_other_filters(self, listings) -> None:
+        assert _ids(
+            listings, content=["condicionais", "vetores"], status=[QuestionState.APROVADA]
+        ) == ["vet"]
 
     def test_no_match_is_an_empty_page(self, listings) -> None:
-        page = list_questions(listings, LibraryQuery(content="ponteiros"))
+        page = list_questions(listings, LibraryQuery(content=["ponteiros"]))
 
         assert (page.items, page.total) == ([], 0)
 
@@ -242,7 +258,7 @@ class TestSearch:
         assert _ids(listings, q="leia estacionamento") == []
 
     def test_combines_with_filters(self, listings) -> None:
-        assert _ids(listings, q="leia", status=QuestionState.APROVADA) == []
+        assert _ids(listings, q="leia", status=[QuestionState.APROVADA]) == []
 
     def test_blank_search_is_no_search(self) -> None:
         assert LibraryQuery(q="   ").q is None
@@ -277,9 +293,9 @@ class TestQueryValidation:
     @pytest.mark.parametrize(
         "query",
         [
-            {"content": "desconhecido"},
-            {"difficulty": "muito facil"},
-            {"status": "aprovada"},
+            {"content": ["desconhecido"]},
+            {"difficulty": ["muito facil"]},
+            {"status": ["aprovada"]},
             {"page": 0},
             {"page_size": 0},
             {"page_size": 101},

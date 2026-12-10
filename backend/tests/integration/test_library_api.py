@@ -106,6 +106,9 @@ def test_items_have_the_shape_the_front_end_validates(client, bank) -> None:
         ({"q": "TABUADA"}, ["rep"]),
         ({"axis": "controle de fluxo", "difficulty": "muito-facil"}, ["cond"]),
         ({"status": "GERADA", "q": "maior"}, ["vet"]),
+        ({"content": ["condicionais", "vetores"]}, ["vet", "cond"]),
+        ({"status": ["APROVADA", "GERADA"]}, ["rep", "vet", "cond"]),
+        ({"difficulty": ["muito-facil", "dificil"]}, ["vet", "cond"]),
     ],
 )
 def test_filters(client, bank, params, expected) -> None:
