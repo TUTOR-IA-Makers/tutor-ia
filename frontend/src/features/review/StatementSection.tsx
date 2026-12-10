@@ -131,16 +131,16 @@ function StatementBody({
           <p key={paragraph}>{paragraph}</p>
         ))}
         {statement.input && (
-          <p>
-            <strong>Entrada: </strong>
-            {statement.input}
-          </p>
+          <div className={styles.io}>
+            <strong className={styles.ioLabel}>Entrada:</strong>
+            <p>{statement.input}</p>
+          </div>
         )}
         {statement.output && (
-          <p>
-            <strong>Saída: </strong>
-            {statement.output}
-          </p>
+          <div className={styles.io}>
+            <strong className={styles.ioLabel}>Saída:</strong>
+            <p>{statement.output}</p>
+          </div>
         )}
       </div>
       {examples.length === 0 ? (

@@ -137,6 +137,17 @@ describe('ReviewView', () => {
     expect(screen.queryByLabelText('Entrada do exemplo 4')).toBeNull()
   })
 
+  it('mostra "Entrada:" e "Saída:" numa linha e a descrição na seguinte', () => {
+    const question = seed('q-0144')
+    renderReview(question)
+    const input = screen.getByText(question.statement.input)
+    expect(input.tagName).toBe('P')
+    expect(input.previousElementSibling).toHaveTextContent(/^Entrada:$/)
+    const output = screen.getByText(question.statement.output)
+    expect(output.tagName).toBe('P')
+    expect(output.previousElementSibling).toHaveTextContent(/^Saída:$/)
+  })
+
   it('sem casos de teste, explica que os exemplos ainda vão aparecer', () => {
     renderReview({ ...seed('q-0142'), testCases: [] })
     expect(screen.getByText(/aparecem aqui quando os casos de teste forem gerados/)).toBeVisible()
