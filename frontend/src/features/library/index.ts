@@ -1,5 +1,5 @@
 export { ExportDialog, EXPORT_FILENAME } from './ExportDialog'
-export { LibraryFilters } from './LibraryFilters'
+export { FilterSidebar } from './FilterSidebar'
 export { LibraryToolbar } from './LibraryToolbar'
 export { LibraryView } from './LibraryView'
 export { MOODLE_IMPORT_STEPS } from './moodleImport'

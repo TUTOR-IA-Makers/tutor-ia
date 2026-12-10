@@ -22,6 +22,11 @@ const SORTS: readonly { key: SortKey; label: string; icon: LucideIcon }[] = [
   { key: 'code', label: 'Código', icon: Hash },
 ]
 
+const VIEWS: readonly { value: LibraryViewMode; label: string; icon: LucideIcon }[] = [
+  { value: 'cards', label: 'Cards', icon: LayoutGrid },
+  { value: 'list', label: 'Lista', icon: Rows3 },
+]
+
 export interface LibraryToolbarProps {
   sort: LibrarySort
   onSort: (key: SortKey) => void
@@ -32,7 +37,6 @@ export interface LibraryToolbarProps {
   shown: number
   total: number
   ready: boolean
-  /** Shows "Limpar filtros" here too: the sidebar's button sits below every option. */
   filtered: boolean
   onClearFilters: () => void
 }
@@ -102,28 +106,20 @@ export function LibraryToolbar({
         )}
       </div>
       <div role="group" aria-label="Modo de exibição" className={styles.segment}>
-        <button
-          type="button"
-          className={styles.button}
-          aria-pressed={view === 'cards'}
-          onClick={() => {
-            onView('cards')
-          }}
-        >
-          <Icon icon={LayoutGrid} />
-          Cards
-        </button>
-        <button
-          type="button"
-          className={styles.button}
-          aria-pressed={view === 'list'}
-          onClick={() => {
-            onView('list')
-          }}
-        >
-          <Icon icon={Rows3} />
-          Lista
-        </button>
+        {VIEWS.map(({ value, label, icon }) => (
+          <button
+            key={value}
+            type="button"
+            className={styles.button}
+            aria-pressed={view === value}
+            onClick={() => {
+              onView(value)
+            }}
+          >
+            <Icon icon={icon} />
+            {label}
+          </button>
+        ))}
       </div>
     </div>
   )

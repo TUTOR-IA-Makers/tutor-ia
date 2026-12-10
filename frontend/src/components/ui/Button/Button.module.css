@@ -75,6 +75,15 @@
   background: var(--color-danger-tint);
 }
 
+.dangerGhost {
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.dangerGhost:hover:not(:disabled) {
+  background: var(--color-danger-tint);
+}
+
 .ghost {
   background: transparent;
   color: var(--color-primary);

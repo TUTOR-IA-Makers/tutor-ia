@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import {
+  EMPTY_FILTERS,
   filtersToParams,
   nextSort,
   parseFilters,
@@ -42,11 +43,7 @@ export function useLibraryFilters() {
   )
 
   const clear = useCallback(() => {
-    write({
-      filters: { search: '', contentIds: [], difficulties: [], statuses: [] },
-      sort,
-      view,
-    })
+    write({ filters: EMPTY_FILTERS, sort, view })
   }, [sort, view, write])
 
   const toggleSort = useCallback(

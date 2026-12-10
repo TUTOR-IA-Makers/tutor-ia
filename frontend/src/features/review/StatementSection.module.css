@@ -27,8 +27,6 @@
   white-space: pre-line;
 }
 
-/* The label on its own line, a step above the text, so the input and output
-   descriptions read as parts of the statement and not as one more paragraph. */
 .io {
   display: grid;
   gap: var(--space-1);

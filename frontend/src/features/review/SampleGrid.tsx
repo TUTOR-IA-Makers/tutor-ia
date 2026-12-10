@@ -3,17 +3,16 @@ import type { TestCase } from '@/domain'
 import styles from './SampleGrid.module.css'
 
 export interface SampleGridProps {
-  /** The first test cases: outputs a student can trust, because they came from running the solution. */
   examples: readonly TestCase[]
 }
 
-interface RowsProps {
+interface SampleColumnProps {
   title: string
   samples: readonly string[]
   highlighted: number | null
 }
 
-function Rows({ title, samples, highlighted }: RowsProps) {
+function SampleColumn({ title, samples, highlighted }: SampleColumnProps) {
   const headingId = `sample-${title}`
   return (
     <div className={styles.block}>
@@ -43,14 +42,12 @@ function Rows({ title, samples, highlighted }: RowsProps) {
 
 export function SampleGrid({ examples }: SampleGridProps) {
   const [highlighted, setHighlighted] = useState<number | null>(null)
-  // Both blocks share the grid's rows (subgrid), so example N has the same
-  // height in Entrada and Saída: a one-line input sits beside a three-line
-  // output as three lines tall, and the numbers line up across.
-  const rows = { '--examples': examples.length } as CSSProperties
+  // Subgrid: example N gets the same height in both columns.
+  const gridStyle = { '--examples': examples.length } as CSSProperties
   return (
     <div
       className={styles.grid}
-      style={rows}
+      style={gridStyle}
       role="presentation"
       onPointerOver={(event) => {
         const row = (event.target as Element).closest('[data-row]')
@@ -60,12 +57,12 @@ export function SampleGrid({ examples }: SampleGridProps) {
         setHighlighted(null)
       }}
     >
-      <Rows
+      <SampleColumn
         title="Entrada"
         samples={examples.map(({ input }) => input)}
         highlighted={highlighted}
       />
-      <Rows
+      <SampleColumn
         title="Saída"
         samples={examples.map(({ expectedOutput }) => expectedOutput)}
         highlighted={highlighted}

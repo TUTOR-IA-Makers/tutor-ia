@@ -1,5 +1,4 @@
-/* A trail back to the parent screen: the destination's name, not an action.
-   The negative margin lines the chevron's stroke up with the title below. */
+/* Negative margin lines the chevron up with the title below. */
 .link {
   display: inline-flex;
   align-items: center;

@@ -84,7 +84,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Stacked, the blocks no longer sit side by side: nothing to line up. */
+/* Stacked: nothing to line up. */
 @media (width < 640px) {
   .grid {
     grid-template-rows: none;

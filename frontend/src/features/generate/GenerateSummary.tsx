@@ -1,7 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
 import { bandOf, contentById, formatRating, type QuestionDraft } from '@/domain'
-import { cx } from '@/lib/cx'
-import { BAND_TONE } from './bandTone'
 import styles from './GenerateSummary.module.css'
 
 export interface GenerateSummaryProps {
@@ -16,7 +14,7 @@ export function GenerateSummary({ draft, labelOf }: GenerateSummaryProps) {
   const forbidden = draft.structures.forbidden.map(labelOf)
   const parts: ReactNode[] = [
     content && <b key="content">{content.shortLabel}</b>,
-    <b key="band" className={cx(styles[BAND_TONE[band.id]])}>
+    <b key="band" className={styles[band.tone]}>
       {band.label} {formatRating(draft.difficulty)}
     </b>,
     `${String(draft.testCaseCount)} ${draft.testCaseCount === 1 ? 'caso' : 'casos'}`,

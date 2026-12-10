@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Trash2,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Button, Callout, Dialog, Icon, LinkButton, Spinner } from '@/components/ui'
@@ -25,6 +26,7 @@ import {
   ContentIcon,
   DifficultyMeter,
   QuestionStatusIcon,
+  statusTone,
   useApproveQuestion,
   useDeleteQuestion,
   useGeneration,
@@ -37,11 +39,11 @@ export interface ReviewSidebarProps {
   question: Question
 }
 
-interface VerificationSummaryProps extends ReviewSidebarProps {
+interface FailureSummaryProps extends ReviewSidebarProps {
   generation: { data: Generation | undefined; isPending: boolean }
 }
 
-function FailureSummary({ question, generation }: VerificationSummaryProps) {
+function FailureSummary({ question, generation }: FailureSummaryProps) {
   const failed = question.status === 'FALHOU_VERIFICACAO'
   if (failed && generation.data) return <GenerationFailure generation={generation.data} />
   if (failed && generation.isPending) {
@@ -62,16 +64,8 @@ function FailureSummary({ question, generation }: VerificationSummaryProps) {
   return null
 }
 
-const STATUS_TONE = {
-  APROVADA: 'success',
-  GERADA: 'warning',
-  GERANDO: 'warning',
-  FALHOU_VERIFICACAO: 'danger',
-  REJEITADA: 'danger',
-} as const
-
 interface FactProps {
-  icon: typeof BookOpen
+  icon: LucideIcon
   term: string
   children: ReactNode
 }
@@ -101,14 +95,14 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
 
   return (
     <aside className={styles.sidebar} aria-label="Revisão pedagógica">
-      <div className={styles.status} data-tone={STATUS_TONE[question.status]} aria-live="polite">
+      <div className={styles.status} data-tone={statusTone(question.status)} aria-live="polite">
         <QuestionStatusIcon status={question.status} size="md" />
         <b>{STATUS[question.status].label}</b>
       </div>
       <FailureSummary question={question} generation={generation} />
       <dl className={styles.facts}>
         <Fact icon={BookOpen} term="Conteúdo">
-          <span className={styles.pillBlue}>
+          <span className={styles.contentPill}>
             <ContentIcon contentId={question.contentId} />
             {contentLabel(question.contentId)}
           </span>
@@ -123,7 +117,7 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
           <span className={styles.rating}>{formatRating(question.difficulty)}</span>
         </Fact>
         <Fact icon={FlaskConical} term="Casos de teste">
-          <span className={styles.pillGreen}>{question.testCases.length}</span>
+          <span className={styles.countPill}>{question.testCases.length}</span>
         </Fact>
         <Fact icon={Hash} term="Código">
           <span className={styles.code}>{question.code}</span>
@@ -161,10 +155,9 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
         )}
         {can(question.status, 'reject') && (
           <Button
-            variant="danger"
+            variant="dangerGhost"
             block
             icon={X}
-            className={styles.reject}
             disabled={busy}
             onClick={() => {
               setConfirmingReject(true)
@@ -180,10 +173,9 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
         )}
         {can(question.status, 'delete') && (
           <Button
-            variant="danger"
+            variant="dangerGhost"
             block
             icon={Trash2}
-            className={styles.reject}
             disabled={busy}
             onClick={() => {
               setConfirmingDelete(true)

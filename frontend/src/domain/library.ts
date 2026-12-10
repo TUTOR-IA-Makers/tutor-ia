@@ -74,9 +74,9 @@ export function hasActiveFilters(filters: LibraryFilters): boolean {
 }
 
 export interface FacetCounts {
-  contentIds: Readonly<Record<string, number>>
-  difficulties: Readonly<Record<string, number>>
-  statuses: Readonly<Record<string, number>>
+  contentIds: Record<string, number>
+  difficulties: Record<string, number>
+  statuses: Record<string, number>
 }
 
 /** A group ignores its own choices, so ticking one status does not zero the others. */
@@ -84,11 +84,7 @@ export function facetCounts(
   questions: readonly QuestionSummary[],
   filters: LibraryFilters,
 ): FacetCounts {
-  const counts: {
-    contentIds: Record<string, number>
-    difficulties: Record<string, number>
-    statuses: Record<string, number>
-  } = { contentIds: {}, difficulties: {}, statuses: {} }
+  const counts: FacetCounts = { contentIds: {}, difficulties: {}, statuses: {} }
   const add = (group: Record<string, number>, key: string) => {
     group[key] = (group[key] ?? 0) + 1
   }

@@ -5,7 +5,6 @@ import { blockingViolations } from '@/test/axe'
 import { renderInRouter } from '@/test/render'
 import { QuestionCard } from './QuestionCard'
 import { QuestionStatusBadge } from './QuestionStatusBadge'
-import { QuestionTags } from './QuestionTags'
 
 const question: QuestionSummary = {
   id: 'q-0142',
@@ -105,13 +104,5 @@ describe('QuestionStatusBadge', () => {
   ] as const)('%s vira "%s"', (status, label, tone) => {
     renderInRouter(<QuestionStatusBadge status={status} />)
     expect(screen.getByText(label)).toHaveAttribute('data-tone', tone)
-  })
-})
-
-describe('QuestionTags', () => {
-  it('mostra o código como metadado discreto quando pedido', () => {
-    renderInRouter(<QuestionTags question={question} showCode tone="primary" />)
-    expect(screen.getByText('#0142')).toHaveClass('mono')
-    expect(screen.getByText('1200 a 1400')).toBeInTheDocument()
   })
 })

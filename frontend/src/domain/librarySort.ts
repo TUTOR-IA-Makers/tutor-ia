@@ -9,8 +9,6 @@ export interface LibrarySort {
   direction: SortDirection
 }
 
-export const SORT_KEYS: readonly SortKey[] = ['status', 'difficulty', 'code']
-
 const INITIAL_DIRECTION: Record<SortKey, SortDirection> = {
   status: 'asc',
   difficulty: 'asc',
@@ -31,10 +29,6 @@ const URL_KEY: Record<SortKey, string> = {
   status: 'status',
   difficulty: 'dificuldade',
   code: 'codigo',
-}
-
-function isSortKey(value: unknown): value is SortKey {
-  return SORT_KEYS.includes(value as SortKey)
 }
 
 function isDirection(value: unknown): value is SortDirection {
@@ -74,8 +68,10 @@ export function nextSort(current: LibrarySort, key: SortKey): LibrarySort {
 }
 
 export function parseSort(params: URLSearchParams): LibrarySort {
-  const entry = Object.entries(URL_KEY).find(([, value]) => value === params.get('ordem'))
-  const key = entry && isSortKey(entry[0]) ? entry[0] : DEFAULT_SORT.key
+  const key =
+    (Object.keys(URL_KEY) as SortKey[]).find(
+      (sortKey) => URL_KEY[sortKey] === params.get('ordem'),
+    ) ?? DEFAULT_SORT.key
   const direction = params.get('sentido')
   return { key, direction: isDirection(direction) ? direction : INITIAL_DIRECTION[key] }
 }

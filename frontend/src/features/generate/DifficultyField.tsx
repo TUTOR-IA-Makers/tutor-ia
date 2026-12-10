@@ -11,7 +11,6 @@ import {
   type DifficultyRange,
 } from '@/domain'
 import { cx } from '@/lib/cx'
-import { BAND_TONE } from './bandTone'
 import { EditableNumber } from './EditableNumber'
 import { FormSection } from './FormSection'
 import styles from './DifficultyField.module.css'
@@ -44,7 +43,7 @@ export function DifficultyField({ value, onChange, error }: DifficultyFieldProps
               onChange({ min: rating, max: rating })
             }}
           />
-          <span className={cx(styles.name, styles[BAND_TONE[current.id]])}>{current.label}</span>
+          <span className={cx(styles.name, styles[current.tone])}>{current.label}</span>
         </p>
         <RangeSlider
           min={RATING_MIN}
@@ -54,16 +53,15 @@ export function DifficultyField({ value, onChange, error }: DifficultyFieldProps
           onChange={onChange}
           minLabel="Dificuldade"
           valueText={valueText}
-          {...(errorId ? { 'aria-describedby': errorId } : {})}
+          aria-describedby={errorId}
         />
         <ol className={styles.bands} aria-hidden="true">
           {DIFFICULTY_BANDS.map((band, index) => {
-            const start =
-              index === 0 ? RATING_MIN : (DIFFICULTY_BANDS[index - 1]?.max ?? RATING_MIN)
+            const start = DIFFICULTY_BANDS[index - 1]?.max ?? RATING_MIN
             return (
               <li
                 key={band.id}
-                className={cx(styles.band, styles[BAND_TONE[band.id]])}
+                className={cx(styles.band, styles[band.tone])}
                 data-current={band.id === current.id}
                 style={{ flexGrow: band.max - start }}
               >

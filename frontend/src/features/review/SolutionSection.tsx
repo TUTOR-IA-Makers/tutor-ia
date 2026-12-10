@@ -1,19 +1,14 @@
 import { Callout, CodeViewer } from '@/components/ui'
-import { passedCount, type Question } from '@/domain'
+import { runSummary, type Question } from '@/domain'
 import styles from './SolutionSection.module.css'
 
 export interface SolutionSectionProps {
   question: Pick<Question, 'solution' | 'compilation' | 'testCases'>
 }
 
-function casesSummary(testCases: Question['testCases']): string | undefined {
-  if (!testCases.some((testCase) => testCase.passed !== null)) return undefined
-  return `${String(passedCount(testCases))} de ${String(testCases.length)} casos passaram`
-}
-
 export function SolutionSection({ question }: SolutionSectionProps) {
   const { solution, compilation, testCases } = question
-  const summary = casesSummary(testCases)
+  const summary = runSummary(testCases) ?? undefined
   return (
     <section className={styles.section} aria-labelledby="solution-title">
       <h2 id="solution-title" className={styles.title}>

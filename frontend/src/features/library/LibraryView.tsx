@@ -1,23 +1,13 @@
 import { FilePlus2, Plus, SearchX } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button, EmptyState, LinkButton, LoadingState, PageHeader } from '@/components/ui'
-import {
-  EMPTY_FILTERS,
-  can,
-  facetCounts,
-  hasActiveFilters,
-  sortQuestions,
-  type LibrarySort,
-  type LibraryViewMode,
-  type QuestionSummary,
-  type SortKey,
-} from '@/domain'
+import { EMPTY_FILTERS, can, facetCounts, hasActiveFilters, sortQuestions } from '@/domain'
 import { printPath } from '@/features/print'
 import { useQuestionList } from '@/features/questions'
 import { RequestErrorState } from '@/features/session'
 import { DeleteDialog } from './DeleteDialog'
 import { ExportDialog } from './ExportDialog'
-import { LibraryFilters } from './LibraryFilters'
+import { FilterSidebar } from './FilterSidebar'
 import { LibraryToolbar } from './LibraryToolbar'
 import { QuestionGrid } from './QuestionGrid'
 import { QuestionTable } from './QuestionTable'
@@ -44,9 +34,17 @@ export function LibraryView() {
   const [selecting, setSelecting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const selectedQuestions = questions.filter((question) => selection.selected.includes(question.id))
-  // Only approved questions become XML or PDF; the rest of a selection is there to delete.
-  const exportable = selectedQuestions.filter(({ status }) => status === 'APROVADA')
+  const selectedQuestions = useMemo(
+    () => questions.filter(({ id }) => selection.isSelected(id)),
+    [questions, selection],
+  )
+  const exportable = selectedQuestions.filter(({ status }) => can(status, 'export'))
+  const items = {
+    questions,
+    selecting,
+    isSelected: selection.isSelected,
+    onToggle: selection.toggle,
+  }
   const filtered = hasActiveFilters(filters)
 
   const changeSelecting = (next: boolean) => {
@@ -66,7 +64,7 @@ export function LibraryView() {
       />
       <div className={styles.layout}>
         <aside className={styles.side} aria-label="Filtros">
-          <LibraryFilters filters={filters} counts={counts} onChange={update} />
+          <FilterSidebar filters={filters} counts={counts} onChange={update} />
         </aside>
         <section className={styles.results} aria-label="Resultados">
           <LibraryToolbar
@@ -109,15 +107,11 @@ export function LibraryView() {
             filtered={filtered}
             onClearFilters={clear}
           >
-            <LibraryItems
-              view={view}
-              questions={questions}
-              selecting={selecting}
-              isSelected={selection.isSelected}
-              onToggle={selection.toggle}
-              sort={sort}
-              onSort={toggleSort}
-            />
+            {view === 'list' ? (
+              <QuestionTable {...items} sort={sort} onSort={toggleSort} />
+            ) : (
+              <QuestionGrid {...items} />
+            )}
           </LibraryContent>
         </section>
       </div>
@@ -137,24 +131,6 @@ export function LibraryView() {
         }}
       />
     </div>
-  )
-}
-
-interface LibraryItemsProps {
-  view: LibraryViewMode
-  questions: readonly QuestionSummary[]
-  selecting: boolean
-  isSelected: (id: string) => boolean
-  onToggle: (id: string, selected: boolean) => void
-  sort: LibrarySort
-  onSort: (key: SortKey) => void
-}
-
-function LibraryItems({ view, sort, onSort, ...rest }: LibraryItemsProps) {
-  return view === 'list' ? (
-    <QuestionTable sort={sort} onSort={onSort} {...rest} />
-  ) : (
-    <QuestionGrid {...rest} />
   )
 }
 

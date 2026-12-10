@@ -7,12 +7,12 @@ import {
   DIFFICULTY_BANDS,
   STATUS,
   type FacetCounts,
-  type LibraryFilters as Filters,
+  type LibraryFilters,
   type QuestionStatus,
 } from '@/domain'
 import { DifficultyMeter, QuestionStatusIcon } from '@/features/questions'
 import { useDebouncedValue } from '@/lib/react'
-import styles from './LibraryFilters.module.css'
+import styles from './FilterSidebar.module.css'
 
 export const SEARCH_DEBOUNCE_MS = 250
 
@@ -23,10 +23,12 @@ const STATUS_OPTIONS: readonly QuestionStatus[] = [
   'REJEITADA',
 ]
 
-export interface LibraryFiltersProps {
-  filters: Filters
+type FacetKey = 'statuses' | 'difficulties' | 'contentIds'
+
+export interface FilterSidebarProps {
+  filters: LibraryFilters
   counts: FacetCounts
-  onChange: (patch: Partial<Filters>) => void
+  onChange: (patch: Partial<LibraryFilters>) => void
 }
 
 function toggled<T>(values: readonly T[], value: T, checked: boolean): T[] {
@@ -75,7 +77,7 @@ function Group({ title, children }: GroupProps) {
   )
 }
 
-export function LibraryFilters({ filters, counts, onChange }: LibraryFiltersProps) {
+export function FilterSidebar({ filters, counts, onChange }: FilterSidebarProps) {
   const [search, setSearch] = useState(filters.search)
   const [committed, setCommitted] = useState(filters.search)
   const [open, setOpen] = useState(false)
@@ -91,6 +93,17 @@ export function LibraryFilters({ filters, counts, onChange }: LibraryFiltersProp
     if (debounced !== search || debounced === committed) return
     onChange({ search: debounced })
   }, [debounced, search, committed, onChange])
+
+  const facet = (key: FacetKey, id: string) => {
+    const selected: readonly string[] = filters[key]
+    return {
+      checked: selected.includes(id),
+      count: counts[key][id] ?? 0,
+      onChange: (checked: boolean) => {
+        onChange({ [key]: toggled(selected, id, checked) })
+      },
+    }
+  }
 
   return (
     <div className={styles.filters}>
@@ -119,16 +132,7 @@ export function LibraryFilters({ filters, counts, onChange }: LibraryFiltersProp
       <div id={panelId} className={styles.panel} data-open={open}>
         <Group title="Status">
           {STATUS_OPTIONS.map((status) => (
-            <Option
-              key={status}
-              checked={filters.statuses.includes(status)}
-              count={counts.statuses[status] ?? 0}
-              onChange={(checked) => {
-                onChange({
-                  statuses: toggled(filters.statuses, status, checked),
-                })
-              }}
-            >
+            <Option key={status} {...facet('statuses', status)}>
               <span aria-hidden="true" className={styles.glyph}>
                 <QuestionStatusIcon status={status} size="sm" />
               </span>
@@ -138,30 +142,14 @@ export function LibraryFilters({ filters, counts, onChange }: LibraryFiltersProp
         </Group>
         <Group title="Dificuldade">
           {DIFFICULTY_BANDS.map((band) => (
-            <Option
-              key={band.id}
-              checked={filters.difficulties.includes(band.id)}
-              count={counts.difficulties[band.id] ?? 0}
-              onChange={(checked) => {
-                onChange({
-                  difficulties: toggled(filters.difficulties, band.id, checked),
-                })
-              }}
-            >
+            <Option key={band.id} {...facet('difficulties', band.id)}>
               <DifficultyMeter rating={bandRange(band.id).max} showRating={false} />
             </Option>
           ))}
         </Group>
         <Group title="Conteúdo">
           {CONTENTS.map((content) => (
-            <Option
-              key={content.id}
-              checked={filters.contentIds.includes(content.id)}
-              count={counts.contentIds[content.id] ?? 0}
-              onChange={(checked) => {
-                onChange({ contentIds: toggled(filters.contentIds, content.id, checked) })
-              }}
-            >
+            <Option key={content.id} {...facet('contentIds', content.id)}>
               {content.shortLabel}
             </Option>
           ))}

@@ -26,6 +26,16 @@ export interface GenerateFormProps {
   defaultValues?: QuestionDraft
 }
 
+const CATALOG_FAILED = {
+  title: 'Não foi possível carregar as estruturas',
+  message: 'Confira sua conexão e tente novamente antes de gerar a questão.',
+}
+
+const CATALOG_EMPTY = {
+  title: 'Catálogo de estruturas vazio',
+  message: 'Tente carregar novamente. Se continuar vazio, avise a equipe.',
+}
+
 export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormProps) {
   const navigate = useNavigate()
   const create = useCreateQuestion()
@@ -37,7 +47,11 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
     formState: { errors },
   } = useForm<GenerateFormValues>({ resolver: zodResolver(generateSchema), defaultValues })
 
-  const draft = useWatch({ control }) as GenerateFormValues
+  // Only what the summary shows: typing in the text areas must not re-render the form.
+  const [contentId, difficulty, testCaseCount, structures] = useWatch({
+    control,
+    name: ['contentId', 'difficulty', 'testCaseCount', 'structures'],
+  })
 
   const submit = handleSubmit((draft) => {
     if (!catalog.data?.length || catalog.isError) return
@@ -61,7 +75,7 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
 
   const failure = create.isError ? describeError(create.error) : null
 
-  const structuresBlocked = catalog.isPending || catalog.isError || !catalog.data.length
+  const catalogUnavailable = catalog.isPending || catalog.isError || !catalog.data.length
   const labelOf = (id: string) =>
     catalog.data?.find((option) => option.id === id)?.label ?? structureLabel(id)
 
@@ -105,22 +119,13 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
         )}
       />
       <div className={styles.full}>
-        {structuresBlocked ? (
+        {catalogUnavailable ? (
           <FormSection title="Estruturas em C" icon={Braces}>
             {catalog.isPending ? (
               <LoadingState label="Carregando estruturas disponíveis…" />
-            ) : catalog.isError ? (
-              <ErrorState
-                title="Não foi possível carregar as estruturas"
-                message="Confira sua conexão e tente novamente antes de gerar a questão."
-                onRetry={() => {
-                  void catalog.refetch()
-                }}
-              />
             ) : (
               <ErrorState
-                title="Catálogo de estruturas vazio"
-                message="Tente carregar novamente. Se continuar vazio, avise a equipe."
+                {...(catalog.isError ? CATALOG_FAILED : CATALOG_EMPTY)}
                 onRetry={() => {
                   void catalog.refetch()
                 }}
@@ -190,14 +195,17 @@ export function GenerateForm({ defaultValues = DEFAULT_VALUES }: GenerateFormPro
         </div>
       )}
       <div className={styles.bar}>
-        <GenerateSummary draft={draft} labelOf={labelOf} />
+        <GenerateSummary
+          draft={{ contentId, difficulty, testCaseCount, structures }}
+          labelOf={labelOf}
+        />
         <Button
           type="submit"
           variant="primary"
           size="lg"
           icon={ArrowRight}
           iconPosition="end"
-          disabled={!catalog.data?.length || catalog.isError}
+          disabled={catalogUnavailable}
           isLoading={create.isPending}
         >
           Gerar questão

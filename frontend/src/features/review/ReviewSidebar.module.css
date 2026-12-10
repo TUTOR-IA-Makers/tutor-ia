@@ -75,8 +75,8 @@
   text-align: right;
 }
 
-.pillBlue,
-.pillGreen {
+.contentPill,
+.countPill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -86,12 +86,12 @@
   font-weight: var(--weight-semibold);
 }
 
-.pillBlue {
+.contentPill {
   background: var(--color-primary-tint);
   color: var(--color-primary);
 }
 
-.pillGreen {
+.countPill {
   background: var(--color-accent-tint);
   color: var(--color-accent-text);
   font-family: var(--font-mono);
@@ -113,15 +113,6 @@
   display: grid;
   gap: var(--space-2);
   margin-top: var(--space-2);
-}
-
-.actions .reject {
-  border-color: transparent;
-  background: transparent;
-}
-
-.actions .reject:hover:not(:disabled) {
-  background: var(--color-danger-tint);
 }
 
 @media (width < 1024px) {

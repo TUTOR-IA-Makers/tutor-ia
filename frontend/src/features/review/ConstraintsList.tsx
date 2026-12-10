@@ -50,14 +50,11 @@ export function ConstraintsList({ structures, checks, labels = {} }: Constraints
         Restrições e estruturas em C
       </h2>
       <div className={styles.groups}>
-        {/* "Allowed" is no longer offered when generating; show it only on older
-            questions that still carry it. */}
-        {STRUCTURE_GROUPS.map((group) => ({
-          group,
-          items: entries(structures, checks, group.kind),
-        }))
-          .filter(({ group, items }) => group.kind !== 'allowed' || items.length > 0)
-          .map(({ group, items }) => (
+        {STRUCTURE_GROUPS.map((group) => {
+          const items = entries(structures, checks, group.kind)
+          // Only older questions carry "allowed".
+          if (group.kind === 'allowed' && items.length === 0) return null
+          return (
             <div key={group.kind} className={styles.group}>
               <h3 className={styles.groupTitle}>{group.title}</h3>
               {items.length === 0 ? (
@@ -82,7 +79,8 @@ export function ConstraintsList({ structures, checks, labels = {} }: Constraints
                 </ul>
               )}
             </div>
-          ))}
+          )
+        })}
       </div>
     </section>
   )

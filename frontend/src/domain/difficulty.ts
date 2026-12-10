@@ -9,12 +9,13 @@ export interface DifficultyRange {
 
 export const DEFAULT_DIFFICULTY: DifficultyRange = { min: 1200, max: 1200 }
 
+/** Three tones for five bands: the bar count tells neighbours apart. */
 export const DIFFICULTY_BANDS = [
-  { id: 'muito-facil', label: 'Muito fácil', max: 950 },
-  { id: 'facil', label: 'Fácil', max: 1350 },
-  { id: 'medio', label: 'Médio', max: 1850 },
-  { id: 'dificil', label: 'Difícil', max: 2350 },
-  { id: 'muito-dificil', label: 'Muito difícil', max: RATING_MAX },
+  { id: 'muito-facil', label: 'Muito fácil', max: 950, tone: 'easy' },
+  { id: 'facil', label: 'Fácil', max: 1350, tone: 'easy' },
+  { id: 'medio', label: 'Médio', max: 1850, tone: 'medium' },
+  { id: 'dificil', label: 'Difícil', max: 2350, tone: 'hard' },
+  { id: 'muito-dificil', label: 'Muito difícil', max: RATING_MAX, tone: 'hard' },
 ] as const
 
 export type DifficultyBand = (typeof DIFFICULTY_BANDS)[number]

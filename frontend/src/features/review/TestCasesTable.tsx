@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, Lock, Minus, Play, type LucideIcon } from 'lucide-react'
 import { Button, Icon } from '@/components/ui'
-import { passedCount, type TestCase } from '@/domain'
+import { runSummary, type TestCase } from '@/domain'
 import { useRunTestCases } from '@/features/questions'
 import styles from './TestCasesTable.module.css'
 
@@ -29,14 +29,12 @@ function Result({ passed }: { passed: boolean | null }) {
 
 export function TestCasesTable({ questionId, testCases }: TestCasesTableProps) {
   const run = useRunTestCases(questionId)
-  const executed = testCases.some((testCase) => testCase.passed !== null)
+  const summary = runSummary(testCases)
   return (
     <div className={styles.section}>
       <div className={styles.actions}>
         <p className={styles.summary} aria-live="polite">
-          {executed
-            ? `${String(passedCount(testCases))} de ${String(testCases.length)} passaram`
-            : 'Ainda não executados'}
+          {summary ?? 'Ainda não executados'}
         </p>
         <Button
           variant="accent"
@@ -47,7 +45,7 @@ export function TestCasesTable({ questionId, testCases }: TestCasesTableProps) {
             run.mutate()
           }}
         >
-          {executed ? 'Executar de novo' : 'Executar casos'}
+          {summary ? 'Executar de novo' : 'Executar casos'}
         </Button>
       </div>
       <div className={styles.scroller} tabIndex={0} role="region" aria-label="Casos de teste">

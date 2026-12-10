@@ -17,7 +17,7 @@ export interface RangeSliderProps {
   /** Omit it for a single thumb: the value is one number, sent as min and max. */
   maxLabel?: string
   valueText?: (value: number) => string
-  'aria-describedby'?: string
+  'aria-describedby'?: string | undefined
 }
 
 function percent(value: number, min: number, max: number): string {

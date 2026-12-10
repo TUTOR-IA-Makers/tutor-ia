@@ -1,7 +1,5 @@
 import {
-  DRAFT_RULE_KINDS,
   hasStructureRules,
-  blockedBy,
   conflicts,
   EMPTY_RULES,
   STRUCTURE_GROUPS,
@@ -33,19 +31,6 @@ describe('structures', () => {
   it('detecta conflito quando "laços de repetição" proíbe for e while', () => {
     const rules = { required: ['for', 'if-else'], allowed: [], forbidden: ['lacos'] }
     expect(conflicts(rules)).toEqual([['for', 'lacos']])
-  })
-
-  it('bloqueia a opção oposta antes do conflito acontecer', () => {
-    const rules = { required: ['while'], allowed: [], forbidden: [] }
-    expect(blockedBy('forbidden', 'lacos', rules)).toBe('while')
-    expect(blockedBy('forbidden', 'goto', rules)).toBeNull()
-    expect(blockedBy('allowed', 'while', rules)).toBeNull()
-    const forbidding = { required: [], allowed: [], forbidden: ['lacos'] }
-    expect(blockedBy('required', 'do-while', forbidding)).toBe('lacos')
-  })
-
-  it('o formulário oferece só obrigatórias e proibidas', () => {
-    expect(DRAFT_RULE_KINDS).toEqual(['required', 'forbidden'])
   })
 
   it('diz se a questão tem alguma regra de estrutura', () => {

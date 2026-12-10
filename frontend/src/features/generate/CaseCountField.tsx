@@ -58,7 +58,7 @@ export function CaseCountField({ value, onChange, error }: CaseCountFieldProps) 
             onChange(max)
           }}
           minLabel="Casos de teste"
-          {...(errorId ? { 'aria-describedby': errorId } : {})}
+          aria-describedby={errorId}
         />
         <p className={styles.scale} aria-hidden="true">
           <span>{TEST_CASES_MIN}</span>
