@@ -125,12 +125,12 @@ describe('createHttpServices', () => {
     const list = await services.questions.list({
       ...EMPTY_FILTERS,
       search: 'ano',
-      status: 'GERADA',
+      statuses: ['GERADA', 'APROVADA'],
     })
     expect(calls[0]).toMatchObject({
       method: 'GET',
       path: '/api/v1/questions',
-      search: '?q=ano&status=GERADA&page_size=100',
+      search: '?q=ano&status=GERADA&status=APROVADA&page_size=100',
     })
     expect(list).toEqual([
       {

@@ -29,7 +29,7 @@ describe('createMockServices', () => {
   it('lista as questões semeadas e aplica filtros', async () => {
     const { questions } = setup()
     expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
-    const approved = await questions.list({ ...EMPTY_FILTERS, status: 'APROVADA' })
+    const approved = await questions.list({ ...EMPTY_FILTERS, statuses: ['APROVADA'] })
     expect(approved.every((question) => question.status === 'APROVADA')).toBe(true)
     expect(approved).toHaveLength(3)
   })

@@ -14,44 +14,222 @@ vi.mock('@/lib/dom', async (importOriginal) => ({
 
 async function renderLibrary(path = '/biblioteca', services = withQuestions({})) {
   const view = renderInRouter(<LibraryView />, path, { services })
-  await screen.findByRole('list', { name: 'Questões' })
+  await screen.findByRole(path.includes('modo=lista') ? 'table' : 'list', { name: 'Questões' })
   return view
 }
 
+const titlesIn = (container: HTMLElement) =>
+  within(container)
+    .getAllByRole('heading', { level: 3 })
+    .map((heading) => heading.textContent)
+
+const rowCodes = () =>
+  within(screen.getByRole('table', { name: 'Questões' }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0]?.textContent)
+
 describe('LibraryView', () => {
-  it('lista as questões em cards com estado e ação', async () => {
+  it('lista as questões em cards, do status mais avançado ao menos, e leva à questão pelo título', async () => {
     await renderLibrary()
-    const cards = within(screen.getByRole('list', { name: 'Questões' })).getAllByRole('article')
-    expect(cards).toHaveLength(7)
+    const list = screen.getByRole('list', { name: 'Questões' })
+    expect(within(list).getAllByRole('article')).toHaveLength(7)
+    expect(titlesIn(list).slice(0, 3)).toEqual([
+      'Inversão de vetor in-place',
+      'Cálculo de média ponderada',
+      'Maior de três números',
+    ])
+    expect(screen.getByRole('link', { name: 'Maior de três números' })).toHaveAttribute(
+      'href',
+      '/questoes/q-0138',
+    )
     expect(screen.getByRole('link', { name: 'Gerar questão' })).toHaveAttribute('href', '/gerar')
+    expect(screen.queryByRole('link', { name: /Revisar/ })).toBeNull()
+  })
+
+  it('mostra os filtros só na lateral, com contagem, e nenhuma etiqueta de filtro ativo', async () => {
+    const user = userEvent.setup()
+    await renderLibrary('/biblioteca?estado=APROVADA')
+    const side = screen.getByRole('complementary', { name: 'Filtros' })
+    expect(within(side).getByRole('group', { name: 'Status' })).toBeInTheDocument()
+    expect(within(side).getByRole('group', { name: 'Dificuldade' })).toBeInTheDocument()
+    expect(within(side).getByRole('group', { name: 'Conteúdo' })).toBeInTheDocument()
+    expect(within(side).getByRole('checkbox', { name: 'Aprovada, 3' })).toBeChecked()
+    expect(within(side).getByRole('checkbox', { name: 'Aguardando revisão, 2' })).not.toBeChecked()
+    const results = screen.getByRole('region', { name: 'Resultados' })
+    expect(within(results).queryByRole('checkbox')).toBeNull()
+    expect(within(results).queryByText('Aprovada')).toBeNull()
+    expect(screen.getByText('3 de 7 questões')).toBeInTheDocument()
+    await user.click(within(side).getByRole('button', { name: 'Limpar' }))
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(7)
+    })
   })
 
   it('filtra por status e grava o filtro no endereço', async () => {
     const user = userEvent.setup()
     const { router } = await renderLibrary()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'APROVADA')
+    await user.click(screen.getByRole('checkbox', { name: /^Aprovada/ }))
     await waitFor(() => {
       expect(screen.getAllByRole('article')).toHaveLength(3)
     })
     expect(router.state.location.search).toBe('?estado=APROVADA')
   })
 
-  it('lê filtros do endereço ao abrir', async () => {
+  it('soma as questões de vários status marcados', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderLibrary('/biblioteca?estado=APROVADA')
+    await user.click(screen.getByRole('checkbox', { name: /^Aguardando revisão/ }))
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(5)
+    })
+    expect(router.state.location.search).toBe('?estado=APROVADA&estado=GERADA')
+  })
+
+  it('combina grupos com E e lê filtros do endereço ao abrir', async () => {
     await renderLibrary('/biblioteca?conteudo=vetores&dificuldade=dificil')
     expect(
       screen.getAllByRole('article').map((card) => card.getAttribute('aria-labelledby')),
     ).toEqual(['q-0144-title'])
-    expect(screen.getByRole('combobox', { name: 'Conteúdo' })).toHaveValue('vetores')
+    expect(screen.getByRole('checkbox', { name: /^Vetores/ })).toBeChecked()
   })
 
   it('busca pelo título com atraso para não sobrecarregar o servidor', async () => {
     const user = userEvent.setup()
     const { router } = await renderLibrary()
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar questões' }), 'bissexto')
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por título' }), 'bissexto')
     await waitFor(() => {
       expect(screen.getAllByRole('article')).toHaveLength(1)
     })
     expect(router.state.location.search).toBe('?busca=bissexto')
+  })
+
+  it('anuncia a contagem numa região viva educada', async () => {
+    await renderLibrary()
+    expect(screen.getByText('7 questões')).toHaveAttribute('role', 'status')
+  })
+
+  describe('ordenação', () => {
+    it('agrupa por critério único, inverte ao clicar no ativo e grava no endereço', async () => {
+      const user = userEvent.setup()
+      const { router } = await renderLibrary()
+      const group = screen.getByRole('group', { name: 'Ordenar por' })
+      const buttons = within(group).getAllByRole('button')
+      expect(buttons.map((button) => button.textContent)).toEqual([
+        'Status, crescente',
+        'Dificuldade',
+        'Código',
+      ])
+      expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
+        'true',
+        'false',
+        'false',
+      ])
+
+      await user.click(within(group).getByRole('button', { name: 'Código' }))
+      expect(within(group).getByRole('button', { name: /^Código/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(within(group).getByRole('button', { name: /^Status/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+      expect(titlesIn(screen.getByRole('list', { name: 'Questões' }))[0]).toBe(
+        'Busca binária iterativa',
+      )
+      expect(router.state.location.search).toBe('?ordem=codigo')
+
+      await user.click(within(group).getByRole('button', { name: /^Código/ }))
+      expect(within(group).getByRole('button', { name: /^Código/ })).toHaveTextContent('crescente')
+      expect(titlesIn(screen.getByRole('list', { name: 'Questões' }))[0]).toBe(
+        'Maior de três números',
+      )
+      expect(router.state.location.search).toBe('?ordem=codigo&sentido=asc')
+    })
+
+    it('ordena por dificuldade e lê a ordem do endereço', async () => {
+      await renderLibrary('/biblioteca?ordem=dificuldade&sentido=desc')
+      expect(titlesIn(screen.getByRole('list', { name: 'Questões' }))[0]).toBe(
+        'Busca binária iterativa',
+      )
+      expect(
+        within(screen.getByRole('group', { name: 'Ordenar por' })).getByRole('button', {
+          name: /^Dificuldade/,
+        }),
+      ).toHaveTextContent('decrescente')
+    })
+
+    it('mantém filtros ao ordenar', async () => {
+      const user = userEvent.setup()
+      const { router } = await renderLibrary('/biblioteca?estado=APROVADA')
+      await user.click(screen.getByRole('button', { name: 'Dificuldade' }))
+      expect(router.state.location.search).toBe('?estado=APROVADA&ordem=dificuldade')
+    })
+  })
+
+  describe('modo de exibição', () => {
+    it('alterna entre cards e lista, grava no endereço e mantém a ordenação', async () => {
+      const user = userEvent.setup()
+      const { router } = await renderLibrary('/biblioteca?ordem=codigo')
+      const modes = screen.getByRole('group', { name: 'Modo de exibição' })
+      expect(within(modes).getByRole('button', { name: 'Cards' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await user.click(within(modes).getByRole('button', { name: 'Lista' }))
+      expect(screen.queryByRole('list', { name: 'Questões' })).toBeNull()
+      expect(within(modes).getByRole('button', { name: 'Lista' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(rowCodes()).toEqual(['#0144', '#0143', '#0142', '#0141', '#0140', '#0139', '#0138'])
+      expect(router.state.location.search).toBe('?ordem=codigo&modo=lista')
+
+      await user.click(within(modes).getByRole('button', { name: 'Cards' }))
+      expect(screen.getByRole('list', { name: 'Questões' })).toBeInTheDocument()
+      expect(router.state.location.search).toBe('?ordem=codigo')
+    })
+
+    it('na lista, os cabeçalhos ordenam em sincronia com a barra', async () => {
+      const user = userEvent.setup()
+      await renderLibrary('/biblioteca?modo=lista')
+      const table = screen.getByRole('table', { name: 'Questões' })
+      const status = within(table).getByRole('columnheader', { name: 'Status' })
+      expect(status).toHaveAttribute('aria-sort', 'ascending')
+      expect(within(table).getByRole('columnheader', { name: '#' })).not.toHaveAttribute(
+        'aria-sort',
+      )
+      expect(within(table).getByRole('columnheader', { name: 'Questão' })).not.toHaveAttribute(
+        'aria-sort',
+      )
+
+      await user.click(within(table).getByRole('button', { name: '#' }))
+      expect(within(table).getByRole('columnheader', { name: '#' })).toHaveAttribute(
+        'aria-sort',
+        'descending',
+      )
+      expect(status).not.toHaveAttribute('aria-sort')
+      expect(rowCodes()[0]).toBe('#0144')
+      expect(
+        within(screen.getByRole('group', { name: 'Ordenar por' })).getByRole('button', {
+          name: /^Código/,
+        }),
+      ).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('na lista, mostra código, status, título com conteúdo e dificuldade', async () => {
+      await renderLibrary('/biblioteca?modo=lista')
+      const row = screen.getByRole('row', { name: /Maior de três números/ })
+      expect(within(row).getByText('#0138')).toBeInTheDocument()
+      expect(within(row).getByRole('img', { name: 'Aprovada' })).toBeInTheDocument()
+      expect(within(row).getByText('Condicionais')).toBeInTheDocument()
+      expect(within(row).getByRole('link', { name: 'Maior de três números' })).toHaveAttribute(
+        'href',
+        '/questoes/q-0138',
+      )
+      expect(within(row).getByText('Muito fácil')).toBeInTheDocument()
+    })
   })
 
   it('orienta quando o filtro não encontra nada e limpa os filtros', async () => {
@@ -90,49 +268,101 @@ describe('LibraryView', () => {
     expect(await screen.findByText('Sua biblioteca está vazia')).toBeInTheDocument()
   })
 
-  it('só permite selecionar aprovadas e exporta o XML do lote', async () => {
-    const user = userEvent.setup()
-    const save = vi.mocked(saveFile)
-    await renderLibrary()
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3)
-    expect(screen.queryByRole('region', { name: 'Questões selecionadas' })).toBeNull()
+  describe('modo selecionar', () => {
+    it('só mostra caixas de seleção depois de ativar o modo, e só nas aprovadas', async () => {
+      const user = userEvent.setup()
+      await renderLibrary()
+      const results = screen.getByRole('region', { name: 'Resultados' })
+      expect(within(results).queryByRole('checkbox')).toBeNull()
+      expect(screen.queryByRole('region', { name: 'Questões selecionadas' })).toBeNull()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }))
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Selecionar Cálculo de média ponderada' }),
-    )
-    const bar = screen.getByRole('region', { name: 'Questões selecionadas' })
-    expect(bar).toHaveTextContent('2 questões aprovadas selecionadas')
-
-    await user.click(within(bar).getByRole('button', { name: 'Exportar XML' }))
-    const dialog = screen.getByRole('dialog', { name: 'Exportar questões' })
-    expect(within(dialog).getByText('Maior de três números')).toBeInTheDocument()
-    expect(within(dialog).getByText('questoes_milani.xml')).toBeInTheDocument()
-
-    await user.click(within(dialog).getByRole('button', { name: 'Baixar XML' }))
-    await waitFor(() => {
-      expect(save).toHaveBeenCalledOnce()
+      const toggle = screen.getByRole('button', { name: 'Selecionar' })
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await user.click(toggle)
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      expect(within(results).getAllByRole('checkbox')).toHaveLength(3)
+      expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
+        '0 selecionadas',
+      )
+      expect(screen.getByRole('button', { name: 'Exportar XML' })).toBeDisabled()
+      expect(screen.queryByRole('link', { name: 'Ano bissexto' })).toBeNull()
     })
-    expect(save.mock.calls[0]?.[0].filename).toBe('questoes_milani.xml')
-    expect(within(dialog).getByText('XML exportado')).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Voltar à biblioteca' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    it('clicar num card aprovado alterna a seleção sem navegar', async () => {
+      const user = userEvent.setup()
+      const { router } = await renderLibrary()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      const card = screen.getByRole('article', { name: 'Maior de três números' })
+      await user.click(card)
+      expect(
+        screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }),
+      ).toBeChecked()
+      expect(router.state.location.pathname).toBe('/biblioteca')
+      await user.click(card)
+      expect(
+        screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }),
+      ).not.toBeChecked()
+
+      await user.click(screen.getByRole('article', { name: 'Ano bissexto' }))
+      expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
+        '0 selecionadas',
+      )
+    })
+
+    it('na lista, as caixas aparecem só no modo e só nas aprovadas', async () => {
+      const user = userEvent.setup()
+      await renderLibrary('/biblioteca?modo=lista')
+      const table = screen.getByRole('table', { name: 'Questões' })
+      expect(within(table).queryByRole('checkbox')).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      expect(within(table).getAllByRole('checkbox')).toHaveLength(3)
+      await user.click(
+        within(table).getByRole('checkbox', { name: 'Selecionar Maior de três números' }),
+      )
+      expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
+        '1 selecionada',
+      )
+    })
+
+    it('seleciona todas as aprovadas, exporta o XML do lote e cancela limpando a seleção', async () => {
+      const user = userEvent.setup()
+      const save = vi.mocked(saveFile)
+      await renderLibrary()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      const bar = screen.getByRole('region', { name: 'Questões selecionadas' })
+      await user.click(within(bar).getByRole('button', { name: 'Selecionar todas as aprovadas' }))
+      expect(bar).toHaveTextContent('3 selecionadas')
+      expect(
+        within(bar).getByRole('button', { name: 'Selecionar todas as aprovadas' }),
+      ).toBeDisabled()
+
+      await user.click(within(bar).getByRole('button', { name: 'Exportar XML' }))
+      const dialog = screen.getByRole('dialog', { name: 'Exportar questões' })
+      expect(within(dialog).getByText('Maior de três números')).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Baixar XML' }))
+      await waitFor(() => {
+        expect(save).toHaveBeenCalledOnce()
+      })
+      expect(save.mock.calls[0]?.[0].filename).toBe('questoes_milani.xml')
+      await user.click(within(dialog).getByRole('button', { name: 'Voltar à biblioteca' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+
+      await user.click(within(bar).getByRole('button', { name: 'Cancelar' }))
+      expect(screen.queryByRole('region', { name: 'Questões selecionadas' })).toBeNull()
+      expect(screen.queryByRole('checkbox', { name: /^Selecionar/ })).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Selecionar' }))
+      expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
+        '0 selecionadas',
+      )
+    })
   })
 
-  it('limpa a seleção', async () => {
+  it('não tem violações sérias de acessibilidade nos dois modos', async () => {
     const user = userEvent.setup()
-    await renderLibrary()
-    await user.click(screen.getByRole('checkbox', { name: 'Selecionar Maior de três números' }))
-    expect(screen.getByRole('region', { name: 'Questões selecionadas' })).toHaveTextContent(
-      '1 questão aprovada selecionada',
-    )
-    await user.click(screen.getByRole('button', { name: 'Limpar seleção' }))
-    expect(screen.queryByRole('region', { name: 'Questões selecionadas' })).toBeNull()
-  })
-
-  it('não tem violações sérias de acessibilidade', async () => {
     const { container } = await renderLibrary()
+    expect(await blockingViolations(container)).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Lista' }))
+    await user.click(screen.getByRole('button', { name: 'Selecionar' }))
     expect(await blockingViolations(container)).toEqual([])
   })
 })

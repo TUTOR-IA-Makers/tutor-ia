@@ -2,3 +2,38 @@
   display: grid;
   gap: var(--space-6);
 }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--width-sidebar);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+/* The filters come first in the page order, so a keyboard user meets them
+   before the results; on wide screens they sit in the right column. */
+.side {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.results {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (width < 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .side,
+  .results {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

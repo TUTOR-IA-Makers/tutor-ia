@@ -1,28 +1,52 @@
 import { FilePlus2, Plus, SearchX } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button, EmptyState, LinkButton, LoadingState, PageHeader } from '@/components/ui'
-import { hasActiveFilters } from '@/domain'
+import {
+  EMPTY_FILTERS,
+  facetCounts,
+  hasActiveFilters,
+  sortQuestions,
+  type LibrarySort,
+  type LibraryViewMode,
+  type QuestionSummary,
+  type SortKey,
+} from '@/domain'
 import { useQuestionList } from '@/features/questions'
 import { RequestErrorState } from '@/features/session'
 import { ExportDialog } from './ExportDialog'
-import { LibraryFilterBar } from './LibraryFilterBar'
+import { LibraryFilters } from './LibraryFilters'
+import { LibraryToolbar } from './LibraryToolbar'
 import { QuestionGrid } from './QuestionGrid'
+import { QuestionTable } from './QuestionTable'
 import { SelectionBar } from './SelectionBar'
 import { useLibraryFilters } from './useLibraryFilters'
 import { useSelection } from './useSelection'
 import styles from './LibraryView.module.css'
 
 export function LibraryView() {
-  const { filters, update, clear } = useLibraryFilters()
+  const { filters, update, clear, sort, toggleSort, view, setView } = useLibraryFilters()
   const list = useQuestionList(filters)
-  const questions = useMemo(() => list.data ?? [], [list.data])
+  // Without filters this is the same request as `list`, so it costs nothing extra.
+  const everything = useQuestionList(EMPTY_FILTERS)
+  const questions = useMemo(() => sortQuestions(list.data ?? [], sort), [list.data, sort])
+  const counts = useMemo(
+    () => facetCounts(everything.data ?? list.data ?? [], filters),
+    [everything.data, list.data, filters],
+  )
   const approvedIds = useMemo(
     () => questions.filter((question) => question.status === 'APROVADA').map(({ id }) => id),
     [questions],
   )
   const selection = useSelection(approvedIds)
+  const [selecting, setSelecting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const selectedQuestions = questions.filter((question) => selection.selected.includes(question.id))
+  const filtered = hasActiveFilters(filters)
+
+  const changeSelecting = (next: boolean) => {
+    setSelecting(next)
+    if (!next) selection.clear()
+  }
 
   return (
     <div className={styles.page}>
@@ -34,28 +58,53 @@ export function LibraryView() {
           </LinkButton>
         }
       />
-      <LibraryFilterBar filters={filters} onChange={update} />
-      {selection.selected.length > 0 && (
-        <SelectionBar
-          count={selection.selected.length}
-          onExport={() => {
-            setExporting(true)
-          }}
-          onClear={selection.clear}
-        />
-      )}
-      <LibraryContent
-        state={list}
-        isEmpty={questions.length === 0}
-        filtered={hasActiveFilters(filters)}
-        onClearFilters={clear}
-      >
-        <QuestionGrid
-          questions={questions}
-          isSelected={selection.isSelected}
-          onToggle={selection.toggle}
-        />
-      </LibraryContent>
+      <div className={styles.layout}>
+        <aside className={styles.side} aria-label="Filtros">
+          <LibraryFilters filters={filters} counts={counts} onChange={update} onClear={clear} />
+        </aside>
+        <section className={styles.results} aria-label="Resultados">
+          <LibraryToolbar
+            sort={sort}
+            onSort={toggleSort}
+            view={view}
+            onView={setView}
+            selecting={selecting}
+            onSelecting={changeSelecting}
+            shown={questions.length}
+            total={everything.data?.length ?? questions.length}
+            ready={!list.isPending}
+          />
+          {selecting && (
+            <SelectionBar
+              count={selection.selected.length}
+              approvedCount={approvedIds.length}
+              onSelectAll={selection.selectAll}
+              onExport={() => {
+                setExporting(true)
+              }}
+              onCancel={() => {
+                changeSelecting(false)
+              }}
+            />
+          )}
+          <LibraryContent
+            state={list}
+            isEmpty={questions.length === 0}
+            filtered={filtered}
+            onClearFilters={clear}
+          >
+            <LibraryItems
+              view={view}
+              questions={questions}
+              selecting={selecting}
+              isSelected={selection.isSelected}
+              onToggle={selection.toggle}
+              sort={sort}
+              onSort={toggleSort}
+            />
+          </LibraryContent>
+        </section>
+      </div>
       <ExportDialog
         open={exporting}
         questions={selectedQuestions}
@@ -64,6 +113,24 @@ export function LibraryView() {
         }}
       />
     </div>
+  )
+}
+
+interface LibraryItemsProps {
+  view: LibraryViewMode
+  questions: readonly QuestionSummary[]
+  selecting: boolean
+  isSelected: (id: string) => boolean
+  onToggle: (id: string, selected: boolean) => void
+  sort: LibrarySort
+  onSort: (key: SortKey) => void
+}
+
+function LibraryItems({ view, sort, onSort, ...rest }: LibraryItemsProps) {
+  return view === 'list' ? (
+    <QuestionTable sort={sort} onSort={onSort} {...rest} />
+  ) : (
+    <QuestionGrid {...rest} />
   )
 }
 

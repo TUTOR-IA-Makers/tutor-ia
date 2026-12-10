@@ -17,9 +17,13 @@ export function useSelection(selectableIds: readonly string[]) {
     })
   }, [])
 
+  const selectAll = useCallback(() => {
+    setPicked((current) => new Set([...current, ...selectableIds]))
+  }, [selectableIds])
+
   const clear = useCallback(() => {
     setPicked(new Set())
   }, [])
 
-  return { selected, isSelected: (id: string) => picked.has(id), toggle, clear }
+  return { selected, isSelected: (id: string) => picked.has(id), toggle, selectAll, clear }
 }

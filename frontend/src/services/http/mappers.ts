@@ -96,9 +96,9 @@ export const LIBRARY_PAGE_SIZE = 100
 export function toQuery(filters: LibraryFilters): Query {
   return {
     q: filters.search.trim(),
-    content: filters.contentId,
-    difficulty: filters.difficulty,
-    status: filters.status,
+    content: filters.contentIds,
+    difficulty: filters.difficulties,
+    status: filters.statuses,
     // The screen has no pages yet; ask for the server's largest page.
     page_size: LIBRARY_PAGE_SIZE,
   }

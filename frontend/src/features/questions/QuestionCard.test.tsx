@@ -19,25 +19,51 @@ const question: QuestionSummary = {
 }
 
 describe('QuestionCard', () => {
-  it('mostra título, descrição, classificação, estado e ação', () => {
+  it('mostra conteúdo, status, título, dificuldade e código, sem descrição nem ação', () => {
     renderInRouter(<QuestionCard question={question} />)
     expect(screen.getByRole('article', { name: 'Ano bissexto' })).toBeInTheDocument()
     expect(screen.getByText('Condicionais')).toBeInTheDocument()
-    expect(screen.getByText('Fácil a Médio')).toBeInTheDocument()
-    expect(screen.getByText('Aguardando revisão')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Revisar: Ano bissexto' })).toHaveAttribute(
-      'href',
-      '/questoes/q-0142',
-    )
+    expect(screen.getByRole('img', { name: 'Aguardando revisão' })).toBeInTheDocument()
+    expect(screen.getByText('Fácil')).toBeInTheDocument()
+    expect(screen.getByText('#0142')).toBeInTheDocument()
+    expect(screen.queryByText('Determinar se um ano é bissexto.')).toBeNull()
+    expect(screen.queryByText(/Revisar/)).toBeNull()
+    expect(screen.queryByText(/casos/)).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('permite seleção quando selecionável', async () => {
+  it('leva à questão pelo título, esticado sobre o card inteiro', () => {
+    renderInRouter(<QuestionCard question={question} />)
+    expect(screen.getByRole('link', { name: 'Ano bissexto' })).toHaveAttribute(
+      'href',
+      '/questoes/q-0142',
+    )
+  })
+
+  it('no modo seleção, clicar no card aprovado alterna a seleção sem navegar', async () => {
     const user = userEvent.setup()
     const onSelectedChange = vi.fn()
     renderInRouter(
       <QuestionCard
         question={{ ...question, status: 'APROVADA' }}
+        selecting
+        selectable
+        selected={false}
+        onSelectedChange={onSelectedChange}
+      />,
+    )
+    expect(screen.queryByRole('link')).toBeNull()
+    await user.click(screen.getByRole('article'))
+    expect(onSelectedChange).toHaveBeenCalledWith(true)
+  })
+
+  it('a caixa de seleção alterna uma única vez', async () => {
+    const user = userEvent.setup()
+    const onSelectedChange = vi.fn()
+    renderInRouter(
+      <QuestionCard
+        question={{ ...question, status: 'APROVADA' }}
+        selecting
         selectable
         selected
         onSelectedChange={onSelectedChange}
@@ -47,11 +73,24 @@ describe('QuestionCard', () => {
     expect(box).toBeChecked()
     expect(screen.getByRole('article')).toHaveClass('selected')
     await user.click(box)
+    expect(onSelectedChange).toHaveBeenCalledOnce()
     expect(onSelectedChange).toHaveBeenCalledWith(false)
   })
 
+  it('no modo seleção, questão não aprovada fica esmaecida e sem seleção', async () => {
+    const user = userEvent.setup()
+    const onSelectedChange = vi.fn()
+    renderInRouter(
+      <QuestionCard question={question} selecting onSelectedChange={onSelectedChange} />,
+    )
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('article')).toHaveClass('dimmed')
+    await user.click(screen.getByRole('article'))
+    expect(onSelectedChange).not.toHaveBeenCalled()
+  })
+
   it('não tem violações sérias de acessibilidade', async () => {
-    const { container } = renderInRouter(<QuestionCard question={question} selectable />)
+    const { container } = renderInRouter(<QuestionCard question={question} />)
     expect(await blockingViolations(container)).toEqual([])
   })
 })

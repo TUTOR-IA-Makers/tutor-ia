@@ -1,0 +1,134 @@
+.wrap {
+  overflow-x: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-bottom: var(--border-width-strong) solid var(--color-primary);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--text-md);
+  font-weight: var(--weight-heading);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition-property: background-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-enter);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:nth-child(even) {
+  background: var(--color-page);
+}
+
+.table tbody tr:hover {
+  background: var(--color-primary-tint);
+}
+
+.table tbody .selected,
+.table tbody .selected:hover {
+  background: var(--color-accent-tint);
+}
+
+.pickable {
+  cursor: pointer;
+}
+
+.dimmed {
+  opacity: 0.55;
+}
+
+.narrow {
+  width: 1%;
+  line-height: 0;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort:hover {
+  color: var(--color-primary);
+}
+
+.arrow {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.active {
+  color: var(--color-primary);
+}
+
+.code {
+  width: 1%;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.link,
+.title {
+  font-family: var(--font-card);
+  font-weight: var(--weight-semibold);
+}
+
+.link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.content {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width < 640px) {
+  .name {
+    flex-direction: column;
+    gap: var(--space-0);
+  }
+}
