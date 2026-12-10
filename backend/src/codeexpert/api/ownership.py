@@ -1,8 +1,13 @@
-"""Whose question it is, and how many a teacher started in the last day.
+"""Whose question it is, whether it was deleted, and how many a teacher started in the last day.
 
 The owner is the teacher id written into `draft.json` when the question is
 created. Questions from before sessions existed have none and stay visible to
 every teacher, so nothing already generated disappears (docs/adr/0021).
+
+Deleting a question hides it rather than removing it: `deleted_at` is written
+into the same `draft.json`, and from then on no teacher sees it. The run stays,
+so it still counts towards the daily limit; removing it would let a teacher
+delete and generate again past the quota.
 """
 
 import json
@@ -14,6 +19,7 @@ from codeexpert.store import RunListing
 from codeexpert.workspace import DRAFT
 
 OWNER_KEY = "owner"
+DELETED_KEY = "deleted_at"
 GENERATION_WINDOW = timedelta(hours=24)
 _RUN_ID_STAMP = "%Y%m%dT%H%M%SZ"
 
@@ -23,7 +29,13 @@ def owner_of(draft: dict) -> str | None:
     return owner if isinstance(owner, str) and owner else None
 
 
+def is_deleted(draft: dict) -> bool:
+    return bool(draft.get(DELETED_KEY))
+
+
 def visible_to(draft: dict, teacher_id: str) -> bool:
+    if is_deleted(draft):
+        return False
     owner = owner_of(draft)
     return owner is None or owner == teacher_id
 
@@ -47,13 +59,23 @@ def started_at(run_id: str) -> datetime | None:
 
 
 def generation_retry_after(
-    listings: Iterable[RunListing], teacher_id: str, limit: int, now: datetime
+    listings: Iterable[RunListing],
+    teacher_id: str,
+    limit: int,
+    now: datetime,
+    requested: int = 1,
 ) -> int | None:
-    """Seconds until the teacher may generate again, or `None` when they may now.
+    """Seconds until the teacher may start `requested` generations, or `None` when they may now.
 
     A rolling 24 hours rather than a calendar day: a day that resets at midnight
     UTC resets at 21h in Brasília, which no teacher would expect.
+
+    A batch is all or nothing, so it waits until there is room for all of it.
+    `requested` must not exceed `limit`: such a batch never fits, and the caller
+    refuses it before asking.
     """
+    if not 1 <= requested <= limit:
+        raise ValueError(f"requested must be between 1 and {limit}, got {requested}.")
     since = now - GENERATION_WINDOW
     recent = sorted(
         stamp
@@ -63,11 +85,12 @@ def generation_retry_after(
         and (stamp := started_at(listing.run_id)) is not None
         and stamp > since
     )
-    if len(recent) < limit:
+    if len(recent) + requested <= limit:
         return None
-    # The oldest generation that still counts leaves the window first.
-    oldest = recent[len(recent) - limit]
-    return max(1, math.ceil((oldest + GENERATION_WINDOW - now).total_seconds()))
+    # Generations leave the window oldest first; room for `requested` opens when
+    # this one, the last that would still be in the way, leaves.
+    blocking = recent[len(recent) + requested - limit - 1]
+    return max(1, math.ceil((blocking + GENERATION_WINDOW - now).total_seconds()))
 
 
 def _owned_by(raw: str, teacher_id: str) -> bool:

@@ -55,3 +55,9 @@
   background: var(--color-page);
   white-space: pre-wrap;
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

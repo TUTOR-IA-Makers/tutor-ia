@@ -1,0 +1,9 @@
+id: "E3-F-005"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "for"
+  - "if"
+  - "vetor"
+origem: "Beecrowd (URI Online Judge) — Problema 1172 (Substituição em Vetor I)"
+direitos_restritos: true

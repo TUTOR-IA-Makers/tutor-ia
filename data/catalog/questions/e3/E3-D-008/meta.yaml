@@ -1,0 +1,10 @@
+id: "E3-D-008"
+eixo: "E3"
+nivel: "D"
+estruturas:
+  - "for"
+  - "if"
+  - "ponteiro"
+  - "string"
+origem: "Codeforces — Problema 339A (Helpful Maths)"
+direitos_restritos: true

@@ -6,6 +6,7 @@ import {
   isFinished,
   progressPercent,
   stepPosition,
+  stepFromJob,
   stepState,
   type Generation,
 } from './generation'
@@ -73,5 +74,36 @@ describe('generation', () => {
     const long = failureSummary('a'.repeat(500))
     expect(long).toHaveLength(240)
     expect(long?.endsWith('…')).toBe(true)
+  })
+
+  it('uma violação de escopo aponta para Compilar e testar, não para a etapa seguinte', () => {
+    const scope: Generation = {
+      ...base,
+      status: 'FALHOU_VERIFICACAO',
+      completedSteps: 2,
+      stoppedAt: 'verification',
+    }
+    expect(failedStep(scope)?.id).toBe('verification')
+    expect([0, 1, 2, 3, 4].map((index) => stepState(scope, index))).toEqual([
+      'done',
+      'done',
+      'pending',
+      'failed',
+      'pending',
+    ])
+  })
+
+  it('traduz cada etapa do job para a etapa da tela', () => {
+    expect(
+      ['statement', 'code', 'scope', 'inputs', 'testcases', 'export'].map(stepFromJob),
+    ).toEqual(['statement', 'solution', 'verification', 'testcases', 'verification', 'export'])
+    expect(stepFromJob(null)).toBeUndefined()
+    expect(stepFromJob('desconhecida')).toBeUndefined()
+  })
+
+  it('sem etapa informada, a falha é a primeira etapa não concluída', () => {
+    expect(failedStep({ ...base, status: 'FALHOU_VERIFICACAO', completedSteps: 2 })?.id).toBe(
+      'testcases',
+    )
   })
 })

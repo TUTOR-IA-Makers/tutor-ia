@@ -1,0 +1,9 @@
+id: "E4-F-003"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "Neps Academy — Exercício 257 (Fibonacci)"
+direitos_restritos: true

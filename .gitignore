@@ -189,7 +189,6 @@ var/
 
 # Legacy locations, kept ignored so an old working copy does not re-commit them.
 cache/
-Questions/
 
 # Secrets and machine-specific configuration.
 .env

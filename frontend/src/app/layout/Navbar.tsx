@@ -1,5 +1,5 @@
 import { Link, matchPath, useLocation } from 'react-router'
-import logo from '@/assets/brand/logo-mono.svg'
+import { Brand } from '@/components/ui'
 import { UserMenu } from '@/features/session'
 import { cx } from '@/lib/cx'
 import { NAV_ITEMS } from './navItems'
@@ -18,8 +18,7 @@ export function Navbar() {
     <header className={styles.header}>
       <div className={styles.bar}>
         <Link to="/biblioteca" className={styles.brand}>
-          <img src={logo} alt="" width={38} height={24} className={styles.logo} />
-          <span>Milani</span>
+          <Brand tone="white" />
         </Link>
         <span className={styles.divider} aria-hidden="true" />
         <nav aria-label="Principal" className={styles.nav}>

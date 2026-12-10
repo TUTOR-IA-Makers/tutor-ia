@@ -18,12 +18,25 @@ export interface Statement {
   example: { input: string; output: string } | null
 }
 
+export type CaseVisibility = 'publico' | 'privado'
+
 export interface TestCase {
   id: string
   input: string
   expectedOutput: string
   actualOutput: string | null
   passed: boolean | null
+  /** Public cases are the examples a student sees; private ones only give a verdict. */
+  visibility: CaseVisibility
+}
+
+// The server's default when a case was never relabelled
+// (backend/src/codeexpert/domain.py, `default_visibility`): the first three are
+// public, never the last one.
+const PUBLIC_CASE_LIMIT = 3
+
+export function defaultVisibility(index: number, count: number): CaseVisibility {
+  return index < PUBLIC_CASE_LIMIT && index < count - 1 ? 'publico' : 'privado'
 }
 
 export interface ConstraintCheck {

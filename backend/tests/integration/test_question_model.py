@@ -11,7 +11,16 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from pydantic import ValidationError
 
-from codeexpert.domain import Constraints, ContentAxis, Difficulty, QuestionState, StepRecord
+from codeexpert.domain import (
+    CaseCategory,
+    CaseVisibility,
+    Constraints,
+    ContentAxis,
+    Difficulty,
+    QuestionState,
+    StepRecord,
+    load_testcases,
+)
 from codeexpert.store.postgres import PostgresStore
 from codeexpert.workspace import RunWorkspace
 
@@ -81,7 +90,7 @@ def test_completed_question_survives_a_new_store(
         assert question.axis == ContentAxis.FUNDAMENTOS
         assert question.state == QuestionState.GERADA
         assert question.metadata == generated.read_metadata()
-        assert [case.model_dump() for case in question.testcases] == (
+        assert question.testcases == load_testcases(
             generated.read_json("testcases.json")["testcases"]
         )
         with other._pool.connection() as conn:
@@ -253,3 +262,34 @@ def test_existing_schema_is_upgraded_without_losing_artifacts(store: PostgresSto
             if upgraded is not None:
                 upgraded._pool.close()
             admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+def test_case_labels_are_stored_and_rows_from_before_them_read_positionally(
+    store: PostgresStore, generated: RunWorkspace
+) -> None:
+    """G1-4: the snapshot keeps category and visibility; a NULL visibility is an old row."""
+    labelled = [
+        {"input": "1\n", "output": "1\n", "category": "limite", "visibility": "privado"},
+        {"input": "2\n", "output": "2\n", "category": None, "visibility": "publico"},
+    ]
+    generated.write_json("testcases.json", {"testcases": labelled})
+    generated.complete()
+
+    question = store.get_question(generated.run_id)
+    assert question is not None
+    assert [(c.category, c.visibility) for c in question.testcases] == [
+        (CaseCategory.LIMITE, CaseVisibility.PRIVADO),
+        (None, CaseVisibility.PUBLICO),
+    ]
+
+    with store._pool.connection() as conn:
+        conn.execute(
+            "UPDATE test_cases SET category = NULL, visibility = NULL WHERE run_id = %s",
+            (generated.run_id,),
+        )
+    old = store.get_question(generated.run_id)
+    assert old is not None
+    assert [c.visibility for c in old.testcases] == [
+        CaseVisibility.PUBLICO,
+        CaseVisibility.PRIVADO,
+    ]

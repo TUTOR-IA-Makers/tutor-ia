@@ -2,7 +2,7 @@
 
 import pytest
 
-from codeexpert.domain import Constraints, Difficulty
+from codeexpert.domain import Constraints, Difficulty, QuestionState
 from codeexpert.errors import ExecutionError
 from codeexpert.execution import LocalGccRunner
 from codeexpert.generation import create_question, generate_testcases
@@ -22,7 +22,13 @@ int main(void) {
 
 
 def _llm(statement_response: str) -> FakeLLM:
-    return FakeLLM([statement_response, SOLUTION_SOURCE, '["1\\n2\\n", "10\\n20\\n"]'])
+    return FakeLLM(
+        [
+            statement_response,
+            SOLUTION_SOURCE,
+            '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "10\\n20\\n", "categoria": "limite"}]',
+        ]
+    )
 
 
 def test_full_run_writes_every_artefact(workspace: RunWorkspace, statement_response: str) -> None:
@@ -36,8 +42,11 @@ def test_full_run_writes_every_artefact(workspace: RunWorkspace, statement_respo
 
     assert result.statement.name == "Soma de dois numeros"
     assert len(result.testcases) == 2
-    assert "<quiz>" in result.export.xml
     assert workspace.exists(META)
+    # Step 5 completes the run and renders nothing: the question is not approved.
+    assert workspace.is_complete()
+    assert workspace.state is QuestionState.GERADA
+    assert not hasattr(result, "export")
 
 
 def test_metadata_records_model_and_prompt_versions(
@@ -56,6 +65,7 @@ def test_metadata_records_model_and_prompt_versions(
     assert [step.step for step in metadata.steps] == [
         "statement",
         "code",
+        "scope",
         "inputs",
         "testcases",
     ]

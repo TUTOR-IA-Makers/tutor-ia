@@ -7,7 +7,15 @@ from importlib import resources
 import pytest
 from pydantic import ValidationError
 
-from codeexpert.domain import Constraints, ContentAxis, Difficulty, JobState, QuestionState
+from codeexpert.domain import (
+    CaseCategory,
+    CaseVisibility,
+    Constraints,
+    ContentAxis,
+    Difficulty,
+    JobState,
+    QuestionState,
+)
 
 
 def test_legacy_constraints_have_no_inferred_axis() -> None:
@@ -42,6 +50,8 @@ def _check_values(column: str) -> set[str]:
         ("axis", ContentAxis),
         ("state", QuestionState),
         ("job_state", JobState),
+        ("category", CaseCategory),
+        ("visibility", CaseVisibility),
     ],
 )
 def test_schema_check_matches_enum(column: str, enum: type[StrEnum]) -> None:

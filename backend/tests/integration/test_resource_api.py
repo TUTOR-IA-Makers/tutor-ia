@@ -9,7 +9,7 @@ import pytest
 
 from codeexpert.domain import QuestionState
 from codeexpert.errors import LLMError
-from codeexpert.execution import get_code_runner
+from codeexpert.execution import RunOutcome, get_code_runner
 from codeexpert.generation.job import start_job
 from codeexpert.llm import get_llm_client
 from codeexpert.store import LocalFilesystemStore
@@ -18,8 +18,9 @@ from tests.conftest import TEST_TEACHER
 
 pytestmark = pytest.mark.integration
 
-SOLUTION_SOURCE = "int main(void) { return 0; }"
-INPUTS = '["1\\n2\\n", "3\\n4\\n"]'
+# Uses the `if` the default draft requires, so the scope check passes first time.
+SOLUTION_SOURCE = "int main(void) { if (1) return 0; return 1; }"
+INPUTS = '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "3\\n4\\n", "categoria": "limite"}]'
 
 DRAFT_BODY = {
     "content_id": "condicionais",
@@ -78,18 +79,58 @@ class TestSuccess:
                 "id": "caso-1",
                 "input": "1\n2\n",
                 "expected_output": "out:1\n2\n",
-                "actual_output": None,
-                "passed": None,
+                "actual_output": "out:1\n2\n",
+                "passed": True,
+                # G2-5: classified by gen_inputs; the positional default makes it public.
+                "category": "tipico",
+                "visibility": "publico",
             },
             {
                 "id": "caso-2",
                 "input": "3\n4\n",
                 "expected_output": "out:3\n4\n",
-                "actual_output": None,
-                "passed": None,
+                "actual_output": "out:3\n4\n",
+                "passed": True,
+                "category": "limite",
+                "visibility": "privado",
             },
         ]
         assert body["test_case_count"] == 2
+
+    def test_running_the_cases_fills_obtained_output_and_result(self, client, question_id) -> None:
+        _poll(client, question_id)
+
+        response = client.post(f"/api/v1/questions/{question_id}/test-runs")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["status"] == "GERADA"
+        assert [(c["actual_output"], c["passed"]) for c in body["test_cases"]] == [
+            ("out:1\n2\n", True),
+            ("out:3\n4\n", True),
+        ]
+        # The result is kept: the next read shows it without running anything.
+        again = client.get(f"/api/v1/questions/{question_id}").json()
+        assert [c["passed"] for c in again["test_cases"]] == [True, True]
+
+    def test_a_case_whose_output_changed_fails(self, client, question_id) -> None:
+        _poll(client, question_id)
+        # The solution on disk no longer prints what was recorded.
+        client.fake_runner.run = lambda binary, stdin: RunOutcome(
+            "other\n", "", 0, timed_out=False, truncated=False
+        )
+
+        body = client.post(f"/api/v1/questions/{question_id}/test-runs").json()
+
+        assert [c["passed"] for c in body["test_cases"]] == [False, False]
+        assert body["test_cases"][0]["actual_output"] == "other\n"
+        # The expected output stays what the first execution produced (rule 4).
+        assert body["test_cases"][0]["expected_output"] == "out:1\n2\n"
+
+    def test_generation_already_runs_the_cases(self, client, question_id) -> None:
+        _poll(client, question_id)
+        body = client.get(f"/api/v1/questions/{question_id}").json()
+        assert [c["passed"] for c in body["test_cases"]] == [True, True]
 
     def test_question_echoes_the_draft_and_invents_nothing(self, client, question_id) -> None:
         _poll(client, question_id)
@@ -99,7 +140,8 @@ class TestSuccess:
         assert (body["difficulty_min"], body["difficulty_max"]) == (1200, 1600)
         assert body["description"] == "Tarifa de estacionamento"
         assert body["structures"] == DRAFT_BODY["structures"]
-        assert body["constraints"] == []
+        # The verdict is the scope check's (tests/integration/test_scope_check.py).
+        assert {check["structure_id"] for check in body["constraints"]} >= {"if", "for"}
         assert body["compilation"] is None
         assert body["statement"] == {
             "text": "Leia dois numeros inteiros e escreva a soma.",
@@ -119,7 +161,9 @@ class TestSuccess:
         assert metadata.constraints is not None
         assert metadata.constraints.axis == "controle de fluxo"
         assert metadata.constraints.difficulty == "medio"
-        assert metadata.constraints.can_has_repetition is False
+        # Exactly the draft's lists: no group filled in (ADR-0025).
+        assert metadata.constraints.required == DRAFT_BODY["structures"]["required"]
+        assert metadata.constraints.forbidden == DRAFT_BODY["structures"]["forbidden"]
         assert metadata.input_quantity == 2
 
     def test_the_rpc_route_still_serves_the_same_run(self, client, question_id) -> None:
@@ -421,5 +465,51 @@ class TestReviewActions:
         assert response.status_code == 409
         assert response.json()["run_id"] == generated
 
+    def test_export_refusal_names_every_question_not_approved(
+        self, client, generated, statement_response
+    ) -> None:
+        questions = [generated]
+        for _ in range(2):
+            client.fake_llm._responses = [statement_response, SOLUTION_SOURCE, INPUTS]
+            questions.append(_create(client))
+            _poll(client, questions[-1])
+        approved, *not_approved = questions
+        client.post(f"/api/v1/questions/{approved}/approve", json={"approved_by": "Profa. Ana"})
+
+        response = client.post("/api/v1/exports/moodle", json={"question_ids": questions})
+
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert all(f"'{question_id}' (GERADA)" in detail for question_id in not_approved)
+        assert approved not in detail
+        assert response.json()["run_id"] == not_approved[0]
+
     def test_export_with_no_questions_is_422(self, client) -> None:
         assert client.post("/api/v1/exports/moodle", json={"question_ids": []}).status_code == 422
+
+
+def test_running_cases_of_a_question_still_generating_is_a_conflict(client) -> None:
+    client.fake_llm._responses = []
+    question_id = _create(client)
+    # Generation failed at step 1 (no LLM responses), so there is nothing to run.
+    assert client.post(f"/api/v1/questions/{question_id}/test-runs").status_code == 409
+
+
+def test_a_program_whose_output_changes_between_runs_fails_its_cases(
+    client, statement_response
+) -> None:
+    client.fake_llm._responses = [statement_response, SOLUTION_SOURCE, INPUTS]
+    calls = []
+
+    def flaky(binary, stdin):
+        calls.append(stdin)
+        # The first execution produces the expected output; the second differs.
+        text = f"out:{stdin.strip()}\n" if len(calls) <= 2 else "different\n"
+        return RunOutcome(text, "", 0, timed_out=False, truncated=False)
+
+    client.fake_runner.run = flaky
+    question_id = _create(client)
+    _poll(client, question_id)
+
+    body = client.get(f"/api/v1/questions/{question_id}").json()
+    assert [c["passed"] for c in body["test_cases"]] == [False, False]

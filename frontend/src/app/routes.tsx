@@ -32,6 +32,11 @@ export const routes: RouteObject[] = [
     element: <RequireSession />,
     children: [
       {
+        // No app header: a sheet of paper, printed or saved as PDF.
+        path: 'questoes/imprimir',
+        lazy: async () => ({ Component: (await import('@/routes/print')).PrintPage }),
+      },
+      {
         element: <RootLayout />,
         children: [
           {

@@ -29,29 +29,57 @@ from codeexpert.api.deps import (
     open_run,
     require_web_client,
 )
-from codeexpert.api.drafts import QuestionDraft, to_constraints
+from codeexpert.api.drafts import QuestionDraft, plan_batch, plan_structures, to_constraints
 from codeexpert.api.library import LISTED_ARTIFACTS, PENDING_TITLE, LibraryQuery, list_questions
 from codeexpert.api.ownership import (
+    DELETED_KEY,
     OWNER_KEY,
     generation_retry_after,
     listing_visible_to,
     visible_to,
 )
 from codeexpert.api.schemas import (
+    BatchCreatedResponse,
+    BatchPlanRequest,
+    BatchPlanResponse,
+    BatchRequest,
+    ConstraintCheckView,
     CreatedResponse,
+    DeletionRequest,
     GenerationResponse,
     JobView,
     MoodleExportRequest,
     QuestionPage,
     QuestionResource,
+    SolutionUpdate,
     StatementUpdate,
     StatementView,
+    TestCaseUpdate,
     TestCaseView,
 )
 from codeexpert.api.statement_view import StatementParts, join_statement, split_statement
-from codeexpert.domain import JobRecord, JobState, QuestionState, Statement, TestCase
-from codeexpert.errors import InvalidTransitionError, RunNotFoundError, TooManyRequestsError
-from codeexpert.export.moodle import export_questions, read_question
+from codeexpert.domain import (
+    JobRecord,
+    JobState,
+    QuestionState,
+    ScopeVerdict,
+    Statement,
+    StructureCheck,
+    load_testcases,
+)
+from codeexpert.errors import (
+    BatchTooLargeError,
+    InvalidTransitionError,
+    RunNotFoundError,
+    TooManyRequestsError,
+)
+from codeexpert.export.moodle import export_questions, read_questions
+from codeexpert.generation.edit import (
+    edit_solution,
+    edit_testcase,
+    relabel_testcase,
+    remove_testcase,
+)
 from codeexpert.generation.job import (
     GenerationProgress,
     claim_resume,
@@ -59,8 +87,17 @@ from codeexpert.generation.job import (
     run_generation,
     start_job,
 )
+from codeexpert.generation.testcases import CaseResult, rerun_testcases
 from codeexpert.store import ArtifactStore
-from codeexpert.workspace import DRAFT, SOLUTION, STATEMENT, TESTCASES, RunWorkspace
+from codeexpert.workspace import (
+    DRAFT,
+    SCOPE,
+    SOLUTION,
+    STATEMENT,
+    TESTCASES,
+    TESTRUN,
+    RunWorkspace,
+)
 
 logger = logging.getLogger(__name__)
 # Every route needs a session, and every write the web client's header.
@@ -91,6 +128,35 @@ def _open_question(
     return workspace, QuestionDraft.model_validate(raw)
 
 
+def _open_editable(
+    question_id: str, store: ArtifactStore, teacher_id: str
+) -> tuple[RunWorkspace, QuestionDraft]:
+    """The question, if it is still `GERADA`: the only state a teacher may edit.
+
+    An approved question is final, and one still generating or that failed
+    verification has no complete solution to edit yet.
+    """
+    workspace, draft = _open_question(question_id, store, teacher_id)
+    current = read_progress(workspace).state
+    if current is not QuestionState.GERADA:
+        raise _conflict(
+            f"Question '{question_id}' is {current.value}; only GERADA can be edited.",
+            question_id,
+        )
+    return workspace, draft
+
+
+def _case_index(workspace: RunWorkspace, question_id: str, case_id: str) -> int:
+    """Position of `caso-N` in the stored cases, or a 404 saying which ids exist."""
+    count = len(workspace.read_json(TESTCASES)["testcases"])
+    number = case_id.removeprefix("caso-")
+    if case_id.startswith("caso-") and number.isdecimal() and 1 <= int(number) <= count:
+        return int(number) - 1
+    raise RunNotFoundError(
+        f"Test case '{case_id}' not found in question '{question_id}'. Use caso-1 to caso-{count}."
+    )
+
+
 def _conflict(message: str, question_id: str) -> InvalidTransitionError:
     error = InvalidTransitionError(message)
     error.run_id = question_id
@@ -117,6 +183,55 @@ def _generation(question_id: str, progress: GenerationProgress) -> GenerationRes
     )
 
 
+def _check_daily_limit(store: ArtifactStore, teacher_id: str, limit: int, requested: int) -> None:
+    """Raise unless the teacher may start `requested` generations now.
+
+    Each generation is paid to the model provider, so a teacher may start `limit`
+    of them in any 24 hours. A batch is all or nothing: a 429 when it does not fit
+    yet, a 422 when it never will. A limit of 0 is no limit.
+    """
+    if limit == 0:
+        return
+    if requested > limit:
+        raise BatchTooLargeError(
+            f"A batch of {requested} questions is more than the daily limit of {limit} "
+            f"generations. Ask for {limit} or fewer."
+        )
+    retry_after = generation_retry_after(
+        store.list_runs((DRAFT,)), teacher_id, limit, datetime.now(UTC), requested
+    )
+    if retry_after is not None:
+        raise TooManyRequestsError(
+            f"Daily limit of {limit} generations reached"
+            + (f"; there is no room for {requested} more." if requested > 1 else "."),
+            retry_after,
+        )
+
+
+def _start_generation(
+    draft: QuestionDraft,
+    background: BackgroundTasks,
+    store: ArtifactStore,
+    llm: LLMDep,
+    runner: RunnerDep,
+    teacher_id: str,
+) -> str:
+    """Create one question from the draft and queue its generation. Returns its id."""
+    constraints = to_constraints(draft)
+    workspace = create_run(store)
+    # The job record first, then the draft: a question is visible from the draft
+    # on, and it must never be visible without a job saying where it stands.
+    start_job(workspace)
+    # Written before the job starts, so a poll that arrives first already finds
+    # a question in GERANDO instead of a 404.
+    # The owner is set here and never read from the body: QuestionDraft has no
+    # such field, so a client cannot create a question in someone else's name.
+    workspace.write_json(DRAFT, {**draft.model_dump(mode="json"), OWNER_KEY: teacher_id})
+    background.add_task(run_generation, workspace, constraints, draft.test_case_count, llm, runner)
+    logger.info("Run %s — generation queued", workspace.run_id)
+    return workspace.run_id
+
+
 @router.post(
     "/questions",
     status_code=status.HTTP_202_ACCEPTED,
@@ -133,34 +248,57 @@ def create_question_resource(
 ) -> CreatedResponse:
     """Start a generation and answer at once; poll `/generation` to follow it.
 
-    Each generation is paid to the model provider, so a teacher may start
-    `daily_generation_limit` of them in any 24 hours; the next is a 429 saying
-    when to try again.
+    A teacher may start `daily_generation_limit` generations in any 24 hours;
+    the next is a 429 saying when to try again.
     """
-    retry_after = generation_retry_after(
-        store.list_runs((DRAFT,)),
-        teacher.id,
-        settings.daily_generation_limit,
-        datetime.now(UTC),
+    _check_daily_limit(store, teacher.id, settings.daily_generation_limit, 1)
+    return CreatedResponse(id=_start_generation(draft, background, store, llm, runner, teacher.id))
+
+
+@router.post(
+    "/questions/batch",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=BatchCreatedResponse,
+)
+def create_question_batch(
+    request: BatchRequest,
+    background: BackgroundTasks,
+    store: StoreDep,
+    llm: LLMDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+    settings: SettingsDep,
+) -> BatchCreatedResponse:
+    """Start `count` generations from one draft and answer at once with their ids.
+
+    The required structures are shared out among the questions, combined
+    across families, as `/batch/plan` previews; allowed and forbidden hold for
+    all of them. Each question is an ordinary one, with its own job and its own
+    draft: it is followed, resumed, reviewed and exported alone. The generations
+    run one after another, in the order of `ids`, so the last ones wait in
+    GERANDO with no step done yet.
+
+    The daily limit counts every question of the batch, and the batch is all or
+    nothing: when there is no room for all of it, nothing is created.
+    """
+    _check_daily_limit(store, teacher.id, settings.daily_generation_limit, request.count)
+    return BatchCreatedResponse(
+        ids=[
+            _start_generation(draft, background, store, llm, runner, teacher.id)
+            for draft in plan_batch(request.draft, request.count)
+        ]
     )
-    if retry_after is not None:
-        raise TooManyRequestsError(
-            f"Daily limit of {settings.daily_generation_limit} generations reached.",
-            retry_after,
-        )
-    constraints = to_constraints(draft)
-    workspace = create_run(store)
-    # The job record first, then the draft: a question is visible from the draft
-    # on, and it must never be visible without a job saying where it stands.
-    start_job(workspace)
-    # Written before the job starts, so a poll that arrives first already finds
-    # a question in GERANDO instead of a 404.
-    # The owner is set here and never read from the body: QuestionDraft has no
-    # such field, so a client cannot create a question in someone else's name.
-    workspace.write_json(DRAFT, {**draft.model_dump(mode="json"), OWNER_KEY: teacher.id})
-    background.add_task(run_generation, workspace, constraints, draft.test_case_count, llm, runner)
-    logger.info("Run %s — generation queued", workspace.run_id)
-    return CreatedResponse(id=workspace.run_id)
+
+
+@router.post("/questions/batch/plan", response_model=BatchPlanResponse)
+def plan_question_batch(request: BatchPlanRequest, _: CurrentTeacher) -> BatchPlanResponse:
+    """The structures each question of the batch would get. Creates nothing and calls no model.
+
+    The form shows it while the teacher fills it in, so it takes only the
+    structures, not a whole valid draft. It is the same function `/batch` uses,
+    so the preview is what will be generated.
+    """
+    return BatchPlanResponse(questions=plan_structures(request.structures, request.count))
 
 
 @router.get("/questions", response_model=QuestionPage)
@@ -221,6 +359,45 @@ def _statement_view(statement: Statement | None) -> StatementView:
     return StatementView(text=parts.text, input=parts.input, output=parts.output)
 
 
+def _where(check: StructureCheck) -> str:
+    # Teacher-facing, so Portuguese; the line numbers are those of the solution
+    # shown on the same screen.
+    if not check.lines:
+        return "Não aparece na solução."
+    if len(check.lines) == 1:
+        return f"Usada na linha {check.lines[0]}."
+    *rest, last = check.lines
+    return f"Usada nas linhas {', '.join(map(str, rest))} e {last}."
+
+
+def _constraint_checks(workspace: RunWorkspace) -> list[ConstraintCheckView]:
+    """The scope verdict as the review screen reads it; empty before the check has run."""
+    if not workspace.exists(SCOPE):
+        return []
+    verdict = ScopeVerdict.model_validate(workspace.read_json(SCOPE))
+    return [
+        ConstraintCheckView(
+            structure_id=check.structure.value,
+            rule=check.rule,
+            satisfied=check.satisfied,
+            detail=_where(check),
+        )
+        for check in verdict.checks
+    ]
+
+
+def _case_results(workspace: RunWorkspace, count: int) -> list[CaseResult | None]:
+    """The last re-run's result for each case, or None where nothing was run.
+
+    A stored run whose length no longer matches the cases is ignored rather than
+    shown against the wrong rows.
+    """
+    if not workspace.exists(TESTRUN):
+        return [None] * count
+    stored = [CaseResult.model_validate(item) for item in workspace.read_json(TESTRUN)["results"]]
+    return list(stored) if len(stored) == count else [None] * count
+
+
 def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -> QuestionResource:
     progress = read_progress(workspace)
     metadata = workspace.read_metadata()
@@ -231,10 +408,11 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
         else None
     )
     cases = (
-        [TestCase.model_validate(item) for item in workspace.read_json(TESTCASES)["testcases"]]
+        load_testcases(workspace.read_json(TESTCASES)["testcases"])
         if workspace.exists(TESTCASES)
         else []
     )
+    results = _case_results(workspace, len(cases))
     return QuestionResource(
         id=question_id,
         code=question_id,
@@ -248,10 +426,19 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
         statement=_statement_view(statement),
         solution=workspace.read_text(SOLUTION) if workspace.exists(SOLUTION) else None,
         test_cases=[
-            TestCaseView(id=f"caso-{index}", input=case.input, expected_output=case.output)
-            for index, case in enumerate(cases, start=1)
+            TestCaseView(
+                id=f"caso-{index}",
+                input=case.input,
+                expected_output=case.output,
+                actual_output=result.actual_output if result else None,
+                passed=result.passed if result else None,
+                category=case.category,
+                visibility=case.visibility,
+            )
+            for index, (case, result) in enumerate(zip(cases, results, strict=True), start=1)
         ],
         structures=draft.structures,
+        constraints=_constraint_checks(workspace),
         failure_reason=progress.failure_reason,
         reviewed=metadata.reviewed,
         approved_by=metadata.approved_by,
@@ -271,6 +458,25 @@ def get_question_resource(
     rather than a 404.
     """
     workspace, draft = _open_question(question_id, store, teacher.id)
+    return _resource(question_id, workspace, draft)
+
+
+@router.post("/questions/{question_id}/test-runs", response_model=QuestionResource)
+def run_test_cases(
+    question_id: str, store: StoreDep, runner: RunnerDep, teacher: CurrentTeacher
+) -> QuestionResource:
+    """The review screen's "Executar casos": run the solution again and compare.
+
+    Explicit, never on GET: it compiles and runs generated C, which a page load
+    must not trigger. The question's state is untouched. A question that has no
+    solution or no test cases yet is a 409.
+    """
+    workspace, draft = _open_question(question_id, store, teacher.id)
+    if not (workspace.exists(SOLUTION) and workspace.exists(TESTCASES)):
+        raise _conflict(
+            f"Question '{question_id}' has no solution and test cases to run yet.", question_id
+        )
+    rerun_testcases(workspace, runner)
     return _resource(question_id, workspace, draft)
 
 
@@ -325,6 +531,65 @@ def regenerate_question(
     return create_question_resource(draft, background, store, llm, runner, teacher, settings)
 
 
+def _deletable(workspace: RunWorkspace) -> bool:
+    """Whether the question may be deleted: anything but GERANDO."""
+    return read_progress(workspace).state is not QuestionState.GERANDO
+
+
+def _hide(workspace: RunWorkspace) -> None:
+    raw = workspace.read_json(DRAFT)
+    workspace.write_json(DRAFT, {**raw, DELETED_KEY: datetime.now(UTC).isoformat()})
+    logger.info("Run %s — deleted by its teacher", workspace.run_id)
+
+
+@router.delete("/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_question(question_id: str, store: StoreDep, teacher: CurrentTeacher) -> Response:
+    """Hide the question from the library and from every route here, in any state but GERANDO.
+
+    Not removed from the store: it still counts towards the daily limit, and its
+    run stays as the record of what was generated (see `api/ownership.py`). A
+    question still generating is a 409, so a job never writes into a question
+    nobody can see. Deleting it again, like any unknown id, is a 404.
+    """
+    workspace, _ = _open_question(question_id, store, teacher.id)
+    if not _deletable(workspace):
+        raise _conflict(
+            f"Question '{question_id}' is still being generated. Delete it when it finishes.",
+            question_id,
+        )
+    _hide(workspace)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/questions/deletions", status_code=status.HTTP_204_NO_CONTENT)
+def delete_questions(
+    request: DeletionRequest, store: StoreDep, teacher: CurrentTeacher
+) -> Response:
+    """The library's bulk "Excluir": the same as `DELETE /questions/{id}`, for many at once.
+
+    All or nothing, like the export: an id that is not found is a 404, and the
+    409 names every question still generating, so the teacher fixes the
+    selection in one pass. Nothing is deleted in either case.
+    """
+    ids = list(dict.fromkeys(request.question_ids))
+    workspaces = [_open_question(question_id, store, teacher.id)[0] for question_id in ids]
+    generating = [
+        question_id
+        for question_id, workspace in zip(ids, workspaces, strict=True)
+        if not _deletable(workspace)
+    ]
+    if generating:
+        names = ", ".join(f"'{question_id}'" for question_id in generating)
+        raise _conflict(
+            f"Still being generated, so nothing was deleted: {names}. "
+            "Remove them from the selection or wait for them to finish.",
+            generating[0],
+        )
+    for workspace in workspaces:
+        _hide(workspace)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.patch("/questions/{question_id}/statement", response_model=QuestionResource)
 def update_statement(
     question_id: str, update: StatementUpdate, store: StoreDep, teacher: CurrentTeacher
@@ -334,17 +599,75 @@ def update_statement(
     The parts are joined back into the single text the export reads. An approved
     question is final, so only GERADA is editable; anything else is a 409.
     """
-    workspace, draft = _open_question(question_id, store, teacher.id)
-    current = read_progress(workspace).state
-    if current is not QuestionState.GERADA:
-        raise _conflict(
-            f"Question '{question_id}' is {current.value}; only GERADA can be edited.",
-            question_id,
-        )
+    workspace, draft = _open_editable(question_id, store, teacher.id)
     statement = Statement.model_validate(workspace.read_json(STATEMENT))
     parts = StatementParts(text=update.text, input=update.input, output=update.output)
     edited = Statement(name=statement.name, statement=join_statement(statement.name, parts))
     workspace.write_json(STATEMENT, edited.model_dump(mode="json"))
+    return _resource(question_id, workspace, draft)
+
+
+@router.patch("/questions/{question_id}/solution", response_model=QuestionResource)
+def update_solution(
+    question_id: str,
+    update: SolutionUpdate,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+) -> QuestionResource:
+    """The teacher's edit of a GERADA solution, verified before it is saved.
+
+    It is compiled, checked against the requested structures and run on the
+    question's inputs; the expected outputs become what it prints. One that does
+    not compile, breaks the scope or does not finish is a 422 and nothing is
+    saved. Outputs are never accepted from the client.
+    """
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    edit_solution(workspace, update.code, runner)
+    return _resource(question_id, workspace, draft)
+
+
+@router.patch("/questions/{question_id}/test-cases/{case_id}", response_model=QuestionResource)
+def update_test_case(
+    question_id: str,
+    case_id: str,
+    update: TestCaseUpdate,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+) -> QuestionResource:
+    """Change a GERADA question's test case: its input, category or visibility.
+
+    A new input has its output recomputed by running the solution. Category and
+    visibility are labels and run nothing. Both together: the input first, so a
+    new input that does not finish (422) leaves the labels unchanged as well.
+    """
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    index = _case_index(workspace, question_id, case_id)
+    if update.input is not None:
+        edit_testcase(workspace, index, update.input, runner)
+    if labels := update.labels():
+        relabel_testcase(workspace, index, labels)
+    return _resource(question_id, workspace, draft)
+
+
+@router.delete("/questions/{question_id}/test-cases/{case_id}", response_model=QuestionResource)
+def delete_test_case(
+    question_id: str,
+    case_id: str,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+) -> QuestionResource:
+    """Remove a test case from a GERADA question. The last one cannot be removed (409)."""
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    index = _case_index(workspace, question_id, case_id)
+    if len(workspace.read_json(TESTCASES)["testcases"]) == 1:
+        raise _conflict(
+            f"Question '{question_id}' needs at least one test case; edit it instead.",
+            question_id,
+        )
+    remove_testcase(workspace, index, runner)
     return _resource(question_id, workspace, draft)
 
 
@@ -357,21 +680,19 @@ def export_moodle(
 ) -> Response:
     """One Moodle CodeRunner XML file with the chosen questions, for download.
 
-    Only APROVADA questions are exported: a 409 names the first that is not,
-    and nothing is sent.
+    Only APROVADA questions are exported, and the exporter is what refuses the
+    rest: the 409 names every one of them, so the teacher fixes the selection in
+    one pass instead of one refusal per question, and nothing is sent.
     """
-    workspaces = []
-    for question_id in dict.fromkeys(request.question_ids):
-        workspace, _ = _open_question(question_id, store, teacher.id)
-        state = read_progress(workspace).state
-        if state is not QuestionState.APROVADA:
-            raise _conflict(
-                f"Question '{question_id}' is {state.value}; only APROVADA can be exported.",
-                question_id,
-            )
-        workspaces.append(workspace)
+    workspaces = [
+        _open_question(question_id, store, teacher.id)[0]
+        for question_id in dict.fromkeys(request.question_ids)
+    ]
     return Response(
-        content=export_questions([read_question(workspace) for workspace in workspaces]),
+        # Named by the state the library shows: a stopped generation reads FALHOU_VERIFICACAO.
+        content=export_questions(
+            read_questions(workspaces, lambda workspace: read_progress(workspace).state)
+        ),
         media_type="application/xml",
         headers={"Content-Disposition": f'attachment; filename="{EXPORT_FILENAME}"'},
     )

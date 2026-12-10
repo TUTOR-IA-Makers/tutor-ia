@@ -1,27 +1,63 @@
-import { Download } from 'lucide-react'
+import { Download, FileText, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { selectionLabel } from './selectionLabel'
+import { selectedLabel } from './selectionLabel'
 import styles from './SelectionBar.module.css'
 
 export interface SelectionBarProps {
   count: number
+  approvedCount: number
+  allSelected: boolean
+  onSelectAll: () => void
   onExport: () => void
+  onExportPdf: () => void
+  onDelete: () => void
   onClear: () => void
 }
 
-export function SelectionBar({ count, onExport, onClear }: SelectionBarProps) {
+export function SelectionBar({
+  count,
+  approvedCount,
+  allSelected,
+  onSelectAll,
+  onExport,
+  onExportPdf,
+  onDelete,
+  onClear,
+}: SelectionBarProps) {
   return (
     <div className={styles.bar} role="region" aria-label="Questões selecionadas">
       <p className={styles.text}>
-        <strong>{selectionLabel(count)}</strong>
+        <strong>{selectedLabel(count)}</strong>
+        <span>
+          {approvedCount === 0
+            ? 'nenhuma aprovada para exportar'
+            : approvedCount === count
+              ? 'todas aprovadas'
+              : `${String(approvedCount)} aprovada${approvedCount === 1 ? '' : 's'} para exportar`}
+        </span>
       </p>
       <div className={styles.actions}>
+        {!allSelected && (
+          <Button variant="ghost" onClick={onSelectAll}>
+            Selecionar todas
+          </Button>
+        )}
         <Button variant="ghost" onClick={onClear}>
           Limpar seleção
         </Button>
-        <Button variant="accent" icon={Download} onClick={onExport}>
-          Exportar XML
+        <Button variant="danger" icon={Trash2} onClick={onDelete}>
+          Excluir
         </Button>
+        {approvedCount > 0 && (
+          <>
+            <Button icon={FileText} onClick={onExportPdf}>
+              Exportar PDF
+            </Button>
+            <Button variant="accent" icon={Download} onClick={onExport}>
+              Exportar XML
+            </Button>
+          </>
+        )}
       </div>
     </div>
   )
