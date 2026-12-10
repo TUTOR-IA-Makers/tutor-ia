@@ -1,6 +1,6 @@
 import { Gauge } from 'lucide-react'
 import { useId } from 'react'
-import { RangeSlider } from '@/components/ui'
+import { Slider } from '@/components/ui'
 import {
   bandOf,
   DIFFICULTY_BANDS,
@@ -29,6 +29,9 @@ export function DifficultyField({ value, onChange, error }: DifficultyFieldProps
   const current = bandOf(value.max)
   const id = useId()
   const errorId = error ? `${id}-error` : undefined
+  const setRating = (rating: number) => {
+    onChange({ min: rating, max: rating })
+  }
   return (
     <FormSection title="Dificuldade" icon={Gauge}>
       <div className={styles.field}>
@@ -39,19 +42,17 @@ export function DifficultyField({ value, onChange, error }: DifficultyFieldProps
             maxLength={String(RATING_MAX).length}
             label={`Valor da dificuldade, de ${String(RATING_MIN)} a ${String(RATING_MAX)}`}
             aria-describedby={errorId}
-            onCommit={(rating) => {
-              onChange({ min: rating, max: rating })
-            }}
+            onCommit={setRating}
           />
           <span className={cx(styles.name, styles[current.tone])}>{current.label}</span>
         </p>
-        <RangeSlider
+        <Slider
           min={RATING_MIN}
           max={RATING_MAX}
           step={RATING_STEP}
-          value={value}
-          onChange={onChange}
-          minLabel="Dificuldade"
+          value={value.max}
+          onChange={setRating}
+          label="Dificuldade"
           valueText={valueText}
           aria-describedby={errorId}
         />

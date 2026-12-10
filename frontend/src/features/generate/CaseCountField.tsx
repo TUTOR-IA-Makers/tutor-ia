@@ -1,6 +1,6 @@
 import { FlaskConical } from 'lucide-react'
 import { useId } from 'react'
-import { RangeSlider } from '@/components/ui'
+import { Slider } from '@/components/ui'
 import { cx } from '@/lib/cx'
 import { EditableNumber } from './EditableNumber'
 import { FormSection } from './FormSection'
@@ -49,15 +49,13 @@ export function CaseCountField({ value, onChange, error }: CaseCountFieldProps) 
             ))}
           </div>
         </div>
-        <RangeSlider
+        <Slider
           min={TEST_CASES_MIN}
           max={TEST_CASES_MAX}
           step={1}
-          value={{ min: value, max: value }}
-          onChange={({ max }) => {
-            onChange(max)
-          }}
-          minLabel="Casos de teste"
+          value={value}
+          onChange={onChange}
+          label="Casos de teste"
           aria-describedby={errorId}
         />
         <p className={styles.scale} aria-hidden="true">

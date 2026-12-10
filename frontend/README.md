@@ -76,7 +76,7 @@ O ESLint bloqueia importações no sentido contrário. `components/ui` não conh
 
 ### Componentes de `components/ui`
 
-Avatar, BackLink, Button e LinkButton, Callout, Checkbox, Chip, CodeViewer, DescriptionList, Dialog, Disclosure, EmptyState, Field e FieldGroup, Icon, PageHeader, Panel, ProgressBar, RangeSlider, SearchInput, Select, SkipLink, Spinner, LoadingState e ErrorState, StatusBadge, Tabs, Tag, Textarea, TextInput, Toast.
+Avatar, BackLink, Button e LinkButton, Callout, Checkbox, Chip, CodeViewer, DescriptionList, Dialog, Disclosure, EmptyState, Field e FieldGroup, Icon, PageHeader, Panel, ProgressBar, Slider, SearchInput, Select, SkipLink, Spinner, LoadingState e ErrorState, StatusBadge, Tabs, Tag, Textarea, TextInput, Toast.
 
 ## Integração com o FastAPI
 
