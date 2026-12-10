@@ -1,15 +1,28 @@
+/* A trail back to the parent screen: the destination's name, not an action.
+   The negative margin lines the chevron's stroke up with the title below. */
 .link {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   justify-self: start;
   min-height: var(--size-control-min);
+  margin-inline-start: calc(-1 * var(--space-1));
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   text-decoration: none;
+}
+
+.icon {
+  transition-property: transform;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-enter);
 }
 
 .link:hover {
   color: var(--color-primary);
-  text-decoration: underline;
+}
+
+.link:hover .icon {
+  transform: translateX(calc(-1 * var(--space-0)));
 }

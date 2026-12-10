@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react'
+import { Check, ListChecks, X } from 'lucide-react'
 import { Icon, Panel, Spinner } from '@/components/ui'
 import { GENERATION_STEPS, stepState, type Generation, type StepState } from '@/domain'
 import { cx } from '@/lib/cx'
@@ -24,7 +24,14 @@ export interface StepListProps {
 
 export function StepList({ generation }: StepListProps) {
   return (
-    <Panel title="Etapas da geração">
+    <Panel
+      title={
+        <span className={styles.title}>
+          <Icon icon={ListChecks} className={styles.titleIcon} />
+          Etapas da geração
+        </span>
+      }
+    >
       <ol className={styles.list}>
         {GENERATION_STEPS.map((step, index) => {
           const state = stepState(generation, index)

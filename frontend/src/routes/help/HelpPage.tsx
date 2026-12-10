@@ -1,6 +1,5 @@
-import { DescriptionList, LinkButton, PageHeader, Panel } from '@/components/ui'
+import { LinkButton, PageHeader, Panel } from '@/components/ui'
 import { QUESTION_STATUSES } from '@/domain'
-import { HealthStatus } from '@/features/health'
 import { MoodleImportSteps } from '@/features/library'
 import { QuestionStatusBadge } from '@/features/questions'
 import { useDocumentTitle } from '@/lib/dom'
@@ -18,13 +17,12 @@ const GLOSSARY = [
   { term: 'Conteúdo', value: 'Assunto de programação da questão, como condicionais ou vetores.' },
   {
     term: 'Dificuldade',
-    value:
-      'Intervalo de rating no estilo Codeforces, de 500 a 3500, de Muito fácil a Muito difícil.',
+    value: 'Um rating no estilo Codeforces, de 500 a 3500, de Muito fácil a Muito difícil.',
   },
   { term: 'Caso de teste', value: 'Entrada e saída esperada usadas na correção automática.' },
   {
     term: 'Estruturas em C',
-    value: 'Construções da linguagem obrigatórias, permitidas ou proibidas.',
+    value: 'Construções da linguagem obrigatórias ou proibidas.',
   },
 ]
 
@@ -59,12 +57,13 @@ export function HelpPage() {
           <MoodleImportSteps />
         </Panel>
         <Panel title="Glossário">
-          <DescriptionList items={GLOSSARY} />
-        </Panel>
-        <Panel title="Status do servidor">
-          <div>
-            <HealthStatus />
-          </div>
+          <dl className={styles.glossary}>
+            {GLOSSARY.map(({ term, value }) => (
+              <div key={term}>
+                <dt>{term}</dt> <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </Panel>
       </div>
     </div>
