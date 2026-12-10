@@ -1,0 +1,35 @@
+.section {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: normal;
+}
+
+.title > svg {
+  color: var(--color-primary);
+}
+
+.required {
+  margin-left: calc(var(--space-1) * -1);
+  color: var(--color-danger);
+}
+
+.optional {
+  margin-left: calc(var(--space-1) * -1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}

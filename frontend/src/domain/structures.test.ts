@@ -1,4 +1,6 @@
 import {
+  DRAFT_RULE_KINDS,
+  hasStructureRules,
   blockedBy,
   conflicts,
   EMPTY_RULES,
@@ -40,5 +42,14 @@ describe('structures', () => {
     expect(blockedBy('allowed', 'while', rules)).toBeNull()
     const forbidding = { required: [], allowed: [], forbidden: ['lacos'] }
     expect(blockedBy('required', 'do-while', forbidding)).toBe('lacos')
+  })
+
+  it('o formulário oferece só obrigatórias e proibidas', () => {
+    expect(DRAFT_RULE_KINDS).toEqual(['required', 'forbidden'])
+  })
+
+  it('diz se a questão tem alguma regra de estrutura', () => {
+    expect(hasStructureRules({ required: [], allowed: [], forbidden: [] })).toBe(false)
+    expect(hasStructureRules({ required: [], allowed: [], forbidden: ['goto'] })).toBe(true)
   })
 })

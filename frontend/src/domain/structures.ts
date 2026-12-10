@@ -53,6 +53,14 @@ export const STRUCTURE_GROUPS: readonly {
   },
 ]
 
+/** The generate form offers these two; "allowed" survives only on older questions. */
+export const DRAFT_RULE_KINDS: readonly StructureRuleKind[] = ['required', 'forbidden']
+
+/** Questions created after the form dropped the rules carry three empty lists. */
+export function hasStructureRules(rules: StructureRules): boolean {
+  return rules.required.length + rules.allowed.length + rules.forbidden.length > 0
+}
+
 const COVERS: Readonly<Record<string, readonly string[]>> = {
   lacos: ['for', 'while', 'do-while'],
 }

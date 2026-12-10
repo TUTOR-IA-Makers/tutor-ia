@@ -7,7 +7,7 @@ export interface DifficultyRange {
   max: number
 }
 
-export const DEFAULT_DIFFICULTY: DifficultyRange = { min: 1200, max: 1600 }
+export const DEFAULT_DIFFICULTY: DifficultyRange = { min: 1200, max: 1200 }
 
 export const DIFFICULTY_BANDS = [
   { id: 'muito-facil', label: 'Muito fácil', max: 950 },

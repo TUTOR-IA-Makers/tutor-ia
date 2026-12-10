@@ -72,3 +72,10 @@
 .input:focus-visible::-moz-range-thumb {
   box-shadow: var(--focus-ring);
 }
+
+/* Two overlapping inputs must leave the track to the thumbs; a single one can
+   take clicks along the whole bar. */
+.single {
+  pointer-events: auto;
+  cursor: pointer;
+}

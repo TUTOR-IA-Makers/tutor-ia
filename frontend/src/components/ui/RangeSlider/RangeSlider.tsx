@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import styles from './RangeSlider.module.css'
+import { cx } from '@/lib/cx'
 
 export interface RangeValue {
   min: number
@@ -13,7 +14,8 @@ export interface RangeSliderProps {
   value: RangeValue
   onChange: (value: RangeValue) => void
   minLabel: string
-  maxLabel: string
+  /** Omit it for a single thumb: the value is one number, sent as min and max. */
+  maxLabel?: string
   valueText?: (value: number) => string
   'aria-describedby'?: string
 }
@@ -33,10 +35,36 @@ export function RangeSlider({
   valueText = String,
   'aria-describedby': describedBy,
 }: RangeSliderProps) {
+  const single = maxLabel === undefined
   const fill = {
-    '--range-from': percent(value.min, min, max),
+    '--range-from': single ? '0%' : percent(value.min, min, max),
     '--range-to': percent(value.max, min, max),
   } as CSSProperties
+
+  if (single) {
+    return (
+      <div className={styles.slider} style={fill}>
+        <div className={styles.track} aria-hidden="true">
+          <div className={styles.fill} />
+        </div>
+        <input
+          type="range"
+          className={cx(styles.input, styles.single)}
+          min={min}
+          max={max}
+          step={step}
+          value={value.max}
+          aria-label={minLabel}
+          aria-valuetext={valueText(value.max)}
+          aria-describedby={describedBy}
+          onChange={(event) => {
+            const rating = Number(event.target.value)
+            onChange({ min: rating, max: rating })
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className={styles.slider} style={fill}>

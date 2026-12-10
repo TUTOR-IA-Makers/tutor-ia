@@ -48,4 +48,22 @@ describe('RangeSlider', () => {
     const { container } = render(<Harness />)
     expect(await blockingViolations(container)).toEqual([])
   })
+
+  it('com um rótulo só, vira um controle de valor único', () => {
+    const onChange = vi.fn()
+    render(
+      <RangeSlider
+        min={500}
+        max={3500}
+        step={50}
+        value={{ min: 1200, max: 1200 }}
+        onChange={onChange}
+        minLabel="Dificuldade"
+      />,
+    )
+    expect(screen.getAllByRole('slider')).toHaveLength(1)
+    const rating = screen.getByRole('slider', { name: 'Dificuldade' })
+    fireEvent.change(rating, { target: { value: '1700' } })
+    expect(onChange).toHaveBeenLastCalledWith({ min: 1700, max: 1700 })
+  })
 })

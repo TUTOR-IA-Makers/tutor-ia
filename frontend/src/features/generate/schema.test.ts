@@ -16,6 +16,10 @@ describe('generateSchema', () => {
     expect(messages(valid)).toEqual([])
   })
 
+  it('começa com um rating único, não um intervalo', () => {
+    expect(DEFAULT_VALUES.difficulty.min).toBe(DEFAULT_VALUES.difficulty.max)
+  })
+
   it('exige conteúdo', () => {
     expect(messages({ ...valid, contentId: '' })).toContain('Escolha o conteúdo da questão.')
   })
@@ -45,21 +49,12 @@ describe('generateSchema', () => {
     )
   })
 
-  it('impede uma estrutura permitida e proibida ao mesmo tempo', () => {
-    expect(
-      messages({
-        ...valid,
-        structures: { required: ['if'], allowed: ['for'], forbidden: ['for'] },
-      }),
-    ).toContain('Uma estrutura proibida não pode ser obrigatória nem permitida.')
-  })
-
   it('exige estrutura obrigatória e impede conflito', () => {
     expect(
       messages({ ...valid, structures: { required: [], allowed: [], forbidden: [] } }),
     ).toContain('Escolha pelo menos uma estrutura obrigatória.')
     expect(
       messages({ ...valid, structures: { required: ['for'], allowed: [], forbidden: ['lacos'] } }),
-    ).toContain('Uma estrutura proibida não pode ser obrigatória nem permitida.')
+    ).toContain('Uma estrutura não pode ser obrigatória e proibida ao mesmo tempo.')
   })
 })

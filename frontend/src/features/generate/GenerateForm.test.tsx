@@ -22,18 +22,35 @@ function chip(group: string, name: string) {
 }
 
 describe('GenerateForm', () => {
-  it('usa as opções recebidas pelo serviço nas três listas', async () => {
+  it('separa o formulário em seções com título próprio', async () => {
+    renderForm()
+    await screen.findByRole('group', { name: 'Obrigatórias' })
+    const sections = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(sections).toEqual([
+      'Conteúdo de programação*',
+      'Dificuldade',
+      'Casos de teste',
+      'Estruturas em C',
+      'Detalhes(opcional)',
+    ])
+    const tests = screen.getByRole('region', { name: 'Casos de teste' })
+    expect(within(tests).getByRole('slider', { name: 'Casos de teste' })).toBeInTheDocument()
+    const details = screen.getByRole('region', { name: /Detalhes/ })
+    expect(within(details).getByRole('textbox', { name: /Casos específicos/ })).toBeInTheDocument()
+    expect(
+      within(details).getByRole('textbox', { name: /Contexto do exercício/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('oferece só estruturas obrigatórias e proibidas, com as opções do serviço', async () => {
     const base = withQuestions({})
     const structures = vi.fn().mockResolvedValue([{ id: 'nova', label: 'Estrutura da API' }])
     renderForm({ ...base, catalog: { structures } })
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
-    for (const group of [
-      'Estruturas obrigatórias',
-      'Estruturas permitidas',
-      'Estruturas proibidas',
-    ]) {
+    await screen.findByRole('group', { name: 'Obrigatórias' })
+    for (const group of ['Obrigatórias', 'Proibidas']) {
       expect(chip(group, 'Estrutura da API')).toBeEnabled()
     }
+    expect(screen.queryByRole('group', { name: 'Permitidas' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'if' })).not.toBeInTheDocument()
     expect(structures).toHaveBeenCalledTimes(1)
   })
@@ -56,8 +73,8 @@ describe('GenerateForm', () => {
     await screen.findByText('Não foi possível carregar as estruturas')
     expect(screen.getByRole('button', { name: 'Gerar questão' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
-    expect(chip('Estruturas obrigatórias', 'for')).toBeEnabled()
+    await screen.findByRole('group', { name: 'Obrigatórias' })
+    expect(chip('Obrigatórias', 'for')).toBeEnabled()
   })
 
   it('bloqueia catálogo vazio e explica o próximo passo', async () => {
@@ -79,7 +96,7 @@ describe('GenerateForm', () => {
             <GenerateForm
               defaultValues={{
                 contentId: 'condicionais',
-                difficulty: { min: 1200, max: 1600 },
+                difficulty: { min: 1200, max: 1200 },
                 testCaseCount: 6,
                 testCaseHints: '',
                 context: '',
@@ -92,7 +109,7 @@ describe('GenerateForm', () => {
       '/gerar',
       { services: base },
     )
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
+    await screen.findByRole('group', { name: 'Obrigatórias' })
     await user.click(screen.getByRole('button', { name: 'Gerar questão' }))
     expect(
       await screen.findByText('Há uma estrutura fora do catálogo atual. Revise as seleções.'),
@@ -102,22 +119,14 @@ describe('GenerateForm', () => {
     expect(screen.queryByText('Seleções desatualizadas')).not.toBeInTheDocument()
   })
 
-  it('bloqueia uma estrutura permitida na lista de proibidas', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    await screen.findByRole('group', { name: 'Estruturas permitidas' })
-    await user.click(chip('Estruturas permitidas', 'for'))
-    expect(chip('Estruturas proibidas', 'for')).toBeDisabled()
-  })
-
   it('mostra erros junto aos campos quando falta o essencial', async () => {
     const user = userEvent.setup()
     const create = vi.fn()
     renderForm(withQuestions({ create }))
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
+    await screen.findByRole('group', { name: 'Obrigatórias' })
     await user.click(screen.getByRole('button', { name: 'Gerar questão' }))
     expect(await screen.findByText('Escolha o conteúdo da questão.')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: /Conteúdo de programação/ })).toHaveAttribute(
+    expect(screen.getByRole('radiogroup', { name: 'Conteúdo de programação' })).toHaveAttribute(
       'aria-invalid',
       'true',
     )
@@ -125,31 +134,71 @@ describe('GenerateForm', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('ajusta a dificuldade em intervalo estilo Codeforces', () => {
+  it('escolhe a dificuldade como um único rating', () => {
     renderForm()
-    const min = screen.getByRole('slider', { name: 'Dificuldade mínima' })
-    const max = screen.getByRole('slider', { name: 'Dificuldade máxima' })
-    expect(min).toHaveAttribute('min', '500')
-    expect(max).toHaveAttribute('max', '3500')
-    expect(min).toHaveAttribute('step', '50')
-    fireEvent.change(min, { target: { value: '1900' } })
-    fireEvent.change(max, { target: { value: '2450' } })
-    expect(screen.getByText('1600 a 2450')).toBeInTheDocument()
-    expect(screen.getByText('Médio a Muito difícil')).toBeInTheDocument()
-    expect(max).toHaveAttribute('aria-valuetext', '2450, Muito difícil')
+    const rating = screen.getByRole('slider', { name: 'Dificuldade' })
+    expect(rating).toHaveAttribute('min', '500')
+    expect(rating).toHaveAttribute('max', '3500')
+    expect(rating).toHaveAttribute('step', '50')
+    fireEvent.change(rating, { target: { value: '1900' } })
+    expect(screen.getByRole('textbox', { name: /Valor da dificuldade/ })).toHaveValue('1900')
+    expect(screen.getByText('Difícil', { selector: 'span' })).toBeInTheDocument()
+    expect(rating).toHaveAttribute('aria-valuetext', '1900, Difícil')
   })
 
-  it('bloqueia a estrutura oposta para impedir conflito', async () => {
+  it('arredonda a dificuldade digitada para múltiplo de 50 dentro da faixa', async () => {
     const user = userEvent.setup()
     renderForm()
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
-    await user.click(chip('Estruturas obrigatórias', 'for'))
-    expect(chip('Estruturas obrigatórias', 'for')).toHaveAttribute('aria-pressed', 'true')
-    const loops = chip('Estruturas proibidas', 'for')
-    expect(loops).toBeDisabled()
-    expect(loops).toHaveAccessibleDescription(/proibida não pode ser obrigatória nem permitida/)
-    await user.click(chip('Estruturas obrigatórias', 'for'))
-    expect(chip('Estruturas proibidas', 'for')).toBeEnabled()
+    const field = screen.getByRole('textbox', { name: /Valor da dificuldade/ })
+    const cases: [string, string][] = [
+      ['1234', '1250'],
+      ['9999', '3500'],
+      ['10', '500'],
+    ]
+    for (const [typed, shown] of cases) {
+      await user.click(field)
+      await user.keyboard(`${typed}{Enter}`)
+      expect(field).toHaveValue(shown)
+    }
+    expect(screen.getByRole('slider', { name: 'Dificuldade' })).toHaveValue('500')
+  })
+
+  it('limita os casos de teste entre 1 e 20 e destaca o atalho atual', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const field = screen.getByRole('textbox', { name: /Quantidade de casos/ })
+    await user.click(field)
+    await user.keyboard('99{Enter}')
+    expect(field).toHaveValue('20')
+    expect(screen.getByRole('button', { name: '20' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: '10' }))
+    expect(field).toHaveValue('10')
+    expect(screen.getByRole('button', { name: '20' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('slider', { name: 'Casos de teste' })).toHaveValue('10')
+  })
+
+  it('resume as escolhas na barra do rodapé, ao vivo', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await screen.findByRole('group', { name: 'Obrigatórias' })
+    await user.click(screen.getByRole('radio', { name: /Repetição/ }))
+    await user.click(chip('Obrigatórias', 'for'))
+    await user.click(chip('Proibidas', 'while'))
+    const summary = screen.getByText(/casos/, { selector: 'p' })
+    expect(summary).toHaveAttribute('aria-live', 'polite')
+    expect(summary).toHaveTextContent('Repetição/Fácil 1200/6 casos/usa for/sem while')
+  })
+
+  it('desmarca a estrutura no outro grupo em vez de bloquear', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await screen.findByRole('group', { name: 'Obrigatórias' })
+    await user.click(chip('Obrigatórias', 'for'))
+    expect(chip('Obrigatórias', 'for')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(chip('Proibidas', 'for'))
+    expect(chip('Proibidas', 'for')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Obrigatórias', 'for')).toHaveAttribute('aria-pressed', 'false')
+    expect(chip('Obrigatórias', 'for')).toBeEnabled()
   })
 
   it('envia o rascunho completo, com os casos específicos, e abre a questão', async () => {
@@ -157,19 +206,18 @@ describe('GenerateForm', () => {
     const { router, services } = renderForm()
     const create = vi.spyOn(services.questions, 'create')
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /Conteúdo de programação/ }),
-      'condicionais',
-    )
-    await user.click(screen.getByRole('button', { name: 'Aumentar casos de teste' }))
+    await user.click(screen.getByRole('radio', { name: /Condicionais/ }))
+    await user.click(screen.getByRole('button', { name: '5' }))
+    await user.click(screen.getByRole('textbox', { name: /Quantidade de casos/ }))
+    await user.keyboard('7{Enter}')
     await user.type(
-      screen.getByRole('textbox', { name: /Casos de teste específicos/ }),
+      screen.getByRole('textbox', { name: /Casos específicos/ }),
       'incluir o ano 1900',
     )
     await user.type(screen.getByRole('textbox', { name: /Contexto do exercício/ }), 'ano bissexto')
-    await user.click(chip('Estruturas obrigatórias', 'if'))
-    await user.click(chip('Estruturas proibidas', 'for'))
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
+    await user.click(chip('Obrigatórias', 'if'))
+    await user.click(chip('Proibidas', 'for'))
+    await screen.findByRole('group', { name: 'Obrigatórias' })
     await user.click(screen.getByRole('button', { name: 'Gerar questão' }))
 
     await waitFor(() => {
@@ -177,7 +225,7 @@ describe('GenerateForm', () => {
     })
     expect(create).toHaveBeenCalledWith({
       contentId: 'condicionais',
-      difficulty: { min: 1200, max: 1600 },
+      difficulty: { min: 1200, max: 1200 },
       testCaseCount: 7,
       testCaseHints: 'incluir o ano 1900',
       context: 'ano bissexto',
@@ -199,12 +247,9 @@ describe('GenerateForm', () => {
     async (error, title, next) => {
       const user = userEvent.setup()
       renderForm(withQuestions({ create: () => Promise.reject(error) }))
-      await user.selectOptions(
-        screen.getByRole('combobox', { name: /Conteúdo de programação/ }),
-        'vetores',
-      )
-      await user.click(chip('Estruturas obrigatórias', 'vetor'))
-      await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
+      await user.click(screen.getByRole('radio', { name: /Vetores/ }))
+      await user.click(chip('Obrigatórias', 'vetor'))
+      await screen.findByRole('group', { name: 'Obrigatórias' })
       await user.click(screen.getByRole('button', { name: 'Gerar questão' }))
       const alert = await screen.findByRole('alert')
       expect(alert).toHaveTextContent(title)
@@ -214,7 +259,7 @@ describe('GenerateForm', () => {
 
   it('não tem violações sérias de acessibilidade', async () => {
     const { container } = renderForm()
-    await screen.findByRole('group', { name: 'Estruturas obrigatórias' })
+    await screen.findByRole('group', { name: 'Obrigatórias' })
     expect(await blockingViolations(container)).toEqual([])
   })
 })

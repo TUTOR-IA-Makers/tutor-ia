@@ -57,7 +57,7 @@ export const generateSchema = z.object({
       ),
       z.refine(
         (rules) => conflicts(rules).length === 0,
-        'Uma estrutura proibida não pode ser obrigatória nem permitida.',
+        'Uma estrutura não pode ser obrigatória e proibida ao mesmo tempo.',
       ),
     ),
 })
