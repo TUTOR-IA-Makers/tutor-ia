@@ -12,10 +12,6 @@
   padding-bottom: var(--space-3);
   border-bottom: var(--border-width) solid var(--color-border);
   color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  letter-spacing: normal;
 }
 
 .title > svg {

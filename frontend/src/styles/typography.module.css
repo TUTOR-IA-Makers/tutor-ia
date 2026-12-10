@@ -1,0 +1,7 @@
+/* Inside a page, section titles are sans: only the page title carries the serif. */
+.sectionTitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: normal;
+}

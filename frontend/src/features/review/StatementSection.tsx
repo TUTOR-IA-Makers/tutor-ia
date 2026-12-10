@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Field, Textarea } from '@/components/ui'
 import type { Statement, TestCase } from '@/domain'
 import { SampleGrid } from './SampleGrid'
+import typography from '@/styles/typography.module.css'
 import styles from './StatementSection.module.css'
 
 export interface StatementSectionProps {
@@ -26,7 +27,7 @@ export function StatementSection({
   return (
     <section className={styles.section} aria-labelledby="statement-title">
       <header className={styles.header}>
-        <h2 id="statement-title" className={styles.title}>
+        <h2 id="statement-title" className={typography.sectionTitle}>
           Descrição
         </h2>
         {editable && !draft && (

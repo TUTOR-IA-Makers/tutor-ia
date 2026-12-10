@@ -1,5 +1,6 @@
 import { Callout, CodeViewer } from '@/components/ui'
 import { runSummary, type Question } from '@/domain'
+import typography from '@/styles/typography.module.css'
 import styles from './SolutionSection.module.css'
 
 export interface SolutionSectionProps {
@@ -11,7 +12,7 @@ export function SolutionSection({ question }: SolutionSectionProps) {
   const summary = runSummary(testCases) ?? undefined
   return (
     <section className={styles.section} aria-labelledby="solution-title">
-      <h2 id="solution-title" className={styles.title}>
+      <h2 id="solution-title" className={typography.sectionTitle}>
         Solução em C
       </h2>
       {solution ? (

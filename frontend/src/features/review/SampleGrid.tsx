@@ -1,5 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import type { TestCase } from '@/domain'
+import { cx } from '@/lib/cx'
+import typography from '@/styles/typography.module.css'
 import styles from './SampleGrid.module.css'
 
 export interface SampleGridProps {
@@ -16,7 +18,7 @@ function SampleColumn({ title, samples, highlighted }: SampleColumnProps) {
   const headingId = `sample-${title}`
   return (
     <div className={styles.block}>
-      <h2 id={headingId} className={styles.title}>
+      <h2 id={headingId} className={cx(typography.sectionTitle, styles.title)}>
         {title}
       </h2>
       <ol className={styles.rows} aria-labelledby={headingId}>
