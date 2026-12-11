@@ -27,7 +27,7 @@ export function QuestionPage() {
   if (question.isError) {
     return (
       <div className={styles.page}>
-        <BackLink to="/biblioteca">Voltar à biblioteca</BackLink>
+        <BackLink to="/biblioteca">Biblioteca</BackLink>
         <RequestErrorState error={question.error} onRetry={() => void question.refetch()} />
       </div>
     )

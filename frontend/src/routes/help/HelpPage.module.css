@@ -7,6 +7,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
+  align-items: start;
 }
 
 .steps {
@@ -30,8 +31,38 @@
   font-size: var(--text-sm);
 }
 
+.glossary {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.glossary dt,
+.glossary dd {
+  display: inline;
+  margin: 0;
+}
+
+.glossary dt {
+  font-weight: var(--weight-semibold);
+}
+
+.glossary dt::after {
+  content: ':';
+}
+
+.glossary dd {
+  color: var(--color-text-muted);
+}
+
 @media (width < 1024px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.grid h2 {
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heading);
 }

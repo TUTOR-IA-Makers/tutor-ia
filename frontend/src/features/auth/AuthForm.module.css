@@ -61,30 +61,6 @@
   animation-timing-function: var(--ease-enter);
 }
 
-.title {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-regular);
-  line-height: var(--leading-tight);
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.divider::before,
-.divider::after {
-  flex: 1;
-  border-top: var(--border-width) solid var(--color-border);
-  content: '';
-}
-
 .form {
   display: grid;
   gap: var(--space-4);
@@ -124,6 +100,7 @@
 .switch {
   margin: 0;
   color: var(--color-text-muted);
+  text-align: center;
 }
 
 .aside {

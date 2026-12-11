@@ -7,7 +7,6 @@ import {
   type QuestionDraft,
   type QuestionStatus,
   type QuestionSummary,
-  type StructureRules,
   type Teacher,
   can,
 } from '@/domain'
@@ -55,20 +54,6 @@ function conflict(status: QuestionStatus): HttpError {
   return new HttpError(409, `Esta ação não é possível no estado "${status}".`)
 }
 
-// A stand-in for the server's plan (backend/src/codeexpert/generation/batch.py),
-// which combines structures across families: here each question simply takes
-// the next required structure. Enough to exercise the screens; not the real plan.
-export function mockPlan(structures: StructureRules, count: number): StructureRules[] {
-  const { required } = structures
-  if (count === 1 || required.length === 0) {
-    return Array.from({ length: count }, () => structuredClone(structures))
-  }
-  return Array.from({ length: count }, (_, index) => {
-    const position = index % required.length
-    return { ...structuredClone(structures), required: required.slice(position, position + 1) }
-  })
-}
-
 export function createMockServices({
   latencyMs = 250,
   stepMs = 1200,
@@ -112,13 +97,13 @@ export function createMockServices({
     return settle(record)
   }
 
-  const add = (draft: QuestionDraft, queuedMs = 0): string => {
+  const add = (draft: QuestionDraft): string => {
     sequence += 1
     const code = `#${String(sequence).padStart(4, '0')}`
     const id = `q-${String(sequence).padStart(4, '0')}`
     store.set(id, {
       question: questionFromDraft(id, code, draft),
-      startedAt: now() + queuedMs,
+      startedAt: now(),
       runId: `run-${id}`,
     })
     return id
@@ -172,18 +157,6 @@ export function createMockServices({
       async create(draft) {
         await wait()
         return { id: add(draft) }
-      },
-      async createBatch(draft, count) {
-        await wait()
-        // Like the server, one after another: each starts when the previous ends.
-        const ids = mockPlan(draft.structures, count).map((structures, index) =>
-          add({ ...draft, structures }, index * GENERATION_STEPS.length * stepMs),
-        )
-        return { ids }
-      },
-      async planBatch(structures, count, options) {
-        await wait(options?.signal)
-        return mockPlan(structures, count)
       },
       async generation(id, options) {
         await wait(options?.signal)

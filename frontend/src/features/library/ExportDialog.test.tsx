@@ -30,6 +30,10 @@ describe('ExportDialog', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
       expect.arrayContaining([...MOODLE_IMPORT_STEPS]),
     )
+    expect(screen.getByRole('link', { name: 'Guia de importação completo' })).toHaveAttribute(
+      'href',
+      'https://tutor-ia-makers.github.io/tutor-ia/guides/import-into-moodle/',
+    )
   })
 
   it('avisa quando o servidor recusa a exportação e recarrega a biblioteca', async () => {

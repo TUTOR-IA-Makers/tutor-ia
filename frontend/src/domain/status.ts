@@ -7,34 +7,33 @@ export type QuestionAction =
 interface StatusPresentation {
   label: string
   tone: StatusTone
-  cardAction: string
   actions: readonly QuestionAction[]
 }
 
 export const STATUS: Record<QuestionStatus, StatusPresentation> = {
-  GERANDO: { label: 'Gerando', tone: 'info', cardAction: 'Ver progresso', actions: ['follow'] },
+  GERANDO: { label: 'Gerando', tone: 'info', actions: ['follow'] },
   GERADA: {
     label: 'Aguardando revisão',
     tone: 'warning',
-    cardAction: 'Revisar',
+
     actions: ['review', 'edit', 'approve', 'reject', 'regenerate', 'delete'],
   },
   FALHOU_VERIFICACAO: {
     label: 'Falhou na verificação',
     tone: 'danger',
-    cardAction: 'Ver falha',
+
     actions: ['regenerate', 'delete'],
   },
   APROVADA: {
     label: 'Aprovada',
     tone: 'success',
-    cardAction: 'Ver questão',
+
     actions: ['export', 'delete'],
   },
   REJEITADA: {
     label: 'Rejeitada',
     tone: 'neutral',
-    cardAction: 'Ver questão',
+
     actions: ['regenerate', 'delete'],
   },
 }

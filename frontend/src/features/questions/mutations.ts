@@ -33,16 +33,6 @@ export function useCreateQuestion() {
   })
 }
 
-export function useCreateQuestionBatch() {
-  const { questions } = useServices()
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: ({ draft, count }: { draft: QuestionDraft; count: number }) =>
-      questions.createBatch(draft, count),
-    onSuccess: () => client.invalidateQueries({ queryKey: questionKeys.lists() }),
-  })
-}
-
 export function useRunTestCases(id: string) {
   const { questions } = useServices()
   const client = useQueryClient()

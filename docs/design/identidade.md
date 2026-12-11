@@ -253,11 +253,11 @@ Escala de 4px. Todo espaçamento da interface usa um destes tokens. `--space-16`
 |---|---|
 | Largura máxima do conteúdo | 1280px, centralizado |
 | Breakpoints | 640px e 1024px |
-| Biblioteca | 3 colunas acima de 1024px, 2 entre 640 e 1024px, 1 abaixo de 640px |
-| Gerar questão | 2 colunas (conteúdo e dificuldade à esquerda, estruturas em C à direita); empilha abaixo de 1024px |
+| Biblioteca | filtros numa lateral à direita; 3 colunas de cards acima de 1024px, 2 entre 640 e 1024px, 1 abaixo de 640px, com os filtros atrás do botão "Filtros" |
+| Gerar questão | seções em sequência, título em `--font-sans` 700 com ícone azul e linha embaixo: conteúdos em blocos (5 por linha), dificuldade e casos lado a lado, estruturas obrigatórias e proibidas lado a lado, detalhes; barra fixa no rodapé com o resumo e o botão; empilha abaixo de 1024px |
 | Revisão | conteúdo em abas + barra lateral de 280px com a revisão pedagógica; a barra desce para baixo do conteúdo abaixo de 1024px |
 | Lista em PDF (`/questoes/imprimir`) | aberta por **Exportar PDF** na barra de seleção da biblioteca, só com as aprovadas. Folha A4 para o aluno resolver: assinatura do Milani, campos de nome, matrícula, turma e data, uma orientação, e cada questão com número em círculo azul, conteúdo e dificuldade, enunciado e só os casos **públicos** como exemplo; nunca a solução nem um caso privado. Uma questão pode continuar na página seguinte, mas o título nunca fica sozinho no fim de uma página e nenhum exemplo se parte. Rodapé de cada página com a assinatura da marca, sem número de página: a página não tem margem própria (a margem é desenhada pelo documento), e é isso que impede o Chrome de imprimir data, título e endereço. O PDF sai do diálogo de impressão do navegador ("Salvar como PDF"), que abre sozinho depois que fontes e imagens carregam; nenhuma biblioteca de PDF vai para o cliente |
-| Sombra | nenhuma; apenas 1px de borda |
+| Sombra | só em elementos que flutuam (menu do usuário, barra de resumo do formulário); o resto usa 1px de borda |
 | Foco | anel `--color-primary` de 2px com afastamento de 2px em todo controle |
 
 ## 7. Iconografia
@@ -402,40 +402,40 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 
 <figure class="ce-id-screen" markdown>
 ![Biblioteca de questões](telas/biblioteca.png)
-<figcaption>Busca e filtros no topo, guardados no endereço. Grade de cards com título, descrição, conteúdo, dificuldade e estado. Só questões aprovadas têm caixa de seleção.</figcaption>
+<figcaption>Busca e filtros na lateral direita, com a contagem de cada opção, guardados no endereço junto com a ordenação e o modo (cards ou lista). Cards sem descrição: conteúdo em azul, título, ícone de status, medidor de dificuldade e código.</figcaption>
 </figure>
 
 <figure class="ce-id-screen" markdown>
 ![Exportar questões](telas/exportar.png)
-<figcaption>Seleção de aprovadas abre a barra "Exportar XML" e o modal de exportação, com o passo a passo de importação no Moodle.</figcaption>
+<figcaption>O botão "Selecionar" mostra caixas só nas aprovadas; a barra tem "Selecionar todas as aprovadas" e "Exportar XML", que abre o modal com o passo a passo de importação no Moodle.</figcaption>
 </figure>
 
 ### 12.2 Configurar nova questão
 
 <figure class="ce-id-screen" markdown>
 ![Configurar nova questão](telas/gerar.png)
-<figcaption>Conteúdo, dificuldade em intervalo, quantidade de casos, casos de teste específicos e contexto à esquerda. Estruturas em C à direita, em três grupos, com a regra de consistência visível.</figcaption>
+<figcaption>Conteúdos em blocos com ícone. Dificuldade e quantidade de casos como números que se pode digitar, com slider; a quantidade tem atalhos 5, 10, 15 e 20. Marcar uma estrutura num grupo desmarca a mesma no outro. A barra do rodapé repete as escolhas ao lado do botão.</figcaption>
 </figure>
 
 ### 12.3 Acompanhar geração
 
 <figure class="ce-id-screen" markdown>
 ![Acompanhar geração](telas/progresso.png)
-<figcaption>Painel de destaque com a etapa atual, lista das cinco etapas e resumo da questão. O professor pode voltar à biblioteca sem interromper a geração.</figcaption>
+<figcaption>Trilha de volta à biblioteca, painel com a etapa atual, lista das cinco etapas e resumo da questão. O professor pode voltar à biblioteca sem interromper a geração.</figcaption>
 </figure>
 
 ### 12.4 Revisão: enunciado e solução
 
 <figure class="ce-id-screen" markdown>
 ![Revisão, aba de enunciado e solução](telas/revisao-enunciado.png)
-<figcaption>Enunciado com entrada, saída e exemplo; logo abaixo, a solução no editor escuro com terminal. À direita, a revisão pedagógica com "Aprovar e salvar", "Rejeitar" e "Solicitar regeneração".</figcaption>
+<figcaption>Trilha com o conteúdo da questão. Descrição editável e exemplos de entrada e saída em linhas numeradas, vindos dos três primeiros casos de teste; abaixo, a solução em fundo preto com o terminal. À direita, o status, os dados da questão com ícones e as ações "Aprovar e salvar", "Solicitar regeneração" e "Rejeitar". Esta questão de exemplo falhou na verificação.</figcaption>
 </figure>
 
-### 12.5 Revisão: casos de teste e restrições
+### 12.5 Revisão: casos de teste
 
 <figure class="ce-id-screen" markdown>
-![Revisão, aba de casos de teste e restrições](telas/revisao-testes.png)
-<figcaption>Comparação entrada, saída esperada e saída obtida, seguida da verificação de cada estrutura obrigatória, permitida e proibida.</figcaption>
+![Revisão, aba de casos de teste](telas/revisao-testes.png)
+<figcaption>"Executar casos" roda a solução de novo; a tabela mostra entrada, saída esperada (vinda da execução da solução), saída obtida e resultado de cada caso, seguida das restrições quando há alguma.</figcaption>
 </figure>
 
 ### 12.6 Ajustes em relação aos protótipos
@@ -445,8 +445,8 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 | Rótulos em caixa alta ("GERAÇÃO EM ANDAMENTO") | frase normal, peso 600, `--text-sm` | seções 5 e 10 |
 | Ícone de faíscas no botão "Gerar questão" | `plus` na biblioteca, nenhum ícone no formulário | seção 7 |
 | Barra de progresso em azul-ciano | `--color-accent` | paleta fechada |
-| Dificuldade em cinco botões | intervalo de rating de 500 a 3500, passo 50, com o nome da faixa ao lado | decisão D6 |
-| Só quantidade de casos de teste | campo opcional "Casos de teste específicos" abaixo da quantidade | professor pede situações que precisam aparecer |
+| Dificuldade em cinco botões | rating único de 500 a 3500, passo 50, com o nome da faixa ao lado | decisão D6 |
+| Só quantidade de casos de teste | campo opcional "Casos específicos" abaixo da quantidade, no card "Casos de teste" | professor pede situações que precisam aparecer |
 | Revisão em quatro abas (Enunciado, Solução, Casos, Restrições) | duas abas: enunciado com solução abaixo; casos com restrições | decisão D7 |
 | Badges "E1", "N2" em destaque | metadado discreto em mono; "Condicionais", "Médio" em destaque | glossário, seção 10 |
 | "Parâmetros UnB / CIC" e "Tempo estimado" | omitidos até existir dado real no backend | não mostrar informação inventada |
@@ -549,7 +549,7 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
     | Contexto | com uma serifa e uma sem serifa, título de card, conteúdo, dificuldade e texto corrido ficavam parecidos; o usuário pediu contraste entre famílias e a barra superior como bloco de marca, a partir do layout do HackerRank sem as cores dele |
     | Alternativas | quatro paletas e seis jogos de fonte comparados em protótipo; Satoshi no card, trocada pela licença |
     | Decisão | Newsreader 600 no título de página, Hanken Grotesk no texto, Albert Sans no card e na trilha, Source Code Pro em código e dificuldade, Bitter 800 só no nome "Milani"; paleta 1: barra superior azul, faixa de título branca, página cinza-clara, painéis brancos, verde na aba ativa e na aprovação; cards sem descrição; a quantidade de casos segue o limite da API (1 a 20) e valor digitado fora dele vai para o limite mais próximo; executar casos sob demanda, editar caso e tempo por caso ficam fora até existirem na API (planejado) |
-    | Consequências | tokens novos `--font-card`, `--font-brand`, `--weight-bold`, `--weight-heading`, `--color-warning`, `--color-bar-*`, `--focus-ring-on-bar`; código e terminal em fundo preto; 11 arquivos woff2; as capturas da seção 12 precisam ser refeitas |
+    | Consequências | tokens novos `--font-card`, `--font-brand`, `--weight-bold`, `--weight-heading`, `--color-warning`, `--color-bar-*`, `--focus-ring-on-bar`; código e terminal em fundo preto; 11 arquivos woff2; capturas da seção 12 refeitas |
 
 ## 14. Como mudar a identidade
 

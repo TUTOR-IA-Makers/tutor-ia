@@ -16,7 +16,7 @@
 
 .fill {
   position: absolute;
-  inset: 0 calc(100% - var(--range-to)) 0 var(--range-from);
+  inset: 0 calc(100% - var(--slider-fill)) 0 0;
   border-radius: var(--radius-round);
   background: var(--color-primary);
 }
@@ -28,7 +28,7 @@
   height: 100%;
   margin: 0;
   background: transparent;
-  pointer-events: none;
+  cursor: pointer;
   appearance: none;
 }
 
@@ -46,7 +46,6 @@
   border: var(--border-width-strong) solid var(--color-primary);
   border-radius: var(--radius-round);
   background: var(--color-surface);
-  pointer-events: auto;
   cursor: grab;
   appearance: none;
 }
@@ -61,7 +60,6 @@
   border: var(--border-width-strong) solid var(--color-primary);
   border-radius: var(--radius-round);
   background: var(--color-surface);
-  pointer-events: auto;
   cursor: grab;
 }
 

@@ -1,18 +1,18 @@
-import { FileCode2 } from 'lucide-react'
-import { Callout, CodeViewer, Icon } from '@/components/ui'
-import type { Question } from '@/domain'
+import { Callout, CodeViewer } from '@/components/ui'
+import { runSummary, type Question } from '@/domain'
+import typography from '@/styles/typography.module.css'
 import styles from './SolutionSection.module.css'
 
 export interface SolutionSectionProps {
-  question: Pick<Question, 'solution' | 'compilation'>
+  question: Pick<Question, 'solution' | 'compilation' | 'testCases'>
 }
 
 export function SolutionSection({ question }: SolutionSectionProps) {
-  const { solution, compilation } = question
+  const { solution, compilation, testCases } = question
+  const summary = runSummary(testCases) ?? undefined
   return (
     <section className={styles.section} aria-labelledby="solution-title">
-      <h2 id="solution-title" className={styles.title}>
-        <Icon icon={FileCode2} size="md" />
+      <h2 id="solution-title" className={typography.sectionTitle}>
         Solução em C
       </h2>
       {solution ? (
@@ -25,6 +25,7 @@ export function SolutionSection({ question }: SolutionSectionProps) {
               command: compilation.command,
               output: compilation.message,
               succeeded: compilation.succeeded,
+              ...(summary && { summary }),
             }
           }
         />

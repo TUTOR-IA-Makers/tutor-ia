@@ -22,8 +22,8 @@ export function SignupForm() {
     defaultValues: SIGNUP_DEFAULTS,
     mode: 'onTouched',
   })
-  const [password, email] = useWatch({ control, name: ['password', 'email'] })
-  const requirements = passwordRequirements(password, email)
+  const password = useWatch({ control, name: 'password' })
+  const requirements = passwordRequirements(password)
   const onSubmit = handleSubmit(submit)
   const locked = lockSeconds > 0
 

@@ -11,10 +11,9 @@ export function GenerationPanel({ generation }: GenerationPanelProps) {
   const position = Math.min(generation.completedSteps + 1, GENERATION_STEPS.length)
   const stepText = `Etapa ${String(position)} de ${String(GENERATION_STEPS.length)}`
   return (
-    <Panel tone="primary">
+    <Panel>
       <div className={styles.layout}>
         <div className={styles.text}>
-          <p className={styles.eyebrow}>Geração em andamento</p>
           <p className={styles.headline}>{step?.headline ?? 'Finalizando'}</p>
           <p>{step?.description ?? 'Estamos conferindo o resultado.'}</p>
         </div>

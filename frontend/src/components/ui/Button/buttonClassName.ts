@@ -1,7 +1,7 @@
 import { cx } from '@/lib/cx'
 import styles from './Button.module.css'
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'ghost'
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'dangerGhost' | 'ghost'
 export type ButtonSize = 'md' | 'lg'
 
 export function buttonClassName(

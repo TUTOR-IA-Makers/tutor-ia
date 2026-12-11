@@ -1,13 +1,4 @@
 .section {
   display: grid;
-  gap: var(--space-4);
-}
-
-.title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-border);
-  font-size: var(--text-lg);
+  gap: var(--space-3);
 }

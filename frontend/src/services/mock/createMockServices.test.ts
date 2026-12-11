@@ -29,7 +29,7 @@ describe('createMockServices', () => {
   it('lista as questões semeadas e aplica filtros', async () => {
     const { questions } = setup()
     expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
-    const approved = await questions.list({ ...EMPTY_FILTERS, status: 'APROVADA' })
+    const approved = await questions.list({ ...EMPTY_FILTERS, statuses: ['APROVADA'] })
     expect(approved.every((question) => question.status === 'APROVADA')).toBe(true)
     expect(approved).toHaveLength(3)
   })
@@ -61,36 +61,6 @@ describe('createMockServices', () => {
     expect(created.title).toBe('Par ou ímpar')
     expect(created.testCases).toHaveLength(4)
     expect(created.code).toMatch(/^#\d{4}$/)
-  })
-
-  it('gera um lote uma questão depois da outra', async () => {
-    const { clock, questions } = setup()
-    const { ids } = await questions.createBatch(draft, 2)
-    expect(ids).toHaveLength(2)
-    const [first, second] = ids as [string, string]
-
-    clock.now += 5 * STEP
-    expect(await questions.generation(first)).toMatchObject({ status: 'GERADA' })
-    expect(await questions.generation(second)).toMatchObject({
-      status: 'GERANDO',
-      completedSteps: 0,
-    })
-
-    clock.now += 5 * STEP
-    expect(await questions.generation(second)).toMatchObject({ status: 'GERADA' })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(9)
-  })
-
-  it('divide as obrigatórias do lote entre as questões, como o plano', async () => {
-    const { questions } = setup()
-    const rules = { required: ['for', 'while'], allowed: ['if'], forbidden: [] }
-    const plan = await questions.planBatch(rules, 3)
-    expect(plan.map(({ required }) => required)).toEqual([['for'], ['while'], ['for']])
-    expect(plan.every(({ allowed }) => allowed[0] === 'if')).toBe(true)
-
-    const { ids } = await questions.createBatch({ ...draft, structures: rules }, 3)
-    const created = await Promise.all(ids.map((id) => questions.get(id)))
-    expect(created.map(({ structures }) => structures)).toEqual(plan)
   })
 
   it('exclui a questão da biblioteca, mas não enquanto ela é gerada', async () => {

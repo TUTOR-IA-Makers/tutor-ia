@@ -7,6 +7,7 @@ import {
   type StructureRules,
 } from '@/domain'
 import { cx } from '@/lib/cx'
+import typography from '@/styles/typography.module.css'
 import styles from './ConstraintsList.module.css'
 
 export interface ConstraintsListProps {
@@ -45,13 +46,15 @@ function entries(
 export function ConstraintsList({ structures, checks, labels = {} }: ConstraintsListProps) {
   return (
     <section className={styles.section} aria-labelledby="constraints-title">
-      <h2 id="constraints-title" className={styles.title}>
+      <h2 id="constraints-title" className={cx(typography.sectionTitle, styles.title)}>
         <Icon icon={ShieldCheck} size="md" />
         Restrições e estruturas em C
       </h2>
       <div className={styles.groups}>
         {STRUCTURE_GROUPS.map((group) => {
           const items = entries(structures, checks, group.kind)
+          // Only older questions carry "allowed".
+          if (group.kind === 'allowed' && items.length === 0) return null
           return (
             <div key={group.kind} className={styles.group}>
               <h3 className={styles.groupTitle}>{group.title}</h3>

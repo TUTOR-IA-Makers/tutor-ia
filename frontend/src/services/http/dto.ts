@@ -18,10 +18,6 @@ export const healthDto = z.object({ status: z.string(), version: z.string() })
 
 export const createdDto = z.object({ id: z.string() })
 
-export const batchCreatedDto = z.object({ ids: z.array(z.string()) })
-
-export const batchPlanDto = z.object({ questions: z.array(rules) })
-
 export const teacherDto = z.object({ name: z.string(), department: z.string() })
 
 export const questionSummaryDto = z.object({

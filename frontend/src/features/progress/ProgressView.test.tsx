@@ -62,6 +62,11 @@ describe('GenerationPanel', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Etapa 4 de 5')
   })
 
+  it('abre direto pela etapa atual, sem o rótulo "Geração em andamento"', () => {
+    renderInRouter(<GenerationPanel generation={generating} />)
+    expect(screen.queryByText('Geração em andamento')).toBeNull()
+  })
+
   it('tem texto de fechamento quando não há etapa atual', () => {
     renderInRouter(
       <GenerationPanel generation={{ ...generating, status: 'GERADA', completedSteps: 5 }} />,
@@ -149,10 +154,23 @@ describe('ProgressView', () => {
     clock.now += 2500
     renderInRouter(<ProgressView question={question} />, '/', { services })
     expect(await screen.findByText('Criando os casos de teste')).toBeInTheDocument()
-    const items = screen.getAllByRole('listitem')
+    const items = within(screen.getByRole('region', { name: 'Etapas da geração' })).getAllByRole(
+      'listitem',
+    )
     expect(items[0]).toHaveTextContent('concluída')
     expect(items[1]).toHaveTextContent('concluída')
     expect(items[2]).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('mostra a trilha Biblioteca > Acompanhar geração acima do título', async () => {
+    renderInRouter(<ProgressView question={summary} />)
+    const trail = screen.getByRole('navigation', { name: 'Trilha' })
+    expect(within(trail).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute(
+      'href',
+      '/biblioteca',
+    )
+    expect(within(trail).getByText('Acompanhar geração')).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByText('Dificuldade')).toBeInTheDocument()
   })
 
   it('explica falha ao consultar o andamento', async () => {

@@ -1,0 +1,118 @@
+.filters {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: var(--text-md);
+  font-weight: var(--weight-heading);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control-min);
+  padding: var(--space-0) var(--space-1);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition-property: background-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-enter);
+}
+
+.option:hover {
+  background: var(--color-primary-tint);
+}
+
+.box {
+  flex: none;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.glyph {
+  display: inline-flex;
+}
+
+.count {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.disclosure {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: var(--text-md);
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  transition-property: background-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-enter);
+}
+
+.disclosure:hover {
+  background: var(--color-primary-tint);
+}
+
+.chevron {
+  transition-property: transform;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-enter);
+}
+
+.disclosure[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (width < 1024px) {
+  .disclosure {
+    display: flex;
+  }
+
+  .panel[data-open='false'] {
+    display: none;
+  }
+}

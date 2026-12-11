@@ -1,8 +1,14 @@
-import { FileCode2, ListChecks } from 'lucide-react'
-import { BackLink, PageHeader, Tab, TabList, TabPanel, Tabs } from '@/components/ui'
-import { can, type Question } from '@/domain'
+import { PageHeader, Tab, TabList, TabPanel, Tabs } from '@/components/ui'
+import {
+  can,
+  contentLabel,
+  filtersToParams,
+  EMPTY_FILTERS,
+  hasStructureRules,
+  type Question,
+} from '@/domain'
 import { useStructureCatalog } from '@/features/generate'
-import { QuestionTags, useUpdateStatement } from '@/features/questions'
+import { useUpdateStatement } from '@/features/questions'
 import { ConstraintsList } from './ConstraintsList'
 import { ReviewSidebar } from './ReviewSidebar'
 import { SolutionSection } from './SolutionSection'
@@ -22,24 +28,30 @@ export function ReviewView({ question }: ReviewViewProps) {
   // or if the catalog fails, the list shows the ids.
   const catalog = useStructureCatalog()
   const labels = Object.fromEntries((catalog.data ?? []).map(({ id, label }) => [id, label]))
+  // Older questions carry no rules, but the backend may still have checked the
+  // default prohibitions; show the section when either exists.
+  const hasRules = hasStructureRules(question.structures) || question.constraints.length > 0
 
   return (
     <div className={styles.page}>
       <PageHeader
-        before={<BackLink to="/biblioteca">Voltar à biblioteca</BackLink>}
-        eyebrow="Revisar questão"
+        crumbs={[
+          { label: 'Biblioteca', to: '/biblioteca' },
+          {
+            label: contentLabel(question.contentId),
+            to: `/biblioteca?${filtersToParams({ ...EMPTY_FILTERS, contentIds: [question.contentId] }).toString()}`,
+          },
+          { label: question.title },
+        ]}
         title={question.title}
-        meta={<QuestionTags question={question} tone="primary" showCode />}
       />
       <div className={styles.layout}>
         <div className={styles.main}>
           <Tabs value={tab} onChange={select}>
             <TabList label="Seções da questão">
-              <Tab value="enunciado" icon={FileCode2}>
-                Enunciado e solução
-              </Tab>
-              <Tab value="testes" icon={ListChecks} badge={question.testCases.length}>
-                Casos de teste e restrições
+              <Tab value="enunciado">Enunciado e solução</Tab>
+              <Tab value="testes" badge={question.testCases.length}>
+                Casos de teste
               </Tab>
             </TabList>
             <TabPanel value="enunciado">
@@ -59,11 +71,13 @@ export function ReviewView({ question }: ReviewViewProps) {
             <TabPanel value="testes">
               <div className={styles.stack}>
                 <TestCasesTable questionId={question.id} testCases={question.testCases} />
-                <ConstraintsList
-                  structures={question.structures}
-                  checks={question.constraints}
-                  labels={labels}
-                />
+                {hasRules && (
+                  <ConstraintsList
+                    structures={question.structures}
+                    checks={question.constraints}
+                    labels={labels}
+                  />
+                )}
               </div>
             </TabPanel>
           </Tabs>

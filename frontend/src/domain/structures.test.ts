@@ -1,5 +1,5 @@
 import {
-  blockedBy,
+  hasStructureRules,
   conflicts,
   EMPTY_RULES,
   STRUCTURE_GROUPS,
@@ -33,12 +33,8 @@ describe('structures', () => {
     expect(conflicts(rules)).toEqual([['for', 'lacos']])
   })
 
-  it('bloqueia a opção oposta antes do conflito acontecer', () => {
-    const rules = { required: ['while'], allowed: [], forbidden: [] }
-    expect(blockedBy('forbidden', 'lacos', rules)).toBe('while')
-    expect(blockedBy('forbidden', 'goto', rules)).toBeNull()
-    expect(blockedBy('allowed', 'while', rules)).toBeNull()
-    const forbidding = { required: [], allowed: [], forbidden: ['lacos'] }
-    expect(blockedBy('required', 'do-while', forbidding)).toBe('lacos')
+  it('diz se a questão tem alguma regra de estrutura', () => {
+    expect(hasStructureRules({ required: [], allowed: [], forbidden: [] })).toBe(false)
+    expect(hasStructureRules({ required: [], allowed: [], forbidden: ['goto'] })).toBe(true)
   })
 })

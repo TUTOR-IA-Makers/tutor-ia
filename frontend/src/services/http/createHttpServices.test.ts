@@ -137,12 +137,12 @@ describe('createHttpServices', () => {
     const list = await services.questions.list({
       ...EMPTY_FILTERS,
       search: 'ano',
-      status: 'GERADA',
+      statuses: ['GERADA', 'APROVADA'],
     })
     expect(calls[0]).toMatchObject({
       method: 'GET',
       path: '/api/v1/questions',
-      search: '?q=ano&status=GERADA&page_size=100',
+      search: '?q=ano&status=GERADA&status=APROVADA&page_size=100',
     })
     expect(list).toEqual([
       {
@@ -203,46 +203,6 @@ describe('createHttpServices', () => {
         context: null,
         structures: { required: ['for'], allowed: [], forbidden: [] },
       },
-    })
-  })
-
-  it('cria um lote enviando o rascunho e a quantidade', async () => {
-    const calls = capture()
-    await expect(
-      services.questions.createBatch(
-        {
-          contentId: 'vetores',
-          difficulty: { min: 800, max: 1000 },
-          testCaseCount: 5,
-          testCaseHints: '',
-          context: '',
-          structures: { required: ['for'], allowed: [], forbidden: [] },
-        },
-        2,
-      ),
-    ).resolves.toEqual({ ids: ['q-1', 'q-2'] })
-    expect(calls[0]).toMatchObject({
-      method: 'POST',
-      path: '/api/v1/questions/batch',
-      csrf: 'codeexpert-web',
-      body: {
-        count: 2,
-        draft: { content_id: 'vetores', test_case_count: 5, test_case_hints: null },
-      },
-    })
-  })
-
-  it('pede a divisão do lote só com as estruturas e a quantidade', async () => {
-    const calls = capture()
-    const structures = { required: ['for', 'while'], allowed: [], forbidden: [] }
-    await expect(services.questions.planBatch(structures, 2)).resolves.toEqual([
-      { required: ['for'], allowed: [], forbidden: [] },
-      { required: ['while'], allowed: [], forbidden: [] },
-    ])
-    expect(calls[0]).toMatchObject({
-      method: 'POST',
-      path: '/api/v1/questions/batch/plan',
-      body: { structures, count: 2 },
     })
   })
 

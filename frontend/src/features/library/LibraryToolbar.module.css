@@ -1,0 +1,113 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.segment {
+  display: inline-flex;
+  gap: var(--space-0);
+  padding: var(--space-0);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--size-control) - var(--space-2));
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-enter);
+}
+
+.button:hover {
+  background: var(--color-page);
+  color: var(--color-text);
+}
+
+.button:active {
+  background: var(--color-primary-tint);
+}
+
+.button[aria-pressed='true'] {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.button[aria-pressed='true']:hover {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-hover);
+}
+
+.select {
+  border: var(--border-width) solid var(--color-border-control);
+  background: var(--color-surface);
+}
+
+.select[aria-pressed='true'] {
+  border-color: var(--color-primary);
+}
+
+.sort {
+  font-family: var(--font-heading);
+  font-size: var(--text-md);
+  font-weight: var(--weight-heading);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+/* Text with an icon, no box: it has to fit beside the count without pushing
+   the view switch to a second line. */
+.clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.clear:hover {
+  text-decoration: underline;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 640px) {
+  .sorts {
+    order: 3;
+    width: 100%;
+  }
+
+  .sorts .button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: var(--space-2);
+  }
+}

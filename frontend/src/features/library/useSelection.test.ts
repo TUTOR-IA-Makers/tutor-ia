@@ -24,9 +24,12 @@ describe('useSelection', () => {
     expect(result.current.isSelected('b')).toBe(false)
   })
 
-  it('seleciona todas as selecionáveis de uma vez', () => {
+  it('seleciona todas as ids selecionáveis sem perder as já marcadas', () => {
     const { result } = renderHook(() => useSelection(['a', 'b', 'c']))
     expect(result.current.allSelected).toBe(false)
+    act(() => {
+      result.current.toggle('b', true)
+    })
     act(() => {
       result.current.selectAll()
     })

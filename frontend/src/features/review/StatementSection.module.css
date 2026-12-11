@@ -9,15 +9,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-border);
-}
-
-.title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
 }
 
 .text {
@@ -30,70 +21,18 @@
   white-space: pre-line;
 }
 
+.io {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ioLabel {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
 .noExamples {
   color: var(--color-text-muted);
-}
-
-.examples {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.examplesTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.exampleList {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Number, input, output. Every row shares the columns, so the inputs line up
-   under "Entrada" and the outputs under "Saída"; each block is only as tall as
-   what it holds, so a one-line output does not stretch beside a long input. */
-.row {
-  display: grid;
-  grid-template-columns: 1.5rem repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  align-items: start;
-}
-
-.exampleNumber {
-  padding-top: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-semibold);
-  text-align: end;
-}
-
-.blockLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-primary);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-.sample {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-page);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  white-space: pre-wrap;
 }
 
 .editor {
@@ -105,11 +44,4 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-
-@media (width < 640px) {
-  .row {
-    grid-template-columns: 1.25rem repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
 }

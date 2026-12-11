@@ -1,0 +1,29 @@
+.number {
+  width: calc(var(--digits) * 1ch);
+  min-width: 0;
+  padding: 0 0 var(--space-0);
+  border: 0;
+  border-bottom: var(--border-width-strong) dashed var(--color-border-control);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  cursor: text;
+  transition-property: border-color, background-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-enter);
+}
+
+.number:hover {
+  border-bottom-color: var(--color-primary);
+}
+
+.number:focus-visible {
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  box-shadow: var(--focus-ring);
+}

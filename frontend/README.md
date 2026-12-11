@@ -22,7 +22,7 @@ Para rodar os testes de ponta a ponta uma vez por máquina: `npx playwright inst
 | --- | --- | --- |
 | `/` | Redireciona para `/biblioteca` | |
 | `/biblioteca` | Busca, filtros na URL, grade de questões, seleção de aprovadas e modal de exportação | [biblioteca](../docs/design/telas/biblioteca.png), [exportar](../docs/design/telas/exportar.png) |
-| `/gerar` | Conteúdo, dificuldade em intervalo, casos de teste, casos específicos e estruturas em C | [gerar](../docs/design/telas/gerar.png) |
+| `/gerar` | Conteúdo, dificuldade (um rating), casos de teste, casos específicos e estruturas em C | [gerar](../docs/design/telas/gerar.png) |
 | `/questoes/:id` | Acompanhar geração enquanto o estado é `GERANDO`; revisão nos demais. Na falha, as duas telas dizem em qual etapa parou, com uma barra da posição (por exemplo 3 de 5), e o que fazer. Se o servidor reiniciou no meio, as duas oferecem **Retomar geração** (`POST /questions/{id}/resume`), que continua da etapa em que parou. Uma questão que não existe mostra só a mensagem e **Voltar à biblioteca**. Fechar e reabrir a página não perde a geração: o estado vem do servidor | [progresso](../docs/design/telas/progresso.png), [revisão: enunciado](../docs/design/telas/revisao-enunciado.png), [revisão: testes](../docs/design/telas/revisao-testes.png) |
 | `/ajuda` | Passo a passo, estados, importação no Moodle, glossário, status do servidor | |
 | `*` | 404 com volta à biblioteca | |
@@ -76,7 +76,7 @@ O ESLint bloqueia importações no sentido contrário. `components/ui` não conh
 
 ### Componentes de `components/ui`
 
-Avatar, BackLink, Button e LinkButton, Callout, Checkbox, Chip, CodeViewer, DescriptionList, Dialog, Disclosure, EmptyState, Field e FieldGroup, Icon, NumberStepper, PageHeader, Panel, ProgressBar, RangeSlider, SearchInput, Select, SkipLink, Spinner, LoadingState e ErrorState, StatusBadge, Tabs, Tag, Textarea, TextInput, Toast.
+Avatar, BackLink, Button e LinkButton, Callout, Checkbox, Chip, CodeViewer, DescriptionList, Dialog, Disclosure, EmptyState, Field e FieldGroup, Icon, PageHeader, Panel, ProgressBar, Slider, SearchInput, Select, SkipLink, Spinner, LoadingState e ErrorState, StatusBadge, Tabs, Tag, Textarea, TextInput, Toast.
 
 ## Integração com o FastAPI
 
