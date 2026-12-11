@@ -1,8 +1,9 @@
-import { Pencil } from 'lucide-react'
+import { Pencil, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Field, Textarea } from '@/components/ui'
+import { Button, Dialog, Field, Textarea } from '@/components/ui'
 import type { Statement, TestCase } from '@/domain'
 import { SampleGrid } from './SampleGrid'
+import { useLeaveGuard } from './useLeaveGuard'
 import typography from '@/styles/typography.module.css'
 import styles from './StatementSection.module.css'
 
@@ -23,6 +24,12 @@ export function StatementSection({
   onSave,
 }: StatementSectionProps) {
   const [draft, setDraft] = useState<Statement | null>(null)
+  const changed =
+    draft !== null &&
+    (draft.text !== statement.text ||
+      draft.input !== statement.input ||
+      draft.output !== statement.output)
+  const leave = useLeaveGuard(changed)
 
   return (
     <section className={styles.section} aria-labelledby="statement-title">
@@ -108,6 +115,21 @@ export function StatementSection({
       ) : (
         <StatementBody statement={statement} examples={testCases.slice(0, EXAMPLE_COUNT)} />
       )}
+      <Dialog
+        open={leave.state === 'blocked'}
+        onClose={() => leave.reset?.()}
+        icon={TriangleAlert}
+        title="Descartar as alterações no enunciado?"
+        description="Você editou o enunciado e ainda não salvou."
+        footer={
+          <>
+            <Button onClick={() => leave.reset?.()}>Continuar editando</Button>
+            <Button variant="danger" onClick={() => leave.proceed?.()}>
+              Descartar e sair
+            </Button>
+          </>
+        }
+      />
     </section>
   )
 }

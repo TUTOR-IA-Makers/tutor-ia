@@ -373,6 +373,34 @@ describe('ReviewView', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
+  it('pede confirmação ao sair com o enunciado alterado e sem salvar', async () => {
+    const user = userEvent.setup()
+    const question = seed('q-0142')
+    const { router } = renderReview(question)
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.type(screen.getByRole('textbox', { name: /Texto do enunciado/ }), ' Extra.')
+    await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Descartar as alterações no enunciado?',
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Continuar editando' }))
+    expect(router.state.location.pathname).toBe('/questoes/x')
+    expect(screen.getByRole('textbox', { name: /Texto do enunciado/ })).toHaveValue(
+      `${question.statement.text} Extra.`,
+    )
+    await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    await user.click(await screen.findByRole('button', { name: 'Descartar e sair' }))
+    expect(router.state.location.pathname).toBe('/biblioteca')
+  })
+
+  it('sai sem perguntar quando o enunciado não mudou', async () => {
+    const user = userEvent.setup()
+    const { router } = renderReview(seed('q-0142'))
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    expect(router.state.location.pathname).toBe('/biblioteca')
+  })
+
   it('explica conflito 409 e recarrega a questão', async () => {
     const user = userEvent.setup()
     const services = withQuestions({ approve: () => Promise.reject(new HttpError(409, '')) })
