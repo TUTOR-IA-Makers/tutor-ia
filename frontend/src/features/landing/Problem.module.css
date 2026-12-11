@@ -28,9 +28,15 @@
   text-wrap: balance;
 }
 
+/* Grey turning green as the cards come together. Both ends pass contrast on
+   their own, so the line reads at every point of the scroll; fading it with
+   opacity did not. */
 .after {
-  color: var(--color-accent-text);
-  opacity: clamp(0.15, calc(var(--p) * 2 - 0.4), 1);
+  color: color-mix(
+    in srgb,
+    var(--color-accent-text) clamp(0%, calc((var(--p) * 2 - 0.4) * 100%), 100%),
+    var(--color-text-muted)
+  );
 }
 
 .stage {
