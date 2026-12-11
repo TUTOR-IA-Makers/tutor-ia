@@ -127,18 +127,24 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
       <div className={styles.actions}>
         {resumable && <ResumeGenerationButton questionId={question.id} block disabled={busy} />}
         {can(question.status, 'approve') && (
-          <Button
-            variant="accent"
-            block
-            icon={Check}
-            isLoading={approve.isPending}
-            disabled={busy}
-            onClick={() => {
-              approve.mutate()
-            }}
-          >
-            Aprovar e salvar
-          </Button>
+          <>
+            <Button
+              variant="accent"
+              block
+              icon={Check}
+              isLoading={approve.isPending}
+              disabled={busy}
+              aria-describedby="approve-effect"
+              onClick={() => {
+                approve.mutate()
+              }}
+            >
+              Aprovar e salvar
+            </Button>
+            <p id="approve-effect" className={styles.effect}>
+              A questão fica pronta para exportar ao Moodle ou em PDF.
+            </p>
+          </>
         )}
         {can(question.status, 'regenerate') && (
           <Button

@@ -373,6 +373,13 @@ describe('ReviewView', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
+  it('explica o efeito de aprovar junto ao botão', () => {
+    renderReview(seed('q-0142'))
+    expect(screen.getByRole('button', { name: 'Aprovar e salvar' })).toHaveAccessibleDescription(
+      'A questão fica pronta para exportar ao Moodle ou em PDF.',
+    )
+  })
+
   it('pede confirmação ao sair com o enunciado alterado e sem salvar', async () => {
     const user = userEvent.setup()
     const question = seed('q-0142')

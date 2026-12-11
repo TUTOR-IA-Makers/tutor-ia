@@ -115,6 +115,13 @@
   margin-top: var(--space-2);
 }
 
+.effect {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 @media (width < 1024px) {
   .sidebar {
     position: static;
