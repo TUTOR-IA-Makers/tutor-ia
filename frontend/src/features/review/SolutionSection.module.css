@@ -2,3 +2,9 @@
   display: grid;
   gap: var(--space-3);
 }
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  tab-size: 4;
+}

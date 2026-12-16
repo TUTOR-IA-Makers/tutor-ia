@@ -155,6 +155,39 @@ describe('createMockServices', () => {
     })
   })
 
+  it('salva a solução editada e recusa uma sem main', async () => {
+    const { questions } = setup()
+    const code = 'int main(void) { return 0; }'
+    expect((await questions.updateSolution('q-0142', code)).solution).toBe(code)
+    await expect(questions.updateSolution('q-0142', 'int x;')).rejects.toMatchObject({
+      status: 422,
+    })
+    await expect(questions.updateSolution('q-0138', code)).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('recalcula a saída do caso editado pela solução modelo', async () => {
+    const { questions } = setup()
+    const [first] = (await questions.get('q-0142')).testCases
+    if (!first) throw new Error('q-0142 sem casos')
+    const updated = await questions.updateTestCaseInput('q-0142', first.id, '7')
+    expect(updated.testCases[0]).toMatchObject({ input: '7', expectedOutput: 'IMPAR' })
+  })
+
+  it('remove um caso, mas nunca o último', async () => {
+    const { questions } = setup()
+    let question = await questions.get('q-0142')
+    while (question.testCases.length > 1) {
+      const [first] = question.testCases
+      if (!first) break
+      question = await questions.removeTestCase('q-0142', first.id)
+      expect(question.testCaseCount).toBe(question.testCases.length)
+    }
+    const [last] = question.testCases
+    await expect(questions.removeTestCase('q-0142', last?.id ?? '')).rejects.toMatchObject({
+      status: 409,
+    })
+  })
+
   it('exporta XML só de questões aprovadas', async () => {
     const { questions } = setup()
     const file = await questions.exportMoodleXml(['q-0138', 'q-0139'])

@@ -16,7 +16,7 @@ import { delay } from './delay'
 import structures from './structures.json'
 import { MOCK_ACCOUNT, MOCK_INVITE_CODE, MOCK_TEACHER, seedQuestions } from './fixtures'
 import { buildMockMoodleXml } from './moodleXml'
-import { questionFromDraft } from './template'
+import { questionFromDraft, templateOutput } from './template'
 
 export interface MockOptions {
   latencyMs?: number
@@ -107,6 +107,12 @@ export function createMockServices({
       runId: `run-${id}`,
     })
     return id
+  }
+
+  const editable = (id: string): Record => {
+    const record = find(id)
+    if (!can(record.question.status, 'edit')) throw conflict(record.question.status)
+    return record
   }
 
   const transition = (id: string, action: QuestionAction, status: QuestionStatus): Question => {
@@ -236,9 +242,47 @@ export function createMockServices({
       },
       async updateStatement(id, statement) {
         await wait()
-        const record = find(id)
-        if (!can(record.question.status, 'edit')) throw conflict(record.question.status)
+        const record = editable(id)
         record.question = { ...record.question, statement }
+        return structuredClone(record.question)
+      },
+      async updateSolution(id, code) {
+        await wait()
+        const record = editable(id)
+        // The mock compiles nothing; a program without main is the refusal it can tell.
+        if (!/\bmain\s*\(/.test(code)) {
+          throw new HttpError(422, 'A solução não compila: falta a função main.')
+        }
+        record.question = { ...record.question, solution: code }
+        return structuredClone(record.question)
+      },
+      async updateTestCaseInput(id, caseId, input) {
+        await wait()
+        const record = editable(id)
+        const output = templateOutput(input)
+        record.question = {
+          ...record.question,
+          testCases: record.question.testCases.map((testCase) =>
+            testCase.id === caseId
+              ? { ...testCase, input, expectedOutput: output, actualOutput: output, passed: true }
+              : testCase,
+          ),
+        }
+        return structuredClone(record.question)
+      },
+      async removeTestCase(id, caseId) {
+        await wait()
+        const record = editable(id)
+        const { testCases } = record.question
+        if (testCases.length === 1) {
+          throw new HttpError(409, 'A questão precisa de pelo menos um caso de teste.')
+        }
+        const remaining = testCases.filter((testCase) => testCase.id !== caseId)
+        record.question = {
+          ...record.question,
+          testCases: remaining,
+          testCaseCount: remaining.length,
+        }
         return structuredClone(record.question)
       },
       async exportMoodleXml(ids) {

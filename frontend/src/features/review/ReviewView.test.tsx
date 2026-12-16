@@ -166,7 +166,7 @@ describe('ReviewView', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Saída obtida', 'Resultado'])
+    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Saída obtida', 'Resultado', 'Ações'])
     expect(
       within(table).getByRole('img', { name: 'Vem da execução da solução' }),
     ).toBeInTheDocument()
@@ -333,7 +333,7 @@ describe('ReviewView', () => {
     const user = userEvent.setup()
     const { services } = renderReview(seed('q-0142'))
     const update = vi.spyOn(services.questions, 'updateStatement')
-    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.click(screen.getByRole('button', { name: 'Editar enunciado' }))
     const text = screen.getByRole('textbox', { name: /Texto do enunciado/ })
     await user.clear(text)
     await user.type(text, 'Novo enunciado')
@@ -352,7 +352,7 @@ describe('ReviewView', () => {
       updateStatement: () => Promise.reject(new HttpError(422, 'O enunciado é obrigatório.')),
     })
     renderReview(seed('q-0142'), '/questoes/x', services)
-    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.click(screen.getByRole('button', { name: 'Editar enunciado' }))
     const text = screen.getByRole('textbox', { name: /Texto do enunciado/ })
     await user.clear(text)
     await user.type(text, 'Novo enunciado')
@@ -368,7 +368,7 @@ describe('ReviewView', () => {
   it('cancela a edição sem salvar', async () => {
     const user = userEvent.setup()
     renderReview(seed('q-0142'))
-    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.click(screen.getByRole('button', { name: 'Editar enunciado' }))
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('textbox')).toBeNull()
   })
@@ -384,12 +384,10 @@ describe('ReviewView', () => {
     const user = userEvent.setup()
     const question = seed('q-0142')
     const { router } = renderReview(question)
-    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.click(screen.getByRole('button', { name: 'Editar enunciado' }))
     await user.type(screen.getByRole('textbox', { name: /Texto do enunciado/ }), ' Extra.')
     await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Descartar as alterações no enunciado?',
-    })
+    const dialog = await screen.findByRole('dialog', { name: 'Descartar as alterações?' })
     await user.click(within(dialog).getByRole('button', { name: 'Continuar editando' }))
     expect(router.state.location.pathname).toBe('/questoes/x')
     expect(screen.getByRole('textbox', { name: /Texto do enunciado/ })).toHaveValue(
@@ -403,7 +401,7 @@ describe('ReviewView', () => {
   it('sai sem perguntar quando o enunciado não mudou', async () => {
     const user = userEvent.setup()
     const { router } = renderReview(seed('q-0142'))
-    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.click(screen.getByRole('button', { name: 'Editar enunciado' }))
     await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
     expect(router.state.location.pathname).toBe('/biblioteca')
   })
@@ -425,6 +423,101 @@ describe('ReviewView', () => {
 
   it('não tem violações sérias de acessibilidade', async () => {
     const { container } = renderReview(seed('q-0142'))
+    expect(await blockingViolations(container)).toEqual([])
+  })
+})
+
+describe('ReviewView: edição da solução e dos casos', () => {
+  it('edita a solução avisando que as saídas serão recalculadas', async () => {
+    const user = userEvent.setup()
+    const question = seed('q-0142')
+    const { services } = renderReview(question)
+    const update = vi.spyOn(services.questions, 'updateSolution')
+    await user.click(screen.getByRole('button', { name: 'Editar solução' }))
+    const code = screen.getByRole('textbox', { name: /Código da solução/ })
+    expect(code).toHaveValue(question.solution)
+    expect(code).toHaveAccessibleDescription(/As saídas esperadas passam a ser o que ela imprimir/)
+    await user.type(code, '// revisada')
+    await user.click(screen.getByRole('button', { name: 'Salvar e recalcular' }))
+    expect(update).toHaveBeenCalledWith('q-0142', `${question.solution ?? ''}// revisada`)
+    expect(await screen.findByText('Solução salva')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /Código da solução/ })).toBeNull()
+  })
+
+  it('mostra o motivo ao lado do código quando o servidor recusa a solução', async () => {
+    const user = userEvent.setup()
+    const services = withQuestions({
+      updateSolution: () =>
+        Promise.reject(new HttpError(422, "solucao.c:4: error: expected ';' before 'return'")),
+    })
+    renderReview(seed('q-0142'), '/questoes/x', services)
+    await user.click(screen.getByRole('button', { name: 'Editar solução' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar e recalcular' }))
+    expect(await screen.findByText('A solução não foi salva')).toBeInTheDocument()
+    expect(screen.getByText(/expected ';' before 'return'/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /Código da solução/ })).toBeInTheDocument()
+    expect(screen.queryByText('Dados inválidos')).toBeNull()
+  })
+
+  it('pede confirmação ao sair com a solução alterada e sem salvar', async () => {
+    const user = userEvent.setup()
+    const { router } = renderReview(seed('q-0142'))
+    await user.click(screen.getByRole('button', { name: 'Editar solução' }))
+    await user.type(screen.getByRole('textbox', { name: /Código da solução/ }), ' ')
+    await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    expect(await screen.findByRole('dialog', { name: 'Descartar as alterações?' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/questoes/x')
+  })
+
+  it('edita a entrada de um caso e pede a saída ao servidor', async () => {
+    const user = userEvent.setup()
+    const question = seed('q-0142')
+    const first = at(question.testCases, 0)
+    const { services } = renderReview(question, '/questoes/x?aba=testes')
+    const update = vi.spyOn(services.questions, 'updateTestCaseInput')
+    await user.click(screen.getByRole('button', { name: 'Editar a entrada do caso 1' }))
+    const input = screen.getByRole('textbox', { name: 'Entrada do caso 1' })
+    expect(input).toHaveValue(first.input)
+    expect(input).toHaveAccessibleDescription('A saída esperada é recalculada ao salvar.')
+    await user.clear(input)
+    await user.type(input, '2024')
+    await user.click(screen.getByRole('button', { name: 'Salvar caso' }))
+    expect(update).toHaveBeenCalledWith('q-0142', first.id, '2024')
+    expect(await screen.findByText('Caso salvo')).toBeInTheDocument()
+  })
+
+  it('remove um caso depois de confirmar', async () => {
+    const user = userEvent.setup()
+    const question = seed('q-0142')
+    const { services } = renderReview(question, '/questoes/x?aba=testes')
+    const remove = vi.spyOn(services.questions, 'removeTestCase')
+    await user.click(screen.getByRole('button', { name: 'Remover o caso 2' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Remover o caso 2?' })
+    expect(dialog).toHaveAccessibleDescription(
+      `A questão fica com ${String(question.testCases.length - 1)} casos de teste.`,
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'Remover caso' }))
+    expect(remove).toHaveBeenCalledWith('q-0142', at(question.testCases, 1).id)
+    expect(await screen.findByText('Caso removido')).toBeInTheDocument()
+  })
+
+  it('não deixa remover o último caso', () => {
+    const base = seed('q-0142')
+    renderReview({ ...base, testCases: [at(base.testCases, 0)] }, '/questoes/x?aba=testes')
+    expect(screen.getByRole('button', { name: 'Remover o caso 1' })).toBeDisabled()
+  })
+
+  it('não oferece edição numa questão aprovada', async () => {
+    const user = userEvent.setup()
+    renderReview(seed('q-0138'))
+    expect(screen.queryByRole('button', { name: 'Editar solução' })).toBeNull()
+    await user.click(screen.getByRole('tab', { name: /Casos de teste/ }))
+    expect(screen.queryByRole('button', { name: /Editar a entrada/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Remover o caso/ })).toBeNull()
+  })
+
+  it('a tela com os controles de edição continua sem violações de acessibilidade', async () => {
+    const { container } = renderReview(seed('q-0142'), '/questoes/x?aba=testes')
     expect(await blockingViolations(container)).toEqual([])
   })
 })

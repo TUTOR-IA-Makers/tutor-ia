@@ -1,4 +1,6 @@
 .scroller {
+  /* Holds the visually hidden header text, which is absolute, inside the scroll. */
+  position: relative;
   overflow-x: auto;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-panel);
@@ -118,5 +120,26 @@
 .summary {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.rowActions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.rowButtons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.caseEditor {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 16rem;
+}
+
+.inputEditor {
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
 }

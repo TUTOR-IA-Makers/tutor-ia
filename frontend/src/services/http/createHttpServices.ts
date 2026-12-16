@@ -67,6 +67,14 @@ export function createHttpServices({
         toQuestion(
           await api.patch(ENDPOINTS.statement(id), questionDto, { body: fromStatement(statement) }),
         ),
+      updateSolution: async (id, code) =>
+        toQuestion(await api.patch(ENDPOINTS.solution(id), questionDto, { body: { code } })),
+      updateTestCaseInput: async (id, caseId, input) =>
+        toQuestion(
+          await api.patch(ENDPOINTS.testCase(id, caseId), questionDto, { body: { input } }),
+        ),
+      removeTestCase: async (id, caseId) =>
+        toQuestion(await api.delete(ENDPOINTS.testCase(id, caseId), questionDto)),
       exportMoodleXml: (ids) =>
         api.download(ENDPOINTS.moodleExport, 'questoes_milani.xml', {
           method: 'POST',

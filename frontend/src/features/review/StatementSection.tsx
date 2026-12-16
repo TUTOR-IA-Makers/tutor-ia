@@ -1,10 +1,11 @@
-import { Pencil, TriangleAlert } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Dialog, Field, Textarea } from '@/components/ui'
+import { Button, Field, Textarea } from '@/components/ui'
 import type { Statement, TestCase } from '@/domain'
 import { SampleGrid } from './SampleGrid'
-import { useLeaveGuard } from './useLeaveGuard'
+import { useUnsavedChanges } from './unsavedChanges'
 import typography from '@/styles/typography.module.css'
+import editor from './editor.module.css'
 import styles from './StatementSection.module.css'
 
 export interface StatementSectionProps {
@@ -29,11 +30,11 @@ export function StatementSection({
     (draft.text !== statement.text ||
       draft.input !== statement.input ||
       draft.output !== statement.output)
-  const leave = useLeaveGuard(changed)
+  useUnsavedChanges('statement', changed)
 
   return (
     <section className={styles.section} aria-labelledby="statement-title">
-      <header className={styles.header}>
+      <header className={editor.header}>
         <h2 id="statement-title" className={typography.sectionTitle}>
           Descrição
         </h2>
@@ -44,13 +45,13 @@ export function StatementSection({
               setDraft(statement)
             }}
           >
-            Editar
+            Editar enunciado
           </Button>
         )}
       </header>
       {draft ? (
         <form
-          className={styles.editor}
+          className={editor.editor}
           onSubmit={(event) => {
             event.preventDefault()
             onSave(draft, () => {
@@ -94,7 +95,7 @@ export function StatementSection({
               />
             )}
           </Field>
-          <div className={styles.editorActions}>
+          <div className={editor.actions}>
             <Button
               onClick={() => {
                 setDraft(null)
@@ -115,21 +116,6 @@ export function StatementSection({
       ) : (
         <StatementBody statement={statement} examples={testCases.slice(0, EXAMPLE_COUNT)} />
       )}
-      <Dialog
-        open={leave.state === 'blocked'}
-        onClose={() => leave.reset?.()}
-        icon={TriangleAlert}
-        title="Descartar as alterações no enunciado?"
-        description="Você editou o enunciado e ainda não salvou."
-        footer={
-          <>
-            <Button onClick={() => leave.reset?.()}>Continuar editando</Button>
-            <Button variant="danger" onClick={() => leave.proceed?.()}>
-              Descartar e sair
-            </Button>
-          </>
-        }
-      />
     </section>
   )
 }

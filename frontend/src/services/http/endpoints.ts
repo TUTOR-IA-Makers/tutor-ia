@@ -15,6 +15,9 @@ export const ENDPOINTS = {
   regenerate: (id: string) => `/questions/${segment(id)}/regenerate`,
   resume: (id: string) => `/questions/${segment(id)}/resume`,
   statement: (id: string) => `/questions/${segment(id)}/statement`,
+  solution: (id: string) => `/questions/${segment(id)}/solution`,
+  testCase: (id: string, caseId: string) =>
+    `/questions/${segment(id)}/test-cases/${segment(caseId)}`,
   moodleExport: '/exports/moodle',
   session: '/session',
   logout: '/session/logout',

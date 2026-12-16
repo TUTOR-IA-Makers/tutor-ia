@@ -14,6 +14,7 @@ import { ReviewSidebar } from './ReviewSidebar'
 import { SolutionSection } from './SolutionSection'
 import { StatementSection } from './StatementSection'
 import { TestCasesTable } from './TestCasesTable'
+import { UnsavedChangesGuard } from './UnsavedChangesGuard'
 import { useReviewTab } from './useReviewTab'
 import styles from './ReviewView.module.css'
 
@@ -31,59 +32,66 @@ export function ReviewView({ question }: ReviewViewProps) {
   // Older questions carry no rules, but the backend may still have checked the
   // default prohibitions; show the section when either exists.
   const hasRules = hasStructureRules(question.structures) || question.constraints.length > 0
+  const editable = can(question.status, 'edit')
 
   return (
-    <div className={styles.page}>
-      <PageHeader
-        crumbs={[
-          { label: 'Biblioteca', to: '/biblioteca' },
-          {
-            label: contentLabel(question.contentId),
-            to: `/biblioteca?${filtersToParams({ ...EMPTY_FILTERS, contentIds: [question.contentId] }).toString()}`,
-          },
-          { label: question.title },
-        ]}
-        title={question.title}
-      />
-      <div className={styles.layout}>
-        <div className={styles.main}>
-          <Tabs value={tab} onChange={select}>
-            <TabList label="Seções da questão">
-              <Tab value="enunciado">Enunciado e solução</Tab>
-              <Tab value="testes" badge={question.testCases.length}>
-                Casos de teste
-              </Tab>
-            </TabList>
-            <TabPanel value="enunciado">
-              <div className={styles.stack}>
-                <StatementSection
-                  statement={question.statement}
-                  testCases={question.testCases}
-                  editable={can(question.status, 'edit')}
-                  saving={updateStatement.isPending}
-                  onSave={(statement, onSaved) => {
-                    updateStatement.mutate(statement, { onSuccess: onSaved })
-                  }}
-                />
-                <SolutionSection question={question} />
-              </div>
-            </TabPanel>
-            <TabPanel value="testes">
-              <div className={styles.stack}>
-                <TestCasesTable questionId={question.id} testCases={question.testCases} />
-                {hasRules && (
-                  <ConstraintsList
-                    structures={question.structures}
-                    checks={question.constraints}
-                    labels={labels}
+    <UnsavedChangesGuard>
+      <div className={styles.page}>
+        <PageHeader
+          crumbs={[
+            { label: 'Biblioteca', to: '/biblioteca' },
+            {
+              label: contentLabel(question.contentId),
+              to: `/biblioteca?${filtersToParams({ ...EMPTY_FILTERS, contentIds: [question.contentId] }).toString()}`,
+            },
+            { label: question.title },
+          ]}
+          title={question.title}
+        />
+        <div className={styles.layout}>
+          <div className={styles.main}>
+            <Tabs value={tab} onChange={select}>
+              <TabList label="Seções da questão">
+                <Tab value="enunciado">Enunciado e solução</Tab>
+                <Tab value="testes" badge={question.testCases.length}>
+                  Casos de teste
+                </Tab>
+              </TabList>
+              <TabPanel value="enunciado">
+                <div className={styles.stack}>
+                  <StatementSection
+                    statement={question.statement}
+                    testCases={question.testCases}
+                    editable={editable}
+                    saving={updateStatement.isPending}
+                    onSave={(statement, onSaved) => {
+                      updateStatement.mutate(statement, { onSuccess: onSaved })
+                    }}
                   />
-                )}
-              </div>
-            </TabPanel>
-          </Tabs>
+                  <SolutionSection question={question} editable={editable} />
+                </div>
+              </TabPanel>
+              <TabPanel value="testes">
+                <div className={styles.stack}>
+                  <TestCasesTable
+                    questionId={question.id}
+                    testCases={question.testCases}
+                    editable={editable}
+                  />
+                  {hasRules && (
+                    <ConstraintsList
+                      structures={question.structures}
+                      checks={question.constraints}
+                      labels={labels}
+                    />
+                  )}
+                </div>
+              </TabPanel>
+            </Tabs>
+          </div>
+          <ReviewSidebar question={question} />
         </div>
-        <ReviewSidebar question={question} />
       </div>
-    </div>
+    </UnsavedChangesGuard>
   )
 }

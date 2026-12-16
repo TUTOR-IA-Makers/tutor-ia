@@ -41,6 +41,12 @@ export interface QuestionsService {
   removeMany(ids: readonly string[]): Promise<void>
   resume(id: string): Promise<Generation>
   updateStatement(id: string, statement: Statement): Promise<Question>
+  /** Refused (422) unless the code compiles, keeps the scope and finishes; the outputs are rerun. */
+  updateSolution(id: string, code: string): Promise<Question>
+  /** The case's expected output is recomputed by running the solution on the new input. */
+  updateTestCaseInput(id: string, caseId: string, input: string): Promise<Question>
+  /** Refused (409) for the question's last case. */
+  removeTestCase(id: string, caseId: string): Promise<Question>
   exportMoodleXml(ids: readonly string[]): Promise<ExportedFile>
 }
 

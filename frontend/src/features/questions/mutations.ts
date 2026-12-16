@@ -161,6 +161,63 @@ export function useUpdateStatement(id: string) {
   })
 }
 
+// A 422 here is the server refusing the edit (the code does not compile, breaks
+// the scope or does not finish): the editor shows why next to the code instead
+// of a toast that would hide the compiler message.
+function useOnEditError(id: string) {
+  const onError = useOnError(id)
+  return (error: unknown) => {
+    if (!isHttpStatus(error, 422)) onError(error)
+  }
+}
+
+export function useUpdateSolution(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: (code: string) => questions.updateSolution(id, code),
+    onSuccess: (question) => {
+      storeQuestion(client, question)
+      toast.show({
+        tone: 'success',
+        title: 'Solução salva',
+        description: 'As saídas esperadas foram recalculadas com a nova solução.',
+      })
+    },
+    onError: useOnEditError(id),
+  })
+}
+
+export function useUpdateTestCaseInput(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: ({ caseId, input }: { caseId: string; input: string }) =>
+      questions.updateTestCaseInput(id, caseId, input),
+    onSuccess: (question) => {
+      storeQuestion(client, question)
+      toast.show({ tone: 'success', title: 'Caso salvo', description: 'A saída foi recalculada.' })
+    },
+    onError: useOnEditError(id),
+  })
+}
+
+export function useRemoveTestCase(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: (caseId: string) => questions.removeTestCase(id, caseId),
+    onSuccess: (question) => {
+      storeQuestion(client, question)
+      toast.show({ tone: 'info', title: 'Caso removido' })
+    },
+    onError: useOnError(id),
+  })
+}
+
 export function useExportMoodleXml() {
   const { questions } = useServices()
   return useMutation({

@@ -7,8 +7,11 @@ export {
   useExportMoodleXml,
   useRegenerateQuestion,
   useRejectQuestion,
+  useRemoveTestCase,
   useResumeGeneration,
+  useUpdateSolution,
   useUpdateStatement,
+  useUpdateTestCaseInput,
 } from './mutations'
 export {
   GENERATION_POLL_MS,
