@@ -7,9 +7,10 @@ CodeRunner.
 As saídas esperadas não vêm de um modelo de linguagem: a solução é compilada com
 `gcc` e executada com cada entrada, e o `stdout` real vira a saída esperada.
 
-> **Estado em 30/09.** Hoje é uma API local, sem interface, banco de dados nem
-> autenticação. Até 30/11 a equipe vai transformá-la num produto usável por um
-> professor — ver o [roadmap](docs/product/roadmap.md).
+> **Estado em 15/12.** O professor usa pela interface web: entra com convite,
+> gera, revisa e edita, aprova e baixa o XML para o Moodle
+> ([guia do professor](docs/guides/teacher-guide.md)). O que falta está no
+> [roadmap](docs/product/roadmap.md).
 
 **Documentação:** <https://tutor-ia-makers.github.io/tutor-ia/> (ou `make docs`
 para ler localmente).

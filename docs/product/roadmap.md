@@ -75,7 +75,7 @@ Todos <span class="ce-badge ce-status--planned">Planejados</span>, menos o G2-1 
 | Editar exige mexer nos arquivos em `var/runs/` | **G3-3** editar enunciado, solução ou casos; editar a solução reexecuta compilação, verificação e saídas esperadas (S4) | Saída esperada nunca é digitada nem herdada — sempre recalculada |
 | Qualquer execução pode ser exportada | **G3-4** o exportador recusa o que não está `APROVADA` (S4) <span class="ce-badge ce-status--done">Implementado</span> em [`export_questions`](../architecture/pipeline.md#5-exportacao-moodle-xml) ([ADR-0024](../adr/0024-only-approved-questions-become-xml.md)) | Impossível levar para a turma algo que ninguém revisou |
 
-G3-1 e G3-4 <span class="ce-badge ce-status--done">Implementados</span> ([Ciclo de vida da questão](../architecture/question-lifecycle.md)); o resto <span class="ce-badge ce-status--planned">Planejado</span>. Aprovador ≠ solicitante e trilha de auditoria ficam fora (exigem papéis).
+G3-1 a G3-4 <span class="ce-badge ce-status--done">Implementados</span> ([Ciclo de vida da questão](../architecture/question-lifecycle.md)). Na interface, a edição e a aprovação ficam na tela de revisão ([Guia do professor](../guides/teacher-guide.md#4-revisar)). Aprovador ≠ solicitante e trilha de auditoria ficam fora (exigem papéis).
 
 ### Interface do professor {#interface-do-professor}
 
@@ -85,7 +85,7 @@ G3-1 e G3-4 <span class="ce-badge ce-status--done">Implementados</span> ([Ciclo 
 | Sem identidade visual de produto | **G5-1** nome, logo, paleta e tipografia; tokens num arquivo consumido pelo front (S0) · **G5-2** landing pública (S1) | — |
 | Pedido montado em JSON no `curl` | **G4-2** formulário · **G4-3** progresso da geração · **G4-4** estados de erro (S1) · **G4-5** tela de revisão · **G4-6** biblioteca · **G4-9** entrada por convite (S2) · **G4-7** edição inline · **G4-8** download com instruções (S3) · **G4-10** polimento e mobile (S4) | Um professor gera, revisa, aprova e baixa o XML sem terminal |
 
-G4-1, G5-1 e G5-2 <span class="ce-badge ce-status--wip">Em desenvolvimento</span>; o resto <span class="ce-badge ce-status--planned">Planejado</span>. A stack do front ainda não foi decidida.
+G4-1 a G4-9, G5-1 e G5-2 <span class="ce-badge ce-status--done">Implementados</span> em `frontend/` (React e Vite, servido pelo FastAPI); a escolha da stack não virou ADR. G4-10 <span class="ce-badge ce-status--wip">Em desenvolvimento</span>: as telas são testadas a 320 px sem rolagem horizontal e com axe; falta a revisão dos textos por alguém que não os escreveu.
 
 ### Acervo de referência {#acervo-de-referencia}
 
@@ -124,7 +124,7 @@ O sandbox Judge0 (FEAT-033) fica **fora do recorte**. É aceitável porque o có
 
 ### Documentação {#documentacao}
 
-**G9-1** documentação alinhada com a realidade (S4) · **G9-2** guia do professor, de uma página, testado com alguém de fora (S3) · **G9-3** ensaio geral em 25/11 a partir de um clone limpo (S4). Todos <span class="ce-badge ce-status--planned">Planejados</span>.
+**G9-1** documentação alinhada com a realidade (S4) · **G9-2** guia do professor, de uma página, testado com alguém de fora (S3) · **G9-3** ensaio geral em 25/11 a partir de um clone limpo (S4). G9-1 e G9-2 <span class="ce-badge ce-status--wip">Em desenvolvimento</span>: o [Guia do professor](../guides/teacher-guide.md) está escrito e falta o teste com alguém de fora; as seções acima ainda precisam de revisão área por área. G9-3 <span class="ce-badge ce-status--planned">Planejado</span>.
 
 ## Arquitetura esperada em 30/11 {#arquitetura-esperada-em-3011}
 
