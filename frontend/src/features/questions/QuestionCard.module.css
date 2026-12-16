@@ -46,6 +46,19 @@
   gap: var(--space-2);
 }
 
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.date {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
 .content {
   color: var(--color-primary);
   font-family: var(--font-card);

@@ -135,3 +135,9 @@
     gap: var(--space-0);
   }
 }
+
+.date {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}

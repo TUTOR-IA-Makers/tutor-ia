@@ -1,6 +1,6 @@
 import type { QuestionStatus, QuestionSummary } from './question'
 
-export type SortKey = 'status' | 'difficulty' | 'code'
+export type SortKey = 'status' | 'difficulty' | 'date'
 export type SortDirection = 'asc' | 'desc'
 export type LibraryViewMode = 'cards' | 'list'
 
@@ -12,7 +12,7 @@ export interface LibrarySort {
 const INITIAL_DIRECTION: Record<SortKey, SortDirection> = {
   status: 'asc',
   difficulty: 'asc',
-  code: 'desc',
+  date: 'desc',
 }
 
 export const DEFAULT_SORT: LibrarySort = { key: 'status', direction: 'asc' }
@@ -28,29 +28,28 @@ const STATUS_ORDER: readonly QuestionStatus[] = [
 const URL_KEY: Record<SortKey, string> = {
   status: 'status',
   difficulty: 'dificuldade',
-  code: 'codigo',
+  date: 'data',
 }
 
 function isDirection(value: unknown): value is SortDirection {
   return value === 'asc' || value === 'desc'
 }
 
-function codeNumber(question: QuestionSummary): number {
-  const digits = /\d+/.exec(question.code)?.[0]
-  return digits ? Number(digits) : 0
+function byDate(a: QuestionSummary, b: QuestionSummary): number {
+  return Date.parse(a.createdAt) - Date.parse(b.createdAt)
 }
 
 function byNewest(a: QuestionSummary, b: QuestionSummary): number {
-  return codeNumber(b) - codeNumber(a)
+  return byDate(b, a) || b.code.localeCompare(a.code)
 }
 
 function compare(key: SortKey, a: QuestionSummary, b: QuestionSummary): number {
   if (key === 'status') return STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)
   if (key === 'difficulty') return a.difficulty.min - b.difficulty.min
-  return codeNumber(a) - codeNumber(b)
+  return byDate(a, b)
 }
 
-/** Ties always fall back to the newest code first, whatever the direction, so
+/** Ties always fall back to the newest question first, whatever the direction, so
  * the most recent question of a group is the one on top. */
 export function sortQuestions(
   questions: readonly QuestionSummary[],

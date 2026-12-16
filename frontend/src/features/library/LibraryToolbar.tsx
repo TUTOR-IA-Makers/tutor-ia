@@ -1,9 +1,9 @@
 import {
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   CircleCheck,
   Gauge,
-  Hash,
   LayoutGrid,
   Rows3,
   SquareCheck,
@@ -19,7 +19,7 @@ import styles from './LibraryToolbar.module.css'
 const SORTS: readonly { key: SortKey; label: string; icon: LucideIcon }[] = [
   { key: 'status', label: 'Status', icon: CircleCheck },
   { key: 'difficulty', label: 'Dificuldade', icon: Gauge },
-  { key: 'code', label: 'Código', icon: Hash },
+  { key: 'date', label: 'Data', icon: CalendarDays },
 ]
 
 const VIEWS: readonly { value: LibraryViewMode; label: string; icon: LucideIcon }[] = [

@@ -1,5 +1,6 @@
 import {
   GENERATION_STEPS,
+  facetCounts,
   matchesFilters,
   type Generation,
   type Question,
@@ -41,8 +42,9 @@ export const MOCK_INTERRUPTED_REASON =
 const SEEDED_PROGRESS = 2
 
 function toSummary(question: Question): QuestionSummary {
-  const { id, code, title, description, contentId, difficulty, status, testCaseCount } = question
-  return { id, code, title, description, contentId, difficulty, status, testCaseCount }
+  const { id, code, title, description, contentId, difficulty, status, testCaseCount, createdAt } =
+    question
+  return { id, code, title, description, contentId, difficulty, status, testCaseCount, createdAt }
 }
 
 // The same detail for every refusal, so the mock behaves like the backend we
@@ -102,7 +104,7 @@ export function createMockServices({
     const code = `#${String(sequence).padStart(4, '0')}`
     const id = `q-${String(sequence).padStart(4, '0')}`
     store.set(id, {
-      question: questionFromDraft(id, code, draft),
+      question: questionFromDraft(id, code, draft, new Date(now()).toISOString()),
       startedAt: now(),
       runId: `run-${id}`,
     })
@@ -152,9 +154,12 @@ export function createMockServices({
     questions: {
       async list(filters, options) {
         await wait(options?.signal)
-        return [...store.values()]
-          .map((record) => toSummary(settle(record).question))
-          .filter((question) => matchesFilters(question, filters))
+        const all = [...store.values()].map((record) => toSummary(settle(record).question))
+        return {
+          items: all.filter((question) => matchesFilters(question, filters)),
+          counts: facetCounts(all, filters),
+          libraryTotal: all.length,
+        }
       },
       async get(id, options) {
         await wait(options?.signal)

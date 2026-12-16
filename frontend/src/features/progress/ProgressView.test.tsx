@@ -16,6 +16,7 @@ const summary = {
   difficulty: { min: 800, max: 900 },
   status: 'GERANDO' as const,
   testCaseCount: 4,
+  createdAt: '2026-11-24T12:00:00Z',
 }
 
 const draft: QuestionDraft = {

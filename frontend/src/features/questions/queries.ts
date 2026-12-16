@@ -14,7 +14,9 @@ export function useQuestionList(filters: LibraryFilters) {
     // A question can reach the library still generating; keep the cards moving
     // until none is, then stop asking.
     refetchInterval: (query) =>
-      query.state.data?.some(({ status }) => status === 'GERANDO') ? GENERATION_POLL_MS : false,
+      query.state.data?.items.some(({ status }) => status === 'GERANDO')
+        ? GENERATION_POLL_MS
+        : false,
   })
 }
 

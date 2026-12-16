@@ -1,7 +1,7 @@
 import { FilePlus2, Plus, SearchX } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button, EmptyState, LinkButton, LoadingState, PageHeader } from '@/components/ui'
-import { EMPTY_FILTERS, can, facetCounts, hasActiveFilters, sortQuestions } from '@/domain'
+import { can, hasActiveFilters, sortQuestions, type FacetCounts } from '@/domain'
 import { printPath } from '@/features/print'
 import { useQuestionList } from '@/features/questions'
 import { RequestErrorState } from '@/features/session'
@@ -16,16 +16,12 @@ import { useLibraryParams } from './useLibraryParams'
 import { useSelection } from './useSelection'
 import styles from './LibraryView.module.css'
 
+const NO_COUNTS: FacetCounts = { contentIds: {}, difficulties: {}, statuses: {} }
+
 export function LibraryView() {
   const { filters, update, clear, sort, toggleSort, view, setView } = useLibraryParams()
   const list = useQuestionList(filters)
-  // Without filters this is the same request as `list`, so it costs nothing extra.
-  const everything = useQuestionList(EMPTY_FILTERS)
-  const questions = useMemo(() => sortQuestions(list.data ?? [], sort), [list.data, sort])
-  const counts = useMemo(
-    () => facetCounts(everything.data ?? list.data ?? [], filters),
-    [everything.data, list.data, filters],
-  )
+  const questions = useMemo(() => sortQuestions(list.data?.items ?? [], sort), [list.data, sort])
   const selectableIds = useMemo(
     () => questions.filter(({ status }) => can(status, 'delete')).map(({ id }) => id),
     [questions],
@@ -64,7 +60,11 @@ export function LibraryView() {
       />
       <div className={styles.layout}>
         <aside className={styles.side} aria-label="Filtros">
-          <FilterSidebar filters={filters} counts={counts} onChange={update} />
+          <FilterSidebar
+            filters={filters}
+            counts={list.data?.counts ?? NO_COUNTS}
+            onChange={update}
+          />
         </aside>
         <section className={styles.results} aria-label="Resultados">
           <LibraryToolbar
@@ -75,7 +75,7 @@ export function LibraryView() {
             selecting={selecting}
             onSelecting={changeSelecting}
             shown={questions.length}
-            total={everything.data?.length ?? questions.length}
+            total={list.data?.libraryTotal ?? questions.length}
             ready={!list.isPending}
             filtered={filtered}
             onClearFilters={clear}

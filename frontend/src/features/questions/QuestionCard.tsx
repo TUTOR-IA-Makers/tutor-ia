@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Checkbox } from '@/components/ui'
 import { contentLabel, type QuestionSummary } from '@/domain'
 import { cx } from '@/lib/cx'
+import { formatDate } from '@/lib/formatDate'
 import { DifficultyMeter } from './DifficultyMeter'
 import { questionPath } from './paths'
 import { QuestionStatusIcon } from './QuestionStatusIcon'
@@ -41,7 +42,12 @@ export function QuestionCard({
       onClick={checkable ? () => onSelectedChange?.(!selected) : undefined}
     >
       <div className={styles.top}>
-        <span className={styles.content}>{contentLabel(question.contentId)}</span>
+        <span className={styles.meta}>
+          <span className={styles.content}>{contentLabel(question.contentId)}</span>
+          <time className={styles.date} dateTime={question.createdAt}>
+            {formatDate(question.createdAt)}
+          </time>
+        </span>
         <span className={styles.marks}>
           {checkable && (
             <Checkbox

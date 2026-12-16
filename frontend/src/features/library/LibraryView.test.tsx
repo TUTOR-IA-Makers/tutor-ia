@@ -7,8 +7,15 @@ import { saveFile } from '@/lib/dom'
 import { blockingViolations } from '@/test/axe'
 import { renderInRouter } from '@/test/render'
 import { createTestServices } from '@/test/render'
+import type { QuestionList } from '@/services'
 import { withQuestions } from '@/test/services'
 import { LibraryView } from './LibraryView'
+
+const EMPTY_LIST: QuestionList = {
+  items: [],
+  counts: { contentIds: {}, difficulties: {}, statuses: {} },
+  libraryTotal: 0,
+}
 
 vi.mock('@/lib/dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/dom')>()),
@@ -73,7 +80,7 @@ describe('LibraryView', () => {
   it('atualiza sozinha enquanto alguma questão está sendo gerada, e para depois', async () => {
     const base = createTestServices()
     const seeded = await base.questions.list(EMPTY_FILTERS)
-    const settled = seeded.map((question) => ({
+    const settled = seeded.items.map((question) => ({
       ...question,
       status: question.status === 'GERANDO' ? ('GERADA' as const) : question.status,
     }))
@@ -81,8 +88,8 @@ describe('LibraryView', () => {
     if (!first) throw new Error('the seed has no questions')
     const list = vi
       .fn()
-      .mockResolvedValueOnce([{ ...first, status: 'GERANDO' }, ...rest])
-      .mockResolvedValue(settled)
+      .mockResolvedValueOnce({ ...seeded, items: [{ ...first, status: 'GERANDO' }, ...rest] })
+      .mockResolvedValue({ ...seeded, items: settled })
     await renderLibrary('/biblioteca', withQuestions({ list }, base))
 
     await waitFor(
@@ -147,7 +154,7 @@ describe('LibraryView', () => {
       expect(buttons.map((button) => button.textContent)).toEqual([
         'Status, crescente',
         'Dificuldade',
-        'Código',
+        'Data',
       ])
       expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
         'true',
@@ -155,8 +162,8 @@ describe('LibraryView', () => {
         'false',
       ])
 
-      await user.click(within(group).getByRole('button', { name: 'Código' }))
-      expect(within(group).getByRole('button', { name: /^Código/ })).toHaveAttribute(
+      await user.click(within(group).getByRole('button', { name: 'Data' }))
+      expect(within(group).getByRole('button', { name: /^Data/ })).toHaveAttribute(
         'aria-pressed',
         'true',
       )
@@ -167,14 +174,14 @@ describe('LibraryView', () => {
       expect(titlesIn(screen.getByRole('list', { name: 'Questões' }))[0]).toBe(
         'Busca binária iterativa',
       )
-      expect(router.state.location.search).toBe('?ordem=codigo')
+      expect(router.state.location.search).toBe('?ordem=data')
 
-      await user.click(within(group).getByRole('button', { name: /^Código/ }))
-      expect(within(group).getByRole('button', { name: /^Código/ })).toHaveTextContent('crescente')
+      await user.click(within(group).getByRole('button', { name: /^Data/ }))
+      expect(within(group).getByRole('button', { name: /^Data/ })).toHaveTextContent('crescente')
       expect(titlesIn(screen.getByRole('list', { name: 'Questões' }))[0]).toBe(
         'Maior de três números',
       )
-      expect(router.state.location.search).toBe('?ordem=codigo&sentido=asc')
+      expect(router.state.location.search).toBe('?ordem=data&sentido=asc')
     })
 
     it('ordena por dificuldade e lê a ordem do endereço', async () => {
@@ -200,7 +207,7 @@ describe('LibraryView', () => {
   describe('modo de exibição', () => {
     it('alterna entre cards e lista, grava no endereço e mantém a ordenação', async () => {
       const user = userEvent.setup()
-      const { router } = await renderLibrary('/biblioteca?ordem=codigo')
+      const { router } = await renderLibrary('/biblioteca?ordem=data')
       const modes = screen.getByRole('group', { name: 'Modo de exibição' })
       expect(within(modes).getByRole('button', { name: 'Cards' })).toHaveAttribute(
         'aria-pressed',
@@ -213,11 +220,11 @@ describe('LibraryView', () => {
         'true',
       )
       expect(rowCodes()).toEqual(['#0144', '#0143', '#0142', '#0141', '#0140', '#0139', '#0138'])
-      expect(router.state.location.search).toBe('?ordem=codigo&modo=lista')
+      expect(router.state.location.search).toBe('?ordem=data&modo=lista')
 
       await user.click(within(modes).getByRole('button', { name: 'Cards' }))
       expect(screen.getByRole('list', { name: 'Questões' })).toBeInTheDocument()
-      expect(router.state.location.search).toBe('?ordem=codigo')
+      expect(router.state.location.search).toBe('?ordem=data')
     })
 
     it('na lista, os cabeçalhos ordenam em sincronia com a barra', async () => {
@@ -226,15 +233,15 @@ describe('LibraryView', () => {
       const table = screen.getByRole('table', { name: 'Questões' })
       const status = within(table).getByRole('columnheader', { name: 'Status' })
       expect(status).toHaveAttribute('aria-sort', 'ascending')
-      expect(within(table).getByRole('columnheader', { name: '#' })).not.toHaveAttribute(
+      expect(within(table).getByRole('columnheader', { name: 'Criada em' })).not.toHaveAttribute(
         'aria-sort',
       )
       expect(within(table).getByRole('columnheader', { name: 'Questão' })).not.toHaveAttribute(
         'aria-sort',
       )
 
-      await user.click(within(table).getByRole('button', { name: '#' }))
-      expect(within(table).getByRole('columnheader', { name: '#' })).toHaveAttribute(
+      await user.click(within(table).getByRole('button', { name: 'Criada em' }))
+      expect(within(table).getByRole('columnheader', { name: 'Criada em' })).toHaveAttribute(
         'aria-sort',
         'descending',
       )
@@ -242,15 +249,19 @@ describe('LibraryView', () => {
       expect(rowCodes()[0]).toBe('#0144')
       expect(
         within(screen.getByRole('group', { name: 'Ordenar por' })).getByRole('button', {
-          name: /^Código/,
+          name: /^Data/,
         }),
       ).toHaveAttribute('aria-pressed', 'true')
     })
 
-    it('na lista, mostra código, status, título com conteúdo e dificuldade', async () => {
+    it('na lista, mostra código, status, título com conteúdo, dificuldade e data', async () => {
       await renderLibrary('/biblioteca?modo=lista')
       const row = screen.getByRole('row', { name: /Maior de três números/ })
       expect(within(row).getByText('#0138')).toBeInTheDocument()
+      expect(within(row).getByText('03/11/2026')).toHaveAttribute(
+        'datetime',
+        '2026-11-03T14:10:00Z',
+      )
       expect(within(row).getByRole('img', { name: 'Aprovada' })).toBeInTheDocument()
       expect(within(row).getByText('Condicionais')).toBeInTheDocument()
       expect(within(row).getByRole('link', { name: 'Maior de três números' })).toHaveAttribute(
@@ -299,7 +310,7 @@ describe('LibraryView', () => {
 
   it('mostra estado vazio convidando a gerar a primeira questão', async () => {
     renderInRouter(<LibraryView />, '/biblioteca', {
-      services: withQuestions({ list: () => Promise.resolve([]) }),
+      services: withQuestions({ list: () => Promise.resolve(EMPTY_LIST) }),
     })
     expect(await screen.findByRole('link', { name: 'Gerar primeira questão' })).toHaveAttribute(
       'href',
@@ -309,9 +320,19 @@ describe('LibraryView', () => {
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).toBeNull()
   })
 
+  it('pede a lista e as contagens dos filtros numa requisição só', async () => {
+    const services = withQuestions({})
+    const list = vi.spyOn(services.questions, 'list')
+    await renderLibrary('/biblioteca?status=aprovada', services)
+    expect(list).toHaveBeenCalledTimes(1)
+    const filters = screen.getByRole('complementary', { name: 'Filtros' })
+    // The status group ignores its own choice: the other statuses still count.
+    expect(within(filters).getByRole('checkbox', { name: /Aguardando revisão, 2/ })).toBeVisible()
+  })
+
   it('explica a falha e permite tentar de novo', async () => {
     const user = userEvent.setup()
-    const list = vi.fn().mockRejectedValueOnce(new HttpError(500, '')).mockResolvedValue([])
+    const list = vi.fn().mockRejectedValueOnce(new HttpError(500, '')).mockResolvedValue(EMPTY_LIST)
     renderInRouter(<LibraryView />, '/biblioteca', { services: withQuestions({ list }) })
     expect(await screen.findByRole('alert')).toHaveTextContent('Erro no servidor')
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))

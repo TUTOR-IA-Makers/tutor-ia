@@ -4,6 +4,7 @@ export type {
   CatalogService,
   ExportedFile,
   Health,
+  QuestionList,
   QuestionsService,
   Services,
   SessionService,

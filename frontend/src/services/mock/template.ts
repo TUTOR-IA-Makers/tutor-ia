@@ -32,7 +32,12 @@ export function templateOutput(input: string): string {
   return Number(number) % 2 === 0 ? 'PAR' : 'IMPAR'
 }
 
-export function questionFromDraft(id: string, code: string, draft: QuestionDraft): Question {
+export function questionFromDraft(
+  id: string,
+  code: string,
+  draft: QuestionDraft,
+  createdAt: string,
+): Question {
   const testCases = Array.from({ length: draft.testCaseCount }, (_, index) => {
     const input = String(index * 7 + 2)
     const output = templateOutput(input)
@@ -54,6 +59,7 @@ export function questionFromDraft(id: string, code: string, draft: QuestionDraft
     difficulty: draft.difficulty,
     status: 'GERANDO',
     testCaseCount: draft.testCaseCount,
+    createdAt,
     statement: {
       text: 'Escreva um programa em C que leia um número inteiro e informe se ele é par ou ímpar.',
       input: 'Um número inteiro.',

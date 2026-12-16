@@ -19,6 +19,7 @@ function make(code: number, status: QuestionStatus, min = 1000): QuestionSummary
     difficulty: { min, max: min + 200 },
     status,
     testCaseCount: 5,
+    createdAt: new Date(Date.UTC(2026, 10, code)).toISOString(),
   }
 }
 
@@ -34,7 +35,7 @@ const sample = [
 const codes = (list: readonly QuestionSummary[]) => list.map(({ code }) => code)
 
 describe('sortQuestions', () => {
-  it('ordena por status (aprovada, aguardando, gerando, falhou, rejeitada) e desempata pelo código mais recente', () => {
+  it('ordena por status (aprovada, aguardando, gerando, falhou, rejeitada) e desempata pela mais recente', () => {
     expect(codes(sortQuestions(sample, DEFAULT_SORT))).toEqual([
       '#0006',
       '#0003',
@@ -45,7 +46,7 @@ describe('sortQuestions', () => {
     ])
   })
 
-  it('inverte o status mantendo o desempate pelo código decrescente', () => {
+  it('inverte o status mantendo o desempate pela mais recente', () => {
     expect(codes(sortQuestions(sample, { key: 'status', direction: 'desc' }))).toEqual([
       '#0001',
       '#0004',
@@ -68,8 +69,8 @@ describe('sortQuestions', () => {
     expect(codes(sortQuestions(sample, { key: 'difficulty', direction: 'desc' }))[0]).toBe('#0002')
   })
 
-  it('ordena pelo código, mais recente primeiro por padrão', () => {
-    expect(codes(sortQuestions(sample, { key: 'code', direction: 'desc' }))).toEqual([
+  it('ordena pela data de criação, mais recente primeiro por padrão', () => {
+    expect(codes(sortQuestions(sample, { key: 'date', direction: 'desc' }))).toEqual([
       '#0006',
       '#0005',
       '#0004',
@@ -77,20 +78,29 @@ describe('sortQuestions', () => {
       '#0002',
       '#0001',
     ])
-    expect(codes(sortQuestions(sample, { key: 'code', direction: 'asc' }))[0]).toBe('#0001')
+    expect(codes(sortQuestions(sample, { key: 'date', direction: 'asc' }))[0]).toBe('#0001')
+  })
+
+  it('usa a data, não o código, que no servidor é o id da execução', () => {
+    const older = { ...make(9, 'GERADA'), createdAt: '2026-11-01T08:00:00Z' }
+    const newer = { ...make(1, 'GERADA'), createdAt: '2026-11-01T09:00:00Z' }
+    expect(codes(sortQuestions([older, newer], { key: 'date', direction: 'desc' }))).toEqual([
+      '#0001',
+      '#0009',
+    ])
   })
 
   it('não altera a lista original', () => {
     const before = codes(sample)
-    sortQuestions(sample, { key: 'code', direction: 'asc' })
+    sortQuestions(sample, { key: 'date', direction: 'asc' })
     expect(codes(sample)).toEqual(before)
   })
 })
 
 describe('nextSort', () => {
   it('ativa um critério novo na direção inicial dele', () => {
-    expect(nextSort(DEFAULT_SORT, 'code')).toEqual({ key: 'code', direction: 'desc' })
-    expect(nextSort({ key: 'code', direction: 'desc' }, 'difficulty')).toEqual({
+    expect(nextSort(DEFAULT_SORT, 'date')).toEqual({ key: 'date', direction: 'desc' })
+    expect(nextSort({ key: 'date', direction: 'desc' }, 'difficulty')).toEqual({
       key: 'difficulty',
       direction: 'asc',
     })
@@ -109,9 +119,9 @@ describe('ordenação e modo na URL', () => {
   })
 
   it('escreve só o que foge do padrão e faz ida e volta', () => {
-    const code = sortToParams({ key: 'code', direction: 'desc' })
-    expect(code.toString()).toBe('ordem=codigo')
-    expect(parseSort(code)).toEqual({ key: 'code', direction: 'desc' })
+    const date = sortToParams({ key: 'date', direction: 'desc' })
+    expect(date.toString()).toBe('ordem=data')
+    expect(parseSort(date)).toEqual({ key: 'date', direction: 'desc' })
     const reversed = sortToParams({ key: 'difficulty', direction: 'desc' })
     expect(reversed.toString()).toBe('ordem=dificuldade&sentido=desc')
     expect(parseSort(reversed)).toEqual({ key: 'difficulty', direction: 'desc' })

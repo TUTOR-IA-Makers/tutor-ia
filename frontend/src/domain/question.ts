@@ -61,6 +61,8 @@ export interface QuestionSummary {
   difficulty: DifficultyRange
   status: QuestionStatus
   testCaseCount: number
+  /** ISO 8601, when the teacher asked for the question. */
+  createdAt: string
 }
 
 export interface Question extends QuestionSummary {

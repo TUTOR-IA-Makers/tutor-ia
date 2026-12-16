@@ -15,6 +15,7 @@ const question: QuestionSummary = {
   difficulty: { min: 1200, max: 1400 },
   status: 'GERADA',
   testCaseCount: 6,
+  createdAt: '2026-11-24T12:00:00Z',
 }
 
 describe('QuestionCard', () => {

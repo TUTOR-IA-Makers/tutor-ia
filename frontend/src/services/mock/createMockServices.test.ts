@@ -28,10 +28,13 @@ const draft: QuestionDraft = {
 describe('createMockServices', () => {
   it('lista as questões semeadas e aplica filtros', async () => {
     const { questions } = setup()
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(7)
     const approved = await questions.list({ ...EMPTY_FILTERS, statuses: ['APROVADA'] })
-    expect(approved.every((question) => question.status === 'APROVADA')).toBe(true)
-    expect(approved).toHaveLength(3)
+    expect(approved.items.every((question) => question.status === 'APROVADA')).toBe(true)
+    expect(approved.items).toHaveLength(3)
+    // Counts keep the whole library in view: the status group ignores its own choice.
+    expect(approved.libraryTotal).toBe(7)
+    expect(approved.counts.statuses).toMatchObject({ APROVADA: 3, GERADA: 2 })
   })
 
   it('devolve cópias para que a tela não altere o estado interno', async () => {
@@ -67,7 +70,7 @@ describe('createMockServices', () => {
     const { questions } = setup()
     await questions.remove('q-0138')
     await expect(questions.get('q-0138')).rejects.toMatchObject({ status: 404 })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(6)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(6)
 
     const { id } = await questions.create(draft)
     await expect(questions.remove(id)).rejects.toMatchObject({ status: 409 })
@@ -78,9 +81,9 @@ describe('createMockServices', () => {
     await expect(questions.removeMany(['q-0138', 'q-0143'])).rejects.toMatchObject({
       status: 409,
     })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(7)
     await questions.removeMany(['q-0138', 'q-0142'])
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(5)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(5)
   })
 
   it('informa a etapa em que a verificação falhou', async () => {

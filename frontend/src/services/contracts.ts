@@ -1,4 +1,5 @@
 import type {
+  FacetCounts,
   Generation,
   LibraryFilters,
   LoginCredentials,
@@ -25,8 +26,17 @@ export interface Health {
   version: string
 }
 
+/** One listing: the questions matching the filters, and what the filter sidebar counts. */
+export interface QuestionList {
+  items: QuestionSummary[]
+  /** Per option, how many questions it would show, keeping the other groups' choices. */
+  counts: FacetCounts
+  /** Every question of the teacher, whatever the filters. */
+  libraryTotal: number
+}
+
 export interface QuestionsService {
-  list(filters: LibraryFilters, options?: CallOptions): Promise<QuestionSummary[]>
+  list(filters: LibraryFilters, options?: CallOptions): Promise<QuestionList>
   get(id: string, options?: CallOptions): Promise<Question>
   create(draft: QuestionDraft): Promise<{ id: string }>
   generation(id: string, options?: CallOptions): Promise<Generation>

@@ -16,6 +16,7 @@ const summaryDto = {
   difficulty_max: 1400,
   status: 'GERADA',
   test_case_count: 1,
+  created_at: '2026-11-24T12:00:00Z',
 }
 
 const questionDto = {
@@ -58,7 +59,11 @@ function capture() {
         csrf: request.headers.get(CSRF_HEADER),
       })
       if (url.pathname === '/api/v1/questions' && request.method === 'GET') {
-        return HttpResponse.json({ items: [summaryDto] })
+        return HttpResponse.json({
+          items: [summaryDto],
+          facets: { content: { condicionais: 1 }, difficulty: { medio: 1 }, status: { GERADA: 1 } },
+          library_total: 4,
+        })
       }
       if (url.pathname.endsWith('/resume')) {
         return HttpResponse.json(
@@ -144,18 +149,27 @@ describe('createHttpServices', () => {
       path: '/api/v1/questions',
       search: '?q=ano&status=GERADA&status=APROVADA&page_size=100',
     })
-    expect(list).toEqual([
-      {
-        id: 'q-1',
-        code: '#0001',
-        title: 'Ano bissexto',
-        description: 'Calendário',
-        contentId: 'condicionais',
-        difficulty: { min: 1200, max: 1400 },
-        status: 'GERADA',
-        testCaseCount: 1,
+    expect(list).toEqual({
+      items: [
+        {
+          id: 'q-1',
+          code: '#0001',
+          title: 'Ano bissexto',
+          description: 'Calendário',
+          contentId: 'condicionais',
+          difficulty: { min: 1200, max: 1400 },
+          status: 'GERADA',
+          testCaseCount: 1,
+          createdAt: '2026-11-24T12:00:00Z',
+        },
+      ],
+      counts: {
+        contentIds: { condicionais: 1 },
+        difficulties: { medio: 1 },
+        statuses: { GERADA: 1 },
       },
-    ])
+      libraryTotal: 4,
+    })
   })
 
   it('busca a questão completa e converte casos e restrições', async () => {
@@ -360,7 +374,11 @@ describe('createHttpServices', () => {
     server.use(
       http.get('*/api/v2/questions', ({ request }) => {
         path = new URL(request.url).pathname
-        return HttpResponse.json({ items: [] })
+        return HttpResponse.json({
+          items: [],
+          facets: { content: {}, difficulty: {}, status: {} },
+          library_total: 0,
+        })
       }),
     )
     await createHttpServices({ baseUrl: '/api/v2', timeoutMs: 500 }).questions.list(EMPTY_FILTERS)

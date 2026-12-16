@@ -41,11 +41,19 @@ export function createHttpServices({
     },
     questions: {
       list: async (filters, options = {}) => {
-        const { items } = await api.get(ENDPOINTS.questions, questionListDto, {
+        const page = await api.get(ENDPOINTS.questions, questionListDto, {
           ...options,
           query: toQuery(filters),
         })
-        return items.map(toSummary)
+        return {
+          items: page.items.map(toSummary),
+          counts: {
+            contentIds: page.facets.content,
+            difficulties: page.facets.difficulty,
+            statuses: page.facets.status,
+          },
+          libraryTotal: page.library_total,
+        }
       },
       get: async (id, options = {}) =>
         toQuestion(await api.get(ENDPOINTS.question(id), questionDto, options)),

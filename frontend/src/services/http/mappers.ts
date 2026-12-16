@@ -22,6 +22,7 @@ export function toSummary(dto: QuestionSummaryDto): QuestionSummary {
     difficulty: { min: dto.difficulty_min, max: dto.difficulty_max },
     status: dto.status,
     testCaseCount: dto.test_case_count,
+    createdAt: dto.created_at,
   }
 }
 

@@ -4,6 +4,7 @@ import { Checkbox, Icon } from '@/components/ui'
 import { can, contentLabel, type LibrarySort, type QuestionSummary, type SortKey } from '@/domain'
 import { DifficultyMeter, questionPath, QuestionStatusIcon } from '@/features/questions'
 import { cx } from '@/lib/cx'
+import { formatDate } from '@/lib/formatDate'
 import styles from './QuestionTable.module.css'
 
 export interface QuestionTableProps {
@@ -57,9 +58,7 @@ export function QuestionTable({
       <table className={styles.table} aria-label="Questões">
         <thead>
           <tr>
-            <SortHeader sortKey="code" sort={sort} onSort={onSort}>
-              #
-            </SortHeader>
+            <th scope="col">#</th>
             {selecting && (
               <th scope="col" className={styles.narrow}>
                 <span className="visually-hidden">Seleção</span>
@@ -71,6 +70,9 @@ export function QuestionTable({
             <th scope="col">Questão</th>
             <SortHeader sortKey="difficulty" sort={sort} onSort={onSort}>
               Dificuldade
+            </SortHeader>
+            <SortHeader sortKey="date" sort={sort} onSort={onSort}>
+              Criada em
             </SortHeader>
           </tr>
         </thead>
@@ -133,6 +135,9 @@ export function QuestionTable({
                 </td>
                 <td>
                   <DifficultyMeter rating={question.difficulty.min} />
+                </td>
+                <td className={styles.date}>
+                  <time dateTime={question.createdAt}>{formatDate(question.createdAt)}</time>
                 </td>
               </tr>
             )

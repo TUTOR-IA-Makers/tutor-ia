@@ -17,6 +17,7 @@ const questions = [
     difficulty: { min: 1400, max: 1600 },
     status: 'GERADA' as const,
     testCaseCount: 6,
+    createdAt: '2026-11-24T12:00:00Z',
   },
 ]
 
