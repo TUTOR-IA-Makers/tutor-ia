@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 test('abre na landing pública com pedido de acesso e documentação', async ({ page }) => {
   await page.goto('/')
@@ -7,7 +7,7 @@ test('abre na landing pública com pedido de acesso e documentação', async ({ 
     'Menos tempo criando questões. Mais tempo ensinando.',
   )
   await expect(page.getByRole('link', { name: 'Pedir acesso' }).first()).toBeInViewport()
-  await expect(page.getByRole('link', { name: 'Ler a documentação' }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Documentação' }).first()).toHaveAttribute(
     'href',
     'https://tutor-ia-makers.github.io/tutor-ia/',
   )
@@ -67,13 +67,42 @@ test('build publica CSP restritiva e não gera erros de console', async ({ page 
   expect(errors).toEqual([])
 })
 
-for (const path of ['/', '/biblioteca', '/gerar', '/questoes/q-0142', '/ajuda']) {
+const horizontalOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+// Every screen, in each project: the mobile-320 one is the phone check of #79.
+const SCREENS = [
+  '/',
+  '/biblioteca',
+  '/biblioteca?modo=lista',
+  '/gerar',
+  '/questoes/q-0142',
+  '/questoes/q-0142?aba=testes',
+  '/questoes/q-0141',
+  '/questoes/q-0143',
+  '/ajuda',
+  '/entrar',
+  '/criar-conta',
+  '/nao-existe',
+]
+
+for (const path of SCREENS) {
   test(`sem rolagem horizontal em ${path}`, async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   })
 }
+
+test('sem rolagem horizontal com a solução e um caso em edição', async ({ page }) => {
+  // q-0142 is the interrupted one in the app's mock; q-0144 is waiting for review.
+  await page.goto('/questoes/q-0144')
+  await page.getByRole('button', { name: 'Editar solução' }).click()
+  await expect(page.getByRole('textbox', { name: /Código da solução/ })).toBeVisible()
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('tab', { name: /Casos de teste/ }).click()
+  await page.getByRole('button', { name: 'Editar a entrada do caso 1' }).click()
+  await expect(page.getByRole('textbox', { name: 'Entrada do caso 1' })).toBeVisible()
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+})
