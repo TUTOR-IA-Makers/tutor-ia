@@ -37,6 +37,15 @@
   width: 100%;
 }
 
+.iconOnly {
+  min-width: var(--size-control);
+  padding-inline: 0;
+}
+
+.lg.iconOnly {
+  min-width: var(--size-control-lg);
+}
+
 .primary {
   background: var(--color-primary);
   color: var(--color-on-fill);
