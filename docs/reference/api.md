@@ -449,7 +449,7 @@ A biblioteca do professor. Lista as questões criadas por [`POST /api/v1/questio
 curl "http://127.0.0.1:8000/api/v1/questions?axis=controle%20de%20fluxo&status=APROVADA&q=tarifa&page=1&page_size=20"
 ```
 
-Todos os parâmetros são opcionais e se combinam (uma questão precisa atender a todos):
+Todos os parâmetros são opcionais e se combinam (uma questão precisa atender a todos). `content`, `difficulty` e `status` podem se repetir, e a questão precisa atender a pelo menos um dos valores: `status=GERADA&status=APROVADA` lista as duas.
 
 | Parâmetro | Valores | Filtra por |
 | --- | --- | --- |
