@@ -18,7 +18,6 @@ import type {
   Section,
   Statement,
   StructureOption,
-  StructureRules,
   Submission,
   Teacher,
   Unit,

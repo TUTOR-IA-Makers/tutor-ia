@@ -65,7 +65,8 @@ describe('rotas da aplicação', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Configurar nova questão' }),
     ).toBeInTheDocument()
-    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    // The links wait for the session, so the nav appears after the page.
+    const nav = await screen.findByRole('navigation', { name: 'Principal' })
     expect(within(nav).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute(
       'aria-current',
       'true',

@@ -1,0 +1,151 @@
+.window {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  min-width: 0;
+  border: var(--border-width) solid var(--code-border);
+  border-radius: var(--radius-panel);
+  background: var(--code-bg);
+  color: var(--code-text);
+}
+
+.window:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--code-border);
+  background: var(--code-bg-raised);
+  font-size: var(--text-xs);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+}
+
+.meta {
+  flex: 1;
+  color: var(--code-comment);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-control-min);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--code-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--code-text);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--code-bg);
+}
+
+.action:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+  outline: none;
+}
+
+.surface {
+  display: flex;
+  height: var(--editor-height, 26rem);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-code);
+}
+
+.gutter {
+  display: grid;
+  flex: none;
+  align-content: start;
+  box-sizing: content-box;
+  min-width: 3ch;
+  overflow: hidden;
+  padding: var(--space-3);
+  border-right: var(--border-width) solid var(--code-border);
+  color: var(--code-comment);
+  text-align: right;
+  user-select: none;
+}
+
+.area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The two layers must agree to the pixel: same font, padding, wrapping and tab width. */
+.highlight,
+.input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  font: inherit;
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 4;
+}
+
+.highlight {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.line {
+  display: block;
+}
+
+.input {
+  overflow: auto;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--code-text);
+  outline: none;
+}
+
+.input::selection {
+  background: var(--code-border);
+  color: transparent;
+}
+
+.comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.preprocessor {
+  color: var(--code-preprocessor);
+}
+
+.keyword {
+  color: var(--code-keyword);
+}
+
+.string {
+  color: var(--code-string);
+}
+
+.number {
+  color: var(--code-number);
+}
