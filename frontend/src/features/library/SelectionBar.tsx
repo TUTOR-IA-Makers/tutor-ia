@@ -11,7 +11,7 @@ export interface SelectionBarProps {
   onExport: () => void
   onExportPdf: () => void
   onDelete: () => void
-  onClear: () => void
+  onCancel: () => void
 }
 
 export function SelectionBar({
@@ -22,42 +22,38 @@ export function SelectionBar({
   onExport,
   onExportPdf,
   onDelete,
-  onClear,
+  onCancel,
 }: SelectionBarProps) {
   return (
     <div className={styles.bar} role="region" aria-label="Questões selecionadas">
-      <p className={styles.text}>
+      <p className={styles.text} role="status">
         <strong>{selectedLabel(count)}</strong>
-        <span>
-          {approvedCount === 0
-            ? 'nenhuma aprovada para exportar'
-            : approvedCount === count
-              ? 'todas aprovadas'
-              : `${String(approvedCount)} aprovada${approvedCount === 1 ? '' : 's'} para exportar`}
-        </span>
+        {count > 0 && (
+          <span>
+            {approvedCount === 0
+              ? 'nenhuma aprovada para exportar'
+              : approvedCount === count
+                ? 'todas aprovadas'
+                : `${String(approvedCount)} aprovada${approvedCount === 1 ? '' : 's'} para exportar`}
+          </span>
+        )}
       </p>
       <div className={styles.actions}>
-        {!allSelected && (
-          <Button variant="ghost" onClick={onSelectAll}>
-            Selecionar todas
-          </Button>
-        )}
-        <Button variant="ghost" onClick={onClear}>
-          Limpar seleção
+        <Button variant="ghost" disabled={allSelected} onClick={onSelectAll}>
+          Selecionar todas
         </Button>
-        <Button variant="danger" icon={Trash2} onClick={onDelete}>
+        <Button variant="danger" icon={Trash2} disabled={count === 0} onClick={onDelete}>
           Excluir
         </Button>
-        {approvedCount > 0 && (
-          <>
-            <Button icon={FileText} onClick={onExportPdf}>
-              Exportar PDF
-            </Button>
-            <Button variant="accent" icon={Download} onClick={onExport}>
-              Exportar XML
-            </Button>
-          </>
-        )}
+        <Button icon={FileText} disabled={approvedCount === 0} onClick={onExportPdf}>
+          Exportar PDF
+        </Button>
+        <Button variant="accent" icon={Download} disabled={approvedCount === 0} onClick={onExport}>
+          Exportar XML
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
+          Cancelar
+        </Button>
       </div>
     </div>
   )

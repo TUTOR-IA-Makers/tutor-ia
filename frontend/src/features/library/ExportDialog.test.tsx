@@ -17,6 +17,7 @@ const questions = [
     difficulty: { min: 1400, max: 1600 },
     status: 'GERADA' as const,
     testCaseCount: 6,
+    createdAt: '2026-11-24T12:00:00Z',
   },
 ]
 
@@ -29,6 +30,10 @@ describe('ExportDialog', () => {
     await user.click(screen.getByText('Como importar no Moodle'))
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
       expect.arrayContaining([...MOODLE_IMPORT_STEPS]),
+    )
+    expect(screen.getByRole('link', { name: 'Guia de importação completo' })).toHaveAttribute(
+      'href',
+      'https://tutor-ia-makers.github.io/tutor-ia/guides/import-into-moodle/',
     )
   })
 

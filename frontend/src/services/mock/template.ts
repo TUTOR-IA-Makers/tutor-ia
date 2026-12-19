@@ -25,13 +25,25 @@ function titleFrom(draft: QuestionDraft): string {
   return `Questão de ${(contentById(draft.contentId)?.shortLabel ?? 'programação').toLowerCase()}`
 }
 
-export function questionFromDraft(id: string, code: string, draft: QuestionDraft): Question {
+/** What the template solution prints for an input: nothing when it is not a number. */
+export function templateOutput(input: string): string {
+  const number = input.trim()
+  if (!/^-?\d+$/.test(number)) return ''
+  return Number(number) % 2 === 0 ? 'PAR' : 'IMPAR'
+}
+
+export function questionFromDraft(
+  id: string,
+  code: string,
+  draft: QuestionDraft,
+  createdAt: string,
+): Question {
   const testCases = Array.from({ length: draft.testCaseCount }, (_, index) => {
-    const value = index * 7 + 2
-    const output = value % 2 === 0 ? 'PAR' : 'IMPAR'
+    const input = String(index * 7 + 2)
+    const output = templateOutput(input)
     return {
       id: `caso-${String(index + 1)}`,
-      input: String(value),
+      input,
       expectedOutput: output,
       actualOutput: output,
       passed: true,
@@ -47,6 +59,7 @@ export function questionFromDraft(id: string, code: string, draft: QuestionDraft
     difficulty: draft.difficulty,
     status: 'GERANDO',
     testCaseCount: draft.testCaseCount,
+    createdAt,
     statement: {
       text: 'Escreva um programa em C que leia um número inteiro e informe se ele é par ou ímpar.',
       input: 'Um número inteiro.',

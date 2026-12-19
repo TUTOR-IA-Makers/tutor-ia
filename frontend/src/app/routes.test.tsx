@@ -102,12 +102,9 @@ describe('rotas da aplicação', () => {
     const services = createMockServices({ latencyMs: 0, stepMs: 1000, now })
     const { router } = renderRoutes(routes, '/gerar', { services })
 
-    await user.selectOptions(
-      await screen.findByRole('combobox', { name: /Conteúdo de programação/ }),
-      'condicionais',
-    )
+    await user.click(await screen.findByRole('radio', { name: /Condicionais/ }))
     await user.click(
-      within(screen.getByRole('group', { name: 'Estruturas obrigatórias' })).getByRole('button', {
+      within(screen.getByRole('group', { name: 'Obrigatórias' })).getByRole('button', {
         name: 'if',
       }),
     )
@@ -130,6 +127,7 @@ describe('rotas da aplicação', () => {
     await waitFor(() => {
       expect(router.state.location.search).toBe('?estado=APROVADA')
     })
+    await user.click(await screen.findByRole('button', { name: 'Selecionar' }))
     expect(
       await screen.findByRole('checkbox', { name: 'Selecionar Par ou ímpar' }),
     ).toBeInTheDocument()

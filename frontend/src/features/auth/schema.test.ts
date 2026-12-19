@@ -10,8 +10,8 @@ import {
 const VALID_SIGNUP = {
   name: 'Ana Souza',
   email: 'ana@universidade.br',
-  password: 'algoritmos-em-c',
-  confirmPassword: 'algoritmos-em-c',
+  password: 'algoritmos-em-c1',
+  confirmPassword: 'algoritmos-em-c1',
   inviteCode: 'DEMO-2026',
 }
 
@@ -101,24 +101,32 @@ describe('signupSchema', () => {
   })
 
   it.each([
-    ['curta', 'abc12345', 'A senha precisa ter pelo menos 10 caracteres.'],
-    ['comum', 'qwertyuiop', 'Essa senha é muito comum. Escolha outra.'],
-    ['um caractere repetido', 'aaaaaaaaaaaa', 'Essa senha é muito comum. Escolha outra.'],
+    ['curta', 'abc1234!', 'A senha precisa ter pelo menos 10 caracteres.'],
+    ['sem número', 'algoritmos-em-c', 'A senha precisa ter pelo menos um número.'],
+    [
+      'sem caractere especial',
+      'algoritmos1',
+      'A senha precisa ter pelo menos um caractere especial.',
+    ],
+    [
+      'só com letra acentuada',
+      'programação1',
+      'A senha precisa ter pelo menos um caractere especial.',
+    ],
   ])('recusa senha %s', (_case, password, message) => {
     const result = signupSchema.safeParse({ ...VALID_SIGNUP, password, confirmPassword: password })
     expect(messages(result)).toContainEqual(['password', message])
   })
 
-  it('recusa senha igual ao e-mail', () => {
-    const password = 'ana.souza@universidade.br'
+  it('aceita senha igual ao e-mail quando ela cumpre as regras', () => {
+    const password = 'ana.souza1@universidade.br'
     const result = signupSchema.safeParse({
       ...VALID_SIGNUP,
       email: password,
       password,
       confirmPassword: password,
     })
-    const message = 'A senha não pode ser igual ao seu e-mail.'
-    expect(messages(result)).toContainEqual(['password', message])
+    expect(result.success).toBe(true)
   })
 
   it('exige a confirmação igual à senha', () => {
@@ -154,15 +162,15 @@ describe('signupSchema', () => {
 
 describe('passwordRequirements', () => {
   it('começa com tudo pendente', () => {
-    expect(passwordRequirements('', '').every(({ met }) => !met)).toBe(true)
+    expect(passwordRequirements('').every(({ met }) => !met)).toBe(true)
   })
 
   it('marca cada regra conforme a senha muda', () => {
-    const met = (password: string, email = 'ana@universidade.br') =>
-      Object.fromEntries(passwordRequirements(password, email).map(({ id, met }) => [id, met]))
-    expect(met('curta')).toEqual({ length: false, email: true, common: true })
-    expect(met('qwertyuiop')).toEqual({ length: true, email: true, common: false })
-    expect(met('ana@universidade.br')).toEqual({ length: true, email: false, common: true })
-    expect(met('algoritmos-em-c')).toEqual({ length: true, email: true, common: true })
+    const met = (password: string) =>
+      Object.fromEntries(passwordRequirements(password).map(({ id, met }) => [id, met]))
+    expect(met('curta')).toEqual({ length: false, digit: false, special: false })
+    expect(met('algoritmos1')).toEqual({ length: true, digit: true, special: false })
+    expect(met('algoritmos-em-c')).toEqual({ length: true, digit: false, special: true })
+    expect(met('algoritmos-em-c1')).toEqual({ length: true, digit: true, special: true })
   })
 })

@@ -1,0 +1,17 @@
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.success {
+  color: var(--color-accent);
+}
+
+.warning {
+  color: var(--color-warning);
+}
+
+.danger {
+  color: var(--color-danger);
+}

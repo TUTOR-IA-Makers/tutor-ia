@@ -16,36 +16,6 @@ const LOCAL_PART = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-
 const DOMAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
 const TOP_LEVEL = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/
 
-// Short on purpose: it catches the passwords people type first, not every
-// leaked one. The backend owns the real check.
-const COMMON_PASSWORDS = new Set([
-  '0123456789',
-  '1234567890',
-  '12345678910',
-  '1234554321',
-  '1q2w3e4r5t',
-  'abc1234567',
-  'abcdefghij',
-  'administrador',
-  'codeexpert',
-  'codeexpert1',
-  'codeexpert123',
-  'iloveyou123',
-  'milani',
-  'milani1234',
-  'milani12345',
-  'minhasenha',
-  'minhasenha123',
-  'password123',
-  'password1234',
-  'qwerty1234',
-  'qwerty12345',
-  'qwertyuiop',
-  'senha12345',
-  'senha123456',
-  'senhasenha',
-])
-
 export function hasControlCharacter(value: string): boolean {
   for (const char of value) {
     const code = char.codePointAt(0) ?? 0
@@ -66,50 +36,43 @@ export function isValidEmail(value: string): boolean {
   return labels.every((label) => DOMAIN_LABEL.test(label)) && TOP_LEVEL.test(top)
 }
 
-export function isCommonPassword(password: string): boolean {
-  const lowered = password.toLowerCase()
-  return COMMON_PASSWORDS.has(lowered) || /^(.)\1+$/.test(password)
+const DIGIT = /\p{N}/u
+// Anything that is not a letter, a number or whitespace counts as special, so
+// accented letters do not satisfy it and any symbol on any keyboard does.
+const SPECIAL = /[^\p{L}\p{N}\s]/u
+
+export function hasDigit(password: string): boolean {
+  return DIGIT.test(password)
 }
 
-function sameAsEmail(password: string, email: string): boolean {
-  const lowered = password.toLowerCase()
-  const local = email.split('@')[0] ?? ''
-  return lowered === email || (local.length > 0 && lowered === local)
+export function hasSpecialCharacter(password: string): boolean {
+  return SPECIAL.test(password)
 }
 
 function hasPasswordFields(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false
   const fields = value as Record<string, unknown>
-  return (
-    typeof fields.email === 'string' &&
-    typeof fields.password === 'string' &&
-    typeof fields.confirmPassword === 'string'
-  )
+  return typeof fields.password === 'string' && typeof fields.confirmPassword === 'string'
 }
 
 export interface PasswordRequirement {
-  id: 'length' | 'email' | 'common'
+  id: 'length' | 'digit' | 'special'
   label: string
   met: boolean
 }
 
-export function passwordRequirements(password: string, email: string): PasswordRequirement[] {
-  const normalized = email.trim().toLowerCase()
+export function passwordRequirements(password: string): PasswordRequirement[] {
   return [
     {
       id: 'length',
       label: `Entre ${String(PASSWORD_MIN)} e ${String(PASSWORD_MAX)} caracteres`,
       met: password.length >= PASSWORD_MIN && password.length <= PASSWORD_MAX,
     },
+    { id: 'digit', label: 'Pelo menos um número', met: hasDigit(password) },
     {
-      id: 'email',
-      label: 'Diferente do seu e-mail',
-      met: password.length > 0 && !sameAsEmail(password, normalized),
-    },
-    {
-      id: 'common',
-      label: 'Fora da lista de senhas mais comuns',
-      met: password.length > 0 && !isCommonPassword(password),
+      id: 'special',
+      label: 'Pelo menos um caractere especial',
+      met: hasSpecialCharacter(password),
     },
   ]
 }
@@ -159,7 +122,9 @@ export const signupSchema = z
           ctx.addIssue(`A senha precisa ter pelo menos ${String(PASSWORD_MIN)} caracteres.`)
         else if (value.length > PASSWORD_MAX)
           ctx.addIssue(`A senha pode ter até ${String(PASSWORD_MAX)} caracteres.`)
-        else if (isCommonPassword(value)) ctx.addIssue('Essa senha é muito comum. Escolha outra.')
+        else if (!hasDigit(value)) ctx.addIssue('A senha precisa ter pelo menos um número.')
+        else if (!hasSpecialCharacter(value))
+          ctx.addIssue('A senha precisa ter pelo menos um caractere especial.')
       }),
     ),
     confirmPassword: z.string(),
@@ -176,14 +141,6 @@ export const signupSchema = z
   .check(
     z.superRefine(
       (values, ctx) => {
-        if (values.password.length > 0 && sameAsEmail(values.password, values.email)) {
-          ctx.addIssue({
-            code: 'custom',
-            message: 'A senha não pode ser igual ao seu e-mail.',
-            path: ['password'],
-            input: values.password,
-          })
-        }
         if (values.confirmPassword.length === 0) {
           ctx.addIssue({
             code: 'custom',

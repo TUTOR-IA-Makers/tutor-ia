@@ -1,4 +1,5 @@
 import type {
+  FacetCounts,
   Generation,
   LibraryFilters,
   LoginCredentials,
@@ -8,7 +9,6 @@ import type {
   Registration,
   Statement,
   StructureOption,
-  StructureRules,
   Teacher,
 } from '@/domain'
 
@@ -26,18 +26,19 @@ export interface Health {
   version: string
 }
 
+/** One listing: the questions matching the filters, and what the filter sidebar counts. */
+export interface QuestionList {
+  items: QuestionSummary[]
+  /** Per option, how many questions it would show, keeping the other groups' choices. */
+  counts: FacetCounts
+  /** Every question of the teacher, whatever the filters. */
+  libraryTotal: number
+}
+
 export interface QuestionsService {
-  list(filters: LibraryFilters, options?: CallOptions): Promise<QuestionSummary[]>
+  list(filters: LibraryFilters, options?: CallOptions): Promise<QuestionList>
   get(id: string, options?: CallOptions): Promise<Question>
   create(draft: QuestionDraft): Promise<{ id: string }>
-  /** Several questions from one draft, each generated on its own; all or none are created. */
-  createBatch(draft: QuestionDraft, count: number): Promise<{ ids: string[] }>
-  /** The structures each question of a batch would get. Creates nothing. */
-  planBatch(
-    structures: StructureRules,
-    count: number,
-    options?: CallOptions,
-  ): Promise<StructureRules[]>
   generation(id: string, options?: CallOptions): Promise<Generation>
   /** Runs the solution again and fills each case's obtained output and result. */
   runTestCases(id: string): Promise<Question>
@@ -50,6 +51,12 @@ export interface QuestionsService {
   removeMany(ids: readonly string[]): Promise<void>
   resume(id: string): Promise<Generation>
   updateStatement(id: string, statement: Statement): Promise<Question>
+  /** Refused (422) unless the code compiles, keeps the scope and finishes; the outputs are rerun. */
+  updateSolution(id: string, code: string): Promise<Question>
+  /** The case's expected output is recomputed by running the solution on the new input. */
+  updateTestCaseInput(id: string, caseId: string, input: string): Promise<Question>
+  /** Refused (409) for the question's last case. */
+  removeTestCase(id: string, caseId: string): Promise<Question>
   exportMoodleXml(ids: readonly string[]): Promise<ExportedFile>
 }
 

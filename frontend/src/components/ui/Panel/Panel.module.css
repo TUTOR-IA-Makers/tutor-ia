@@ -36,7 +36,9 @@
 }
 
 .title {
+  font-family: var(--font-sans);
   font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
 }
 
 .description {

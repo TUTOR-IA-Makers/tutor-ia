@@ -1,0 +1,28 @@
+.summary {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.summary b {
+  color: var(--color-text);
+}
+
+.summary b.easy {
+  color: var(--color-accent-text);
+}
+
+.summary b.medium {
+  color: var(--status-warning-text);
+}
+
+.summary b.hard {
+  color: var(--color-danger);
+}
+
+.separator {
+  margin: 0 var(--space-2);
+  color: var(--color-border-control);
+}
