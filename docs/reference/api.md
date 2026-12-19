@@ -473,16 +473,25 @@ Todos os parâmetros são opcionais e se combinam (uma questão precisa atender 
       "difficulty_min": 1200,
       "difficulty_max": 1600,
       "status": "APROVADA",
-      "test_case_count": 5
+      "test_case_count": 5,
+      "created_at": "2026-11-05T14:22:33+00:00"
     }
   ],
   "total": 1,
   "page": 1,
-  "page_size": 20
+  "page_size": 20,
+  "facets": {
+    "content": { "condicionais": 1 },
+    "difficulty": { "facil": 1, "medio": 1 },
+    "status": { "APROVADA": 1 }
+  },
+  "library_total": 1
 }
 ```
 
 Cada item tem os campos de `questionSummaryDto` em `frontend/src/services/http/dto.ts`, os mesmos do início de [`GET /api/v1/questions/{id}`](#get-api-v1-question), que traz o resto. `title` é "Enunciado ainda não gerado" enquanto a etapa 1 não termina; `test_case_count` é o número de casos executados, ou o pedido no formulário antes da etapa 4. A ordem usa `meta.json → created_at`, desempatada pelo id, então duas páginas nunca repetem uma questão.
+
+`created_at` é o início da execução, em ISO 8601, o mesmo valor que a ordem usa. `facets` diz, por opção de cada filtro (conteúdo, faixa de dificuldade, estado), quantas questões ela mostraria: cada grupo ignora a própria escolha e respeita as dos outros, então marcar um estado não zera os demais. `library_total` conta todas as questões do professor, sem filtro.
 
 `total` conta todas as questões que atendem aos filtros, somando as páginas. Banco vazio, filtro sem correspondência e página além do fim respondem `200` com `items` vazio; `total` diz qual dos três é (`0`, `0` ou maior que zero). Erros: `422` para um valor fora das tabelas acima (conteúdo, eixo, faixa ou estado desconhecido, `page` 0, `page_size` acima de 100) e para um parâmetro que não está nela: um filtro com nome errado, como `stauts`, não devolve a biblioteca inteira como se tivesse filtrado.
 

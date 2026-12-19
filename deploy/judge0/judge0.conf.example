@@ -1,0 +1,29 @@
+# Copy to judge0.conf on the sandbox VPS and replace every value. Fake values
+# only in this copy. The full list of settings is in Judge0's own judge0.conf.
+
+# The API sends this as X-Auth-Token (CODEEXPERT_JUDGE0_AUTH_TOKEN).
+AUTHN_HEADER=X-Auth-Token
+AUTHN_TOKEN=troque-por-um-token-longo-e-aleatorio
+
+# Student code never needs the network.
+ENABLE_NETWORK=false
+ALLOW_ENABLE_NETWORK=false
+
+# Upper bounds a request may ask for; the API asks for less.
+MAX_CPU_TIME_LIMIT=10
+MAX_WALL_TIME_LIMIT=20
+MAX_MEMORY_LIMIT=256000
+MAX_PROCESSES_AND_OR_THREADS=60
+MAX_FILE_SIZE=1024
+
+# The API waits for each result (wait=true).
+ENABLE_WAIT_RESULT=true
+ENABLE_COMPILER_OPTIONS=true
+
+REDIS_HOST=redis
+REDIS_PASSWORD=troque-esta-senha
+
+POSTGRES_HOST=db
+POSTGRES_DB=judge0
+POSTGRES_USER=judge0
+POSTGRES_PASSWORD=troque-esta-senha-tambem
