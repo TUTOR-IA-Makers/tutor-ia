@@ -31,6 +31,13 @@ describe('Button', () => {
     expect(button).toHaveClass('lg')
   })
 
+  it('fica quadrado quando só tem ícone, para o padding não esmagar o desenho', () => {
+    render(<Button icon={Plus} aria-label="Adicionar" />)
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toHaveClass('iconOnly')
+    render(<Button icon={Plus}>Adicionar caso</Button>)
+    expect(screen.getByRole('button', { name: 'Adicionar caso' })).not.toHaveClass('iconOnly')
+  })
+
   it('aceita ícone no fim', () => {
     render(
       <Button icon={Plus} iconPosition="end">

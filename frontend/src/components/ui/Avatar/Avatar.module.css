@@ -10,3 +10,8 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
+
+.inverse {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}

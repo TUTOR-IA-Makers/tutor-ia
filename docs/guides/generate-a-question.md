@@ -2,7 +2,7 @@
 
 <p class="lead">Duas formas de usar a API hoje: uma chamada que faz tudo, ou as cinco etapas uma a uma, editando os arquivos intermediários entre elas. As duas executam o mesmo código.</p>
 
-<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página funciona em `main`, via API local. A interface web para o professor está <span class="ce-badge ce-status--planned">Planejada</span> ([Roadmap](../product/roadmap.md#interface-do-professor)).
+<span class="ce-badge ce-status--done">Implementado</span> Tudo nesta página funciona via API local. Esta página é para quem desenvolve; o professor faz o mesmo pela interface web, descrita no [Guia do professor](teacher-guide.md).
 
 ## Antes de começar
 

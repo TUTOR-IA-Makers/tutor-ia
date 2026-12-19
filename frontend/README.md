@@ -22,16 +22,16 @@ Para rodar os testes de ponta a ponta uma vez por máquina: `npx playwright inst
 | --- | --- | --- |
 | `/` | Redireciona para `/biblioteca` | |
 | `/biblioteca` | Busca, filtros na URL, grade de questões, seleção de aprovadas e modal de exportação | [biblioteca](../docs/design/telas/biblioteca.png), [exportar](../docs/design/telas/exportar.png) |
-| `/gerar` | Conteúdo, dificuldade em intervalo, casos de teste, casos específicos e estruturas em C | [gerar](../docs/design/telas/gerar.png) |
+| `/gerar` | Conteúdo, dificuldade (um rating), casos de teste, casos específicos e estruturas em C | [gerar](../docs/design/telas/gerar.png) |
 | `/questoes/:id` | Acompanhar geração enquanto o estado é `GERANDO`; revisão nos demais. Na falha, as duas telas dizem em qual etapa parou, com uma barra da posição (por exemplo 3 de 5), e o que fazer. Se o servidor reiniciou no meio, as duas oferecem **Retomar geração** (`POST /questions/{id}/resume`), que continua da etapa em que parou. Uma questão que não existe mostra só a mensagem e **Voltar à biblioteca**. Fechar e reabrir a página não perde a geração: o estado vem do servidor | [progresso](../docs/design/telas/progresso.png), [revisão: enunciado](../docs/design/telas/revisao-enunciado.png), [revisão: testes](../docs/design/telas/revisao-testes.png) |
 | `/ajuda` | Passo a passo, estados, importação no Moodle, glossário, status do servidor | |
 | `*` | 404 com volta à biblioteca | |
 
 Mudanças em relação aos protótipos:
 
-- **Dificuldade** é um intervalo de rating no estilo Codeforces: duas alças de 500 a 3500, passo 50. A faixa em palavras (Muito fácil a Muito difícil) é derivada do rating em `src/domain/difficulty.ts`.
+- **Dificuldade** é um rating no estilo Codeforces: uma alça de 500 a 3500, passo 50, enviado à API como `difficulty_min` e `difficulty_max` iguais. A faixa em palavras (Muito fácil a Muito difícil) é derivada do rating em `src/domain/difficulty.ts`.
 - **Casos de teste específicos** é um campo opcional abaixo da quantidade. O texto vai no pedido de geração como `test_case_hints`.
-- **Revisão** tem duas abas: "Enunciado e solução" (enunciado e, abaixo, a solução num editor escuro com números de linha, comentários em cor própria e terminal com o resultado da compilação) e "Casos de teste e restrições" (tabela entrada / esperada / obtida e verificação das estruturas). A aba fica na URL (`?aba=testes`).
+- **Revisão** tem duas abas: "Enunciado e solução" (enunciado e, abaixo, a solução num editor escuro com números de linha, comentários em cor própria e terminal com o resultado da compilação) e "Casos de teste e restrições" (tabela entrada / esperada / obtida e verificação das estruturas; sem regras de estrutura, a aba se chama só "Casos de teste" e a verificação some). A aba fica na URL (`?aba=testes`).
 - Rejeitar pede confirmação; estruturas em conflito ficam desabilitadas antes de o erro acontecer.
 
 ## Estrutura
@@ -76,7 +76,7 @@ O ESLint bloqueia importações no sentido contrário. `components/ui` não conh
 
 ### Componentes de `components/ui`
 
-Avatar, BackLink, Button e LinkButton, Callout, Checkbox, Chip, CodeViewer, DescriptionList, Dialog, Disclosure, EmptyState, Field e FieldGroup, Icon, NumberStepper, PageHeader, Panel, ProgressBar, RangeSlider, SearchInput, Select, SkipLink, Spinner, LoadingState e ErrorState, StatusBadge, Tabs, Tag, Textarea, TextInput, Toast.
+Avatar, BackLink, Button e LinkButton, Callout, Checkbox, Chip, CodeViewer, DescriptionList, Dialog, Disclosure, EmptyState, Field e FieldGroup, Icon, PageHeader, Panel, ProgressBar, Slider, SearchInput, Select, SkipLink, Spinner, LoadingState e ErrorState, StatusBadge, Tabs, Tag, Textarea, TextInput, Toast.
 
 ## Integração com o FastAPI
 
@@ -159,9 +159,9 @@ A CSP em `<meta>` não suporta `frame-ancestors`. Os headers de segurança compl
 
 ## Estilo
 
-Os valores vêm da página [Identidade visual](../docs/design/identidade.md) da documentação: azul `#243C8C` para navegar e iniciar, verde-azulado `#1B7A70` para concluir e aprovar, Source Sans 3 e IBM Plex Mono servidas pelo próprio projeto (latin, 4 arquivos woff2), ícones Lucide com traço 1,75.
+Os valores vêm da página [Identidade visual](../docs/design/identidade.md) da documentação: azul `#243C8C` para navegar e iniciar, verde-azulado `#1B7A70` para concluir e aprovar, Newsreader no título de página, Hanken Grotesk no texto, Albert Sans no card da biblioteca e na trilha, Source Code Pro no código e na dificuldade, Bitter 800 só no nome "Milani", servidas pelo próprio projeto (latin, 11 arquivos woff2), ícones Lucide com traço 1,75.
 
-Todo valor de cor, espaço, fonte, raio, sombra e duração vem de `src/styles/tokens.css`. O Stylelint recusa hex, `rgb()` e valores literais nessas propriedades em qualquer outro arquivo. `npm run contrast` recalcula o contraste WCAG de 32 pares de tokens e falha abaixo de 4.5 (texto) ou 3 (não-texto).
+Todo valor de cor, espaço, fonte, raio, sombra e duração vem de `src/styles/tokens.css`. O Stylelint recusa hex, `rgb()` e valores literais nessas propriedades em qualquer outro arquivo. `npm run contrast` recalcula o contraste WCAG de 42 pares de tokens e falha abaixo de 4.5 (texto) ou 3 (não-texto).
 
 ## Testes
 

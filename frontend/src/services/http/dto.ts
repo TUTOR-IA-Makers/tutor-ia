@@ -18,10 +18,6 @@ export const healthDto = z.object({ status: z.string(), version: z.string() })
 
 export const createdDto = z.object({ id: z.string() })
 
-export const batchCreatedDto = z.object({ ids: z.array(z.string()) })
-
-export const batchPlanDto = z.object({ questions: z.array(rules) })
-
 export const teacherDto = z.object({ name: z.string(), department: z.string() })
 
 export const questionSummaryDto = z.object({
@@ -34,9 +30,16 @@ export const questionSummaryDto = z.object({
   difficulty_max: z.number(),
   status,
   test_case_count: z.number(),
+  created_at: z.string(),
 })
 
-export const questionListDto = z.object({ items: z.array(questionSummaryDto) })
+const counts = z.record(z.string(), z.number())
+
+export const questionListDto = z.object({
+  items: z.array(questionSummaryDto),
+  facets: z.object({ content: counts, difficulty: counts, status: counts }),
+  library_total: z.number(),
+})
 
 export const questionDto = z.extend(questionSummaryDto, {
   statement: z.object({

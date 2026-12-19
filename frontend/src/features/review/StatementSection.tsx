@@ -1,7 +1,11 @@
-import { FileInput, FileOutput, FileText, Pencil, SquareTerminal } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Field, Icon, Textarea } from '@/components/ui'
+import { Button, Field, Textarea } from '@/components/ui'
 import type { Statement, TestCase } from '@/domain'
+import { SampleGrid } from './SampleGrid'
+import { useUnsavedChanges } from './unsavedChanges'
+import typography from '@/styles/typography.module.css'
+import editor from './editor.module.css'
 import styles from './StatementSection.module.css'
 
 export interface StatementSectionProps {
@@ -21,13 +25,18 @@ export function StatementSection({
   onSave,
 }: StatementSectionProps) {
   const [draft, setDraft] = useState<Statement | null>(null)
+  const changed =
+    draft !== null &&
+    (draft.text !== statement.text ||
+      draft.input !== statement.input ||
+      draft.output !== statement.output)
+  useUnsavedChanges('statement', changed)
 
   return (
     <section className={styles.section} aria-labelledby="statement-title">
-      <header className={styles.header}>
-        <h2 id="statement-title" className={styles.title}>
-          <Icon icon={FileText} size="md" />
-          Enunciado da questão
+      <header className={editor.header}>
+        <h2 id="statement-title" className={typography.sectionTitle}>
+          Descrição
         </h2>
         {editable && !draft && (
           <Button
@@ -36,13 +45,13 @@ export function StatementSection({
               setDraft(statement)
             }}
           >
-            Editar
+            Editar enunciado
           </Button>
         )}
       </header>
       {draft ? (
         <form
-          className={styles.editor}
+          className={editor.editor}
           onSubmit={(event) => {
             event.preventDefault()
             onSave(draft, () => {
@@ -86,7 +95,7 @@ export function StatementSection({
               />
             )}
           </Field>
-          <div className={styles.editorActions}>
+          <div className={editor.actions}>
             <Button
               onClick={() => {
                 setDraft(null)
@@ -131,16 +140,16 @@ function StatementBody({
           <p key={paragraph}>{paragraph}</p>
         ))}
         {statement.input && (
-          <p>
-            <strong>Entrada: </strong>
-            {statement.input}
-          </p>
+          <div className={styles.io}>
+            <strong className={styles.ioLabel}>Entrada:</strong>
+            <p>{statement.input}</p>
+          </div>
         )}
         {statement.output && (
-          <p>
-            <strong>Saída: </strong>
-            {statement.output}
-          </p>
+          <div className={styles.io}>
+            <strong className={styles.ioLabel}>Saída:</strong>
+            <p>{statement.output}</p>
+          </div>
         )}
       </div>
       {examples.length === 0 ? (
@@ -148,41 +157,7 @@ function StatementBody({
           Os exemplos de entrada e saída aparecem aqui quando os casos de teste forem gerados.
         </p>
       ) : (
-        <section className={styles.examples} aria-labelledby="examples-title">
-          <h3 id="examples-title" className={styles.examplesTitle}>
-            <Icon icon={SquareTerminal} />
-            Exemplos
-          </h3>
-          <div className={styles.row} aria-hidden="true">
-            <span />
-            <span className={styles.blockLabel}>
-              <Icon icon={FileInput} />
-              Entrada
-            </span>
-            <span className={styles.blockLabel}>
-              <Icon icon={FileOutput} />
-              Saída
-            </span>
-          </div>
-          <ol className={styles.exampleList}>
-            {examples.map((example, index) => {
-              const number = String(index + 1)
-              return (
-                <li key={example.id} className={styles.row}>
-                  <span className={styles.exampleNumber} aria-hidden="true">
-                    {number}
-                  </span>
-                  <pre className={styles.sample} aria-label={`Entrada do exemplo ${number}`}>
-                    {example.input}
-                  </pre>
-                  <pre className={styles.sample} aria-label={`Saída do exemplo ${number}`}>
-                    {example.expectedOutput}
-                  </pre>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+        <SampleGrid examples={examples} />
       )}
     </>
   )

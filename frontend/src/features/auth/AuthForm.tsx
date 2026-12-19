@@ -7,6 +7,8 @@ import type { AuthMode } from './messages'
 import { SignupForm } from './SignupForm'
 import { SocialButtons } from './SocialButtons'
 
+// The tabs already say which form is open, so the heading only exists for
+// screen readers and the document outline.
 const TITLE: Record<AuthMode, string> = {
   login: 'Entrar no Milani',
   signup: 'Criar sua conta',
@@ -19,8 +21,6 @@ export interface AuthFormProps {
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const title = TITLE[mode]
-
   return (
     <div className={styles.card}>
       <nav aria-label="Escolha como acessar" className={styles.tabs}>
@@ -34,13 +34,9 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       {/* The key remounts the panel: switching clears the other form and replays the fade. */}
       <div key={mode} className={styles.panel}>
-        <h1 className={styles.title}>{title}</h1>
+        <h1 className="visually-hidden">{TITLE[mode]}</h1>
 
         <SocialButtons />
-
-        <p className={styles.divider}>
-          <span>ou com e-mail</span>
-        </p>
 
         {mode === 'login' ? <LoginForm /> : <SignupForm />}
 

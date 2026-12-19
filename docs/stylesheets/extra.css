@@ -316,50 +316,79 @@
 /* --- Identidade visual (design/identidade.md) ----------------------------- */
 
 @font-face {
-  font-family: "CE Source Sans 3";
-  font-weight: 400;
-  font-display: swap;
-  src: url("../assets/fonts/source-sans-3-latin-400-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "CE Source Sans 3";
+  font-family: "CE Newsreader";
   font-weight: 600;
   font-display: swap;
-  src: url("../assets/fonts/source-sans-3-latin-600-normal.woff2") format("woff2");
+  src: url("../assets/fonts/newsreader-latin-600-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "CE IBM Plex Mono";
+  font-family: "CE Hanken Grotesk";
   font-weight: 400;
   font-display: swap;
-  src: url("../assets/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  src: url("../assets/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "CE IBM Plex Mono";
+  font-family: "CE Hanken Grotesk";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/hanken-grotesk-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CE Hanken Grotesk";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CE Albert Sans";
   font-weight: 500;
   font-display: swap;
-  src: url("../assets/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  src: url("../assets/fonts/albert-sans-latin-500-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "CE Source Serif 4";
-  font-weight: 400;
-  font-display: swap;
-  src: url("../assets/fonts/source-serif-4-latin-400-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "CE Source Serif 4";
+  font-family: "CE Albert Sans";
   font-weight: 600;
   font-display: swap;
-  src: url("../assets/fonts/source-serif-4-latin-600-normal.woff2") format("woff2");
+  src: url("../assets/fonts/albert-sans-latin-600-normal.woff2") format("woff2");
 }
 
-.ce-id-sans { font-family: "CE Source Sans 3", system-ui, sans-serif; }
-.ce-id-serif { font-family: "CE Source Serif 4", georgia, serif; letter-spacing: -0.01em; }
-.ce-id-mono { font-family: "CE IBM Plex Mono", ui-monospace, monospace; }
+@font-face {
+  font-family: "CE Albert Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/albert-sans-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CE Source Code Pro";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/source-code-pro-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CE Source Code Pro";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/source-code-pro-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CE Bitter";
+  font-weight: 800;
+  font-display: swap;
+  src: url("../assets/fonts/bitter-latin-800-normal.woff2") format("woff2");
+}
+
+.ce-id-sans { font-family: "CE Hanken Grotesk", system-ui, sans-serif; }
+.ce-id-serif { font-family: "CE Newsreader", georgia, serif; letter-spacing: -0.01em; }
+.ce-id-card { font-family: "CE Albert Sans", system-ui, sans-serif; }
+.ce-id-mono { font-family: "CE Source Code Pro", ui-monospace, monospace; }
 
 .ce-id-hero {
   display: grid;
@@ -378,9 +407,9 @@
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  font-family: "CE Source Sans 3", system-ui, sans-serif;
+  font-family: "CE Bitter", georgia, serif;
   font-size: 1.7rem;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: -0.01em;
 }
 
@@ -483,7 +512,7 @@
   gap: 0.45rem;
   padding: 0.12rem 0.7rem;
   border-radius: 999px;
-  font-family: "CE Source Sans 3", system-ui, sans-serif;
+  font-family: "CE Hanken Grotesk", system-ui, sans-serif;
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -504,7 +533,7 @@
   padding: 0.25rem 0.6rem;
   border-radius: 6px;
   border: 1px solid #e3e5ea;
-  font-family: "CE Source Sans 3", system-ui, sans-serif;
+  font-family: "CE Hanken Grotesk", system-ui, sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;
@@ -522,7 +551,7 @@
   border: 1px solid #3a3f4b;
   background: #23262e;
   color: #e6e8ec;
-  font-family: "CE IBM Plex Mono", ui-monospace, monospace;
+  font-family: "CE Source Code Pro", ui-monospace, monospace;
   font-size: 0.72rem;
   line-height: 1.7;
 }
@@ -538,7 +567,7 @@
 .md-typeset .ce-id-code__body {
   color: #e6e8ec;
   background: transparent;
-  font-family: "CE IBM Plex Mono", ui-monospace, monospace;
+  font-family: "CE Source Code Pro", ui-monospace, monospace;
   font-size: 0.72rem;
 }
 
@@ -571,14 +600,14 @@
 .ce-id-type__row:last-child { border-bottom: none; }
 
 .ce-id-type__meta {
-  font-family: "CE IBM Plex Mono", ui-monospace, monospace;
+  font-family: "CE Source Code Pro", ui-monospace, monospace;
   font-size: 0.62rem;
   color: #5b616b;
   line-height: 1.4;
 }
 
 .ce-id-type__sample {
-  font-family: "CE Source Sans 3", system-ui, sans-serif;
+  font-family: "CE Hanken Grotesk", system-ui, sans-serif;
   line-height: 1.2;
 }
 

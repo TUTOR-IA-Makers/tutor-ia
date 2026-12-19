@@ -1,8 +1,6 @@
 import { createHttpClient, type HttpClient } from '@/lib/http'
 import type { Services } from '../contracts'
 import {
-  batchCreatedDto,
-  batchPlanDto,
   createdDto,
   structureCatalogDto,
   emptyDto,
@@ -43,26 +41,23 @@ export function createHttpServices({
     },
     questions: {
       list: async (filters, options = {}) => {
-        const { items } = await api.get(ENDPOINTS.questions, questionListDto, {
+        const page = await api.get(ENDPOINTS.questions, questionListDto, {
           ...options,
           query: toQuery(filters),
         })
-        return items.map(toSummary)
+        return {
+          items: page.items.map(toSummary),
+          counts: {
+            contentIds: page.facets.content,
+            difficulties: page.facets.difficulty,
+            statuses: page.facets.status,
+          },
+          libraryTotal: page.library_total,
+        }
       },
       get: async (id, options = {}) =>
         toQuestion(await api.get(ENDPOINTS.question(id), questionDto, options)),
       create: (draft) => api.post(ENDPOINTS.questions, createdDto, { body: fromDraft(draft) }),
-      createBatch: (draft, count) =>
-        api.post(ENDPOINTS.questionBatch, batchCreatedDto, {
-          body: { draft: fromDraft(draft), count },
-        }),
-      planBatch: async (structures, count, options = {}) => {
-        const { questions } = await api.post(ENDPOINTS.batchPlan, batchPlanDto, {
-          ...options,
-          body: { structures, count },
-        })
-        return questions
-      },
       generation: async (id, options = {}) =>
         toGeneration(await api.get(ENDPOINTS.generation(id), generationDto, options)),
       runTestCases: async (id) => toQuestion(await api.post(ENDPOINTS.testRuns(id), questionDto)),
@@ -80,6 +75,14 @@ export function createHttpServices({
         toQuestion(
           await api.patch(ENDPOINTS.statement(id), questionDto, { body: fromStatement(statement) }),
         ),
+      updateSolution: async (id, code) =>
+        toQuestion(await api.patch(ENDPOINTS.solution(id), questionDto, { body: { code } })),
+      updateTestCaseInput: async (id, caseId, input) =>
+        toQuestion(
+          await api.patch(ENDPOINTS.testCase(id, caseId), questionDto, { body: { input } }),
+        ),
+      removeTestCase: async (id, caseId) =>
+        toQuestion(await api.delete(ENDPOINTS.testCase(id, caseId), questionDto)),
       exportMoodleXml: (ids) =>
         api.download(ENDPOINTS.moodleExport, 'questoes_milani.xml', {
           method: 'POST',

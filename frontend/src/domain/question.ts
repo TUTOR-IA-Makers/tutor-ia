@@ -15,7 +15,7 @@ export interface Statement {
   text: string
   input: string
   output: string
-  example: { input: string; output: string } | null
+  example: Example | null
 }
 
 export type CaseVisibility = 'publico' | 'privado'
@@ -61,6 +61,8 @@ export interface QuestionSummary {
   difficulty: DifficultyRange
   status: QuestionStatus
   testCaseCount: number
+  /** ISO 8601, when the teacher asked for the question. */
+  createdAt: string
 }
 
 export interface Question extends QuestionSummary {
@@ -88,4 +90,15 @@ export function isQuestionStatus(value: unknown): value is QuestionStatus {
 
 export function passedCount(testCases: readonly TestCase[]): number {
   return testCases.filter((testCase) => testCase.passed === true).length
+}
+
+/** "4 de 6 casos passaram", or null before the cases have run. */
+export function runSummary(testCases: readonly TestCase[]): string | null {
+  if (!testCases.some((testCase) => testCase.passed !== null)) return null
+  return `${String(passedCount(testCases))} de ${String(testCases.length)} casos passaram`
+}
+
+export interface Example {
+  input: string
+  output: string
 }

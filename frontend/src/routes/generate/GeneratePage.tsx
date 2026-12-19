@@ -3,11 +3,13 @@ import { GenerateForm } from '@/features/generate'
 import { useDocumentTitle } from '@/lib/dom'
 import styles from './GeneratePage.module.css'
 
+const CRUMBS = [{ label: 'Biblioteca', to: '/biblioteca' }, { label: 'Gerar questão' }]
+
 export function GeneratePage() {
   useDocumentTitle('Configurar nova questão')
   return (
     <div className={styles.page}>
-      <PageHeader title="Configurar nova questão" />
+      <PageHeader crumbs={CRUMBS} title="Configurar nova questão" />
       <GenerateForm />
     </div>
   )

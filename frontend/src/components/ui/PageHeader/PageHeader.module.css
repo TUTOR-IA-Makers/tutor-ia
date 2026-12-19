@@ -1,6 +1,52 @@
+/* border-image paints the band past the column without horizontal scroll. */
 .header {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--main-pad-top, 0px));
+  margin-bottom: var(--space-2);
+  padding: var(--space-6) 0;
+  border-image-source: linear-gradient(
+    to top,
+    var(--color-border) var(--border-width),
+    var(--color-surface) var(--border-width)
+  );
+  border-image-slice: 0 fill;
+  border-image-width: 0;
+  border-image-outset: 0 100vw;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-card);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.crumbs li:not(:last-child)::after {
+  content: '›' / '';
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.crumbs a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+
+.crumbs a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.crumbs [aria-current] {
+  color: var(--color-primary);
 }
 
 .row {
@@ -30,6 +76,7 @@
   gap: var(--space-3);
   color: var(--color-primary);
   font-size: var(--text-3xl);
+  font-weight: var(--weight-heading);
 }
 
 .subtitle {

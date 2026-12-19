@@ -37,4 +37,8 @@ describe('scripts/check-bundle-secrets', () => {
   it('não acusa código comum', () => {
     expect(scan('export function task(){return "risk-free"}')).toEqual([])
   })
+
+  it('não acusa nome de arquivo de fonte terminado em "sk"', () => {
+    expect(scan('url(/assets/hanken-grotesk-latin-400-normal-BG6hkEXj.woff2)')).toEqual([])
+  })
 })

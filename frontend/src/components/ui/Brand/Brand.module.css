@@ -26,9 +26,10 @@
 }
 
 .name {
+  font-family: var(--font-brand);
   font-size: calc(var(--symbol) * 0.62);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
+  font-weight: var(--weight-brand);
+  letter-spacing: var(--tracking-tight);
 }
 
 .tagline {

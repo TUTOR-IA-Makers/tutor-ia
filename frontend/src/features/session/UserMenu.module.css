@@ -17,11 +17,16 @@
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
+  color: var(--color-bar-text);
   cursor: pointer;
 }
 
 .trigger:hover {
-  background: var(--color-page);
+  background: var(--color-primary-hover);
+}
+
+.trigger:focus-visible {
+  box-shadow: var(--focus-ring-on-bar);
 }
 
 .identity {
@@ -35,7 +40,7 @@
 }
 
 .department {
-  color: var(--color-text-muted);
+  color: var(--color-bar-muted);
   font-size: var(--text-xs);
 }
 
@@ -49,6 +54,8 @@
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  color: var(--color-text);
   list-style: none;
 }
 
