@@ -13,6 +13,7 @@ import threading
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
@@ -22,12 +23,41 @@ from codeexpert.settings import Settings
 _TOKEN_BYTES = 32
 
 
+class Role(StrEnum):
+    """What an account may do. One per account (docs/adr/0027).
+
+    A teacher generates questions and runs classes; a student joins classes and
+    submits code. Every route asks for one of the two, so a student's session
+    never reaches the question bank and a teacher's never submits.
+    """
+
+    PROFESSOR = "professor"
+    ALUNO = "aluno"
+
+
 @dataclass(frozen=True)
 class Teacher:
+    """An account. Named `Teacher` because teachers were the only accounts until ADR-0027.
+
+    `Account` is the same class; new code that does not care about the role uses
+    that name.
+    """
+
     id: str
     name: str
     email: str
     department: str = ""
+    # Accounts stored before ADR-0027 have no role; they were all teachers.
+    role: Role = Role.PROFESSOR
+
+
+Account = Teacher
+
+
+def _account(row: dict) -> Teacher:
+    fields = {key: value for key, value in row.items() if key != "password_hash"}
+    fields["role"] = Role(fields.get("role", Role.PROFESSOR))
+    return Teacher(**fields)
 
 
 @dataclass(frozen=True)
@@ -95,7 +125,11 @@ class LocalAccountStore:
             data = self._load()
             if any(row["email"] == teacher.email for row in data["teachers"].values()):
                 return False
-            data["teachers"][teacher.id] = {**asdict(teacher), "password_hash": password_hash}
+            data["teachers"][teacher.id] = {
+                **asdict(teacher),
+                "role": teacher.role.value,
+                "password_hash": password_hash,
+            }
             self._save(data)
             return True
 
@@ -104,8 +138,7 @@ class LocalAccountStore:
             data = self._load()
         for row in data["teachers"].values():
             if row["email"] == email:
-                fields = {key: value for key, value in row.items() if key != "password_hash"}
-                return Teacher(**fields), row["password_hash"]
+                return _account(row), row["password_hash"]
         return None
 
     def open_session(self, teacher_id: str, token_hash: str, expires_at: datetime) -> None:
@@ -126,7 +159,7 @@ class LocalAccountStore:
         row = data["teachers"].get(session["teacher_id"])
         if row is None:
             return None
-        return Teacher(**{key: value for key, value in row.items() if key != "password_hash"})
+        return _account(row)
 
     def close_session(self, token_hash: str) -> None:
         with self._lock:

@@ -423,6 +423,7 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
         difficulty_max=draft.difficulty_max,
         status=progress.state,
         test_case_count=len(cases) if cases else draft.test_case_count,
+        created_at=metadata.created_at,
         statement=_statement_view(statement),
         solution=workspace.read_text(SOLUTION) if workspace.exists(SOLUTION) else None,
         test_cases=[

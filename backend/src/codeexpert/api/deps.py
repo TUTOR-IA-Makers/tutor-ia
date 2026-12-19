@@ -11,14 +11,17 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from codeexpert.accounts import (
+    Account,
     AccountStore,
     AuthLimits,
+    Role,
     Teacher,
     build_account_store,
     session_token_hash,
 )
-from codeexpert.errors import ForbiddenRequestError, NotSignedInError
-from codeexpert.execution import CodeRunner, get_code_runner
+from codeexpert.classroom import ClassroomStore, build_classroom_store
+from codeexpert.errors import ForbiddenRequestError, NotSignedInError, WrongRoleError
+from codeexpert.execution import CodeRunner, get_code_runner, get_submission_runner
 from codeexpert.llm import LLMClient, get_llm_client
 from codeexpert.settings import Settings, get_settings
 from codeexpert.store import ArtifactStore, build_store
@@ -27,6 +30,8 @@ from codeexpert.workspace import RunWorkspace
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 LLMDep = Annotated[LLMClient, Depends(get_llm_client)]
 RunnerDep = Annotated[CodeRunner, Depends(get_code_runner)]
+# Student code: resolving it is a 503 when there is no sandbox (docs/adr/0027).
+SubmissionRunnerDep = Annotated[CodeRunner, Depends(get_submission_runner)]
 
 
 def get_store(settings: SettingsDep) -> ArtifactStore:
@@ -34,6 +39,13 @@ def get_store(settings: SettingsDep) -> ArtifactStore:
 
 
 StoreDep = Annotated[ArtifactStore, Depends(get_store)]
+
+
+def get_classroom_store(settings: SettingsDep) -> ClassroomStore:
+    return build_classroom_store(settings)
+
+
+ClassroomStoreDep = Annotated[ClassroomStore, Depends(get_classroom_store)]
 
 
 def open_run(run_id: str, store: ArtifactStore) -> RunWorkspace:
@@ -72,19 +84,40 @@ def require_web_client(request: Request) -> None:
         )
 
 
-def get_current_teacher(request: Request, accounts: AccountStoreDep) -> Teacher:
+def get_current_account(request: Request, accounts: AccountStoreDep) -> Account:
+    """Whoever the session belongs to, teacher or student; 401 without one."""
     token = request.cookies.get(SESSION_COOKIE)
-    teacher = (
+    account = (
         accounts.teacher_for_session(session_token_hash(token), datetime.now(UTC))
         if token
         else None
     )
-    if teacher is None:
+    if account is None:
         raise NotSignedInError("Sign in to continue.")
-    return teacher
+    return account
+
+
+CurrentAccount = Annotated[Account, Depends(get_current_account)]
+
+
+def get_current_teacher(account: CurrentAccount) -> Teacher:
+    """A teacher's session. A student's is a 403: the question bank is not theirs."""
+    if account.role is not Role.PROFESSOR:
+        raise WrongRoleError("Only teachers can do this.")
+    return account
 
 
 CurrentTeacher = Annotated[Teacher, Depends(get_current_teacher)]
+
+
+def get_current_student(account: CurrentAccount) -> Account:
+    """A student's session. A teacher's is a 403: teachers do not submit."""
+    if account.role is not Role.ALUNO:
+        raise WrongRoleError("Only students can do this.")
+    return account
+
+
+CurrentStudent = Annotated[Account, Depends(get_current_student)]
 
 
 def get_auth_limits(request: Request) -> AuthLimits:

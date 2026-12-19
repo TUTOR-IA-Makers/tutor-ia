@@ -72,7 +72,14 @@ def test_an_empty_bank_answers_an_empty_page(client) -> None:
     response = client.get("/api/v1/questions")
 
     assert response.status_code == 200
-    assert response.json() == {"items": [], "total": 0, "page": 1, "page_size": 20}
+    assert response.json() == {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 20,
+        "facets": {"content": {}, "difficulty": {}, "status": {}},
+        "library_total": 0,
+    }
 
 
 def test_lists_every_state_newest_first(client, bank) -> None:
@@ -93,7 +100,26 @@ def test_items_have_the_shape_the_front_end_validates(client, bank) -> None:
         "difficulty_max": 2300,
         "status": "GERADA",
         "test_case_count": 3,
+        "created_at": "2026-10-03T09:30:00+00:00",
     }
+
+
+def test_facets_ignore_their_own_group_and_keep_the_others(client, bank) -> None:
+    body = client.get("/api/v1/questions", params={"status": "APROVADA"}).json()
+
+    assert [item["id"] for item in body["items"]] == [bank["rep"]]
+    # Status ignores its own choice, so the other states still show their counts.
+    assert body["facets"]["status"] == {"GERANDO": 1, "APROVADA": 1, "GERADA": 2}
+    # The other groups count only what the status choice leaves.
+    assert body["facets"]["content"] == {"repeticao": 1}
+    assert body["library_total"] == 4
+
+
+def test_library_total_ignores_the_filters(client, bank) -> None:
+    body = client.get("/api/v1/questions", params={"q": "tabuada"}).json()
+
+    assert body["total"] == 1
+    assert body["library_total"] == 4
 
 
 @pytest.mark.parametrize(
@@ -106,6 +132,9 @@ def test_items_have_the_shape_the_front_end_validates(client, bank) -> None:
         ({"q": "TABUADA"}, ["rep"]),
         ({"axis": "controle de fluxo", "difficulty": "muito-facil"}, ["cond"]),
         ({"status": "GERADA", "q": "maior"}, ["vet"]),
+        ({"content": ["condicionais", "vetores"]}, ["vet", "cond"]),
+        ({"status": ["APROVADA", "GERADA"]}, ["rep", "vet", "cond"]),
+        ({"difficulty": ["muito-facil", "dificil"]}, ["vet", "cond"]),
     ],
 )
 def test_filters(client, bank, params, expected) -> None:
@@ -131,7 +160,9 @@ def test_a_page_past_the_end_is_not_a_server_error(client, bank) -> None:
     response = client.get("/api/v1/questions", params={"page": 50})
 
     assert response.status_code == 200
-    assert response.json() == {"items": [], "total": 4, "page": 50, "page_size": 20}
+    body = response.json()
+    assert (body["items"], body["total"], body["page"], body["page_size"]) == ([], 4, 50, 20)
+    assert body["library_total"] == 4
 
 
 def test_rpc_runs_are_not_listed(client, bank, isolated_settings) -> None:

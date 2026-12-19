@@ -5,6 +5,7 @@ overridden dependencies instead of mutating a global.
 """
 
 import logging
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -14,8 +15,16 @@ from fastapi.responses import RedirectResponse
 from codeexpert import __version__
 from codeexpert.accounts import AuthLimits
 from codeexpert.api.errors import register_error_handlers
-from codeexpert.api.routes import catalog, health, questions, resources, session
+from codeexpert.api.routes import catalog, classroom, health, questions, resources, session
 from codeexpert.api.spa import mount_spa
+from codeexpert.classroom import build_classroom_store
+from codeexpert.classroom.service import (
+    grade_pending,
+    purge_expired_submissions,
+    requeue_interrupted,
+)
+from codeexpert.errors import SandboxRequiredError
+from codeexpert.execution import build_submission_runner
 from codeexpert.generation.job import recover_interrupted_jobs
 from codeexpert.settings import get_settings
 from codeexpert.store import build_store
@@ -44,9 +53,42 @@ def _recover_interrupted_jobs() -> None:
         logger.exception("Could not look for interrupted generations; they still read as running")
 
 
+def _resume_grading() -> threading.Thread | None:
+    """Delete expired submissions, then grade what a previous process left queued.
+
+    Grading compiles and runs code, so it happens in a thread and the server
+    starts serving at once. Same rule as above: a store or sandbox that cannot
+    be reached is logged, and never keeps the site from starting. Without a
+    sandbox the queue simply waits for one (docs/adr/0027).
+    """
+    settings = get_settings()
+    try:
+        store = build_classroom_store(settings)
+        purge_expired_submissions(store, settings.submission_retention_days)
+        requeue_interrupted(store)
+        runner = build_submission_runner(settings)
+    except SandboxRequiredError:
+        logger.info("No sandbox configured; queued submissions wait for one")
+        return None
+    except Exception:
+        logger.exception("Could not look for queued submissions")
+        return None
+
+    def grade() -> None:
+        try:
+            grade_pending(store, runner)
+        except Exception:
+            logger.exception("Grading the queued submissions failed")
+
+    thread = threading.Thread(target=grade, name="grade-pending", daemon=True)
+    thread.start()
+    return thread
+
+
 @asynccontextmanager
-async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     _recover_interrupted_jobs()
+    app.state.grading_thread = _resume_grading()
     yield
 
 
@@ -57,6 +99,7 @@ def create_app() -> FastAPI:
     app.state.auth_limits = AuthLimits()
     app.include_router(health.router)
     app.include_router(catalog.router)
+    app.include_router(classroom.router)
     app.include_router(questions.router)
     app.include_router(resources.router)
     app.include_router(session.router)

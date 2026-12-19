@@ -23,10 +23,13 @@ from codeexpert.errors import (
     JobNotResumableError,
     LLMError,
     MissingArtefactError,
+    NotFoundError,
     NotSignedInError,
+    PayloadTooLargeError,
     RunNotFoundError,
     ScopeViolationError,
     TooManyRequestsError,
+    ValidationFailedError,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,6 +40,8 @@ STATUS_BY_ERROR: list[tuple[type[CodeExpertError], int]] = [
     (ForbiddenRequestError, 403),
     (TooManyRequestsError, 429),
     (RunNotFoundError, 404),
+    (NotFoundError, 404),
+    (PayloadTooLargeError, 413),
     (MissingArtefactError, 409),  # the run exists; the client called steps out of order
     (InvalidTransitionError, 409),  # the question exists; its state forbids the change
     (JobNotResumableError, 409),  # the job exists; it is running or already ended
@@ -46,6 +51,7 @@ STATUS_BY_ERROR: list[tuple[type[CodeExpertError], int]] = [
     (ExecutionError, 422),
     (ScopeViolationError, 422),
     (BatchTooLargeError, 422),  # the request itself can never be satisfied
+    (ValidationFailedError, 422),  # like a schema's 422, for checks a schema cannot make
 ]
 
 

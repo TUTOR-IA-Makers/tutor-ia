@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 
 from codeexpert.errors import CompilationError, ExecutionError
-from codeexpert.execution.runner import CodeRunner, RunOutcome
+from codeexpert.execution.runner import RunOutcome
 from codeexpert.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -95,8 +95,3 @@ def _kill_group(process: subprocess.Popen) -> None:
         os.killpg(os.getpgid(process.pid), signal.SIGKILL)
     except (ProcessLookupError, PermissionError):  # pragma: no cover - race with exit
         process.kill()
-
-
-def get_code_runner() -> CodeRunner:
-    """FastAPI dependency. Swapping in a Judge0 runner happens here."""
-    return LocalGccRunner()
