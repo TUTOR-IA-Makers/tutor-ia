@@ -78,12 +78,19 @@ class LibraryQuery(BaseModel):
         description="Words that must all appear in the title, statement or context. "
         "Ignores case and accents.",
     )
-    content: str | None = Field(default=None, description="A content id, e.g. `condicionais`.")
-    axis: ContentAxis | None = Field(default=None, description="The content's taxonomy axis.")
-    difficulty: DifficultyBand | None = Field(
-        default=None, description="A band; matches questions whose rating range overlaps it."
+    # content, difficulty and status repeat (`status=GERADA&status=APROVADA`): a
+    # question matches when it fits any value of a parameter and every parameter.
+    content: list[str] = Field(
+        default_factory=list, description="Content ids, e.g. `condicionais`. Matches any."
     )
-    status: QuestionState | None = Field(default=None, description="Lifecycle state.")
+    axis: ContentAxis | None = Field(default=None, description="The content's taxonomy axis.")
+    difficulty: list[DifficultyBand] = Field(
+        default_factory=list,
+        description="Bands; matches questions whose rating range overlaps any of them.",
+    )
+    status: list[QuestionState] = Field(
+        default_factory=list, description="Lifecycle states. Matches any."
+    )
     page: int = Field(default=1, ge=1, description="Counted from 1.")
     page_size: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
 
@@ -94,10 +101,13 @@ class LibraryQuery(BaseModel):
 
     @field_validator("content")
     @classmethod
-    def _known_content(cls, value: str | None) -> str | None:
-        if value is not None and value not in CONTENT_AXIS:
-            raise ValueError(f"Unknown content '{value}'. Use one of: {', '.join(CONTENT_AXIS)}.")
-        return value
+    def _known_content(cls, values: list[str]) -> list[str]:
+        for value in values:
+            if value not in CONTENT_AXIS:
+                raise ValueError(
+                    f"Unknown content '{value}'. Use one of: {', '.join(CONTENT_AXIS)}."
+                )
+        return values
 
 
 @dataclass(frozen=True)
@@ -194,17 +204,20 @@ def _matches(entry: _Entry, query: LibraryQuery) -> bool:
     summary = entry.summary
     if query.q and not all(term in entry.text for term in _fold(query.q).split()):
         return False
-    if query.content and summary.content_id != query.content:
+    if query.content and summary.content_id not in query.content:
         return False
     if query.axis and CONTENT_AXIS[summary.content_id] is not query.axis:
         return False
-    if query.difficulty:
-        lower, upper = _band_bounds(query.difficulty.level)
-        # Overlap, not containment: a 1200-1600 question is both fácil and médio,
-        # as the library's mock data has always treated it.
-        if summary.difficulty_min > upper or summary.difficulty_max <= lower:
-            return False
-    return not (query.status and summary.status is not query.status)
+    if query.difficulty and not any(_overlaps(summary, band) for band in query.difficulty):
+        return False
+    return not (query.status and summary.status not in query.status)
+
+
+def _overlaps(summary: QuestionSummary, band: DifficultyBand) -> bool:
+    lower, upper = _band_bounds(band.level)
+    # Overlap, not containment: a 1200-1600 question is both fácil and médio,
+    # as the library's mock data has always treated it.
+    return summary.difficulty_min <= upper and summary.difficulty_max > lower
 
 
 def list_questions(listings: list[RunListing], query: LibraryQuery) -> QuestionPage:
