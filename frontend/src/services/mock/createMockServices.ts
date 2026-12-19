@@ -1,5 +1,6 @@
 import {
   GENERATION_STEPS,
+  facetCounts,
   matchesFilters,
   type Generation,
   type Question,
@@ -7,7 +8,6 @@ import {
   type QuestionDraft,
   type QuestionStatus,
   type QuestionSummary,
-  type StructureRules,
   type Teacher,
   can,
 } from '@/domain'
@@ -15,9 +15,17 @@ import { HttpError } from '@/lib/http'
 import type { Services } from '../contracts'
 import { delay } from './delay'
 import structures from './structures.json'
-import { MOCK_ACCOUNT, MOCK_INVITE_CODE, MOCK_TEACHER, seedQuestions } from './fixtures'
+import { createMockClassroom, MOCK_JOIN_CODE, type MockAccount } from './createMockClassroom'
+import {
+  MOCK_ACCOUNT,
+  MOCK_INVITE_CODE,
+  MOCK_STUDENT,
+  MOCK_STUDENT_ACCOUNT,
+  MOCK_TEACHER,
+  seedQuestions,
+} from './fixtures'
 import { buildMockMoodleXml } from './moodleXml'
-import { questionFromDraft } from './template'
+import { questionFromDraft, templateOutput } from './template'
 
 export interface MockOptions {
   latencyMs?: number
@@ -42,8 +50,9 @@ export const MOCK_INTERRUPTED_REASON =
 const SEEDED_PROGRESS = 2
 
 function toSummary(question: Question): QuestionSummary {
-  const { id, code, title, description, contentId, difficulty, status, testCaseCount } = question
-  return { id, code, title, description, contentId, difficulty, status, testCaseCount }
+  const { id, code, title, description, contentId, difficulty, status, testCaseCount, createdAt } =
+    question
+  return { id, code, title, description, contentId, difficulty, status, testCaseCount, createdAt }
 }
 
 // The same detail for every refusal, so the mock behaves like the backend we
@@ -53,20 +62,6 @@ const signupRefused = () => new HttpError(400, 'Não foi possível criar a conta
 
 function conflict(status: QuestionStatus): HttpError {
   return new HttpError(409, `Esta ação não é possível no estado "${status}".`)
-}
-
-// A stand-in for the server's plan (backend/src/codeexpert/generation/batch.py),
-// which combines structures across families: here each question simply takes
-// the next required structure. Enough to exercise the screens; not the real plan.
-export function mockPlan(structures: StructureRules, count: number): StructureRules[] {
-  const { required } = structures
-  if (count === 1 || required.length === 0) {
-    return Array.from({ length: count }, () => structuredClone(structures))
-  }
-  return Array.from({ length: count }, (_, index) => {
-    const position = index % required.length
-    return { ...structuredClone(structures), required: required.slice(position, position + 1) }
-  })
 }
 
 export function createMockServices({
@@ -93,10 +88,13 @@ export function createMockServices({
 
   const wait = (signal?: AbortSignal) => delay(latencyMs, signal)
 
-  const accounts = new Map<string, { password: string; teacher: Teacher }>([
-    [MOCK_ACCOUNT.email, { password: MOCK_ACCOUNT.password, teacher: MOCK_TEACHER }],
+  const demoTeacher: MockAccount = { ...MOCK_TEACHER, id: 'prof-demo' }
+  const demoStudent: MockAccount = { ...MOCK_STUDENT, id: 'aluno-demo' }
+  const accounts = new Map<string, { password: string; account: MockAccount }>([
+    [MOCK_ACCOUNT.email, { password: MOCK_ACCOUNT.password, account: demoTeacher }],
+    [MOCK_STUDENT_ACCOUNT.email, { password: MOCK_STUDENT_ACCOUNT.password, account: demoStudent }],
   ])
-  let teacher: Teacher = MOCK_TEACHER
+  let current: MockAccount = demoTeacher
 
   const settle = (record: Record): Record => {
     if (record.question.status !== 'GERANDO') return record
@@ -112,16 +110,22 @@ export function createMockServices({
     return settle(record)
   }
 
-  const add = (draft: QuestionDraft, queuedMs = 0): string => {
+  const add = (draft: QuestionDraft): string => {
     sequence += 1
     const code = `#${String(sequence).padStart(4, '0')}`
     const id = `q-${String(sequence).padStart(4, '0')}`
     store.set(id, {
-      question: questionFromDraft(id, code, draft),
-      startedAt: now() + queuedMs,
+      question: questionFromDraft(id, code, draft, new Date(now()).toISOString()),
+      startedAt: now(),
       runId: `run-${id}`,
     })
     return id
+  }
+
+  const editable = (id: string): Record => {
+    const record = find(id)
+    if (!can(record.question.status, 'edit')) throw conflict(record.question.status)
+    return record
   }
 
   const transition = (id: string, action: QuestionAction, status: QuestionStatus): Question => {
@@ -151,7 +155,22 @@ export function createMockServices({
     }
   }
 
+  const approved = [...store.values()].find((record) => record.question.status === 'APROVADA')
+  const classroom = createMockClassroom({
+    wait,
+    account: () => current,
+    question: (id) => {
+      const record = store.get(id)
+      return record ? structuredClone(settle(record).question) : undefined
+    },
+    now,
+    ...(approved && {
+      seed: { teacher: demoTeacher, student: demoStudent, questionId: approved.question.id },
+    }),
+  })
+
   return {
+    classroom,
     catalog: {
       async structures(options) {
         await wait(options?.signal)
@@ -161,9 +180,12 @@ export function createMockServices({
     questions: {
       async list(filters, options) {
         await wait(options?.signal)
-        return [...store.values()]
-          .map((record) => toSummary(settle(record).question))
-          .filter((question) => matchesFilters(question, filters))
+        const all = [...store.values()].map((record) => toSummary(settle(record).question))
+        return {
+          items: all.filter((question) => matchesFilters(question, filters)),
+          counts: facetCounts(all, filters),
+          libraryTotal: all.length,
+        }
       },
       async get(id, options) {
         await wait(options?.signal)
@@ -172,18 +194,6 @@ export function createMockServices({
       async create(draft) {
         await wait()
         return { id: add(draft) }
-      },
-      async createBatch(draft, count) {
-        await wait()
-        // Like the server, one after another: each starts when the previous ends.
-        const ids = mockPlan(draft.structures, count).map((structures, index) =>
-          add({ ...draft, structures }, index * GENERATION_STEPS.length * stepMs),
-        )
-        return { ids }
-      },
-      async planBatch(structures, count, options) {
-        await wait(options?.signal)
-        return mockPlan(structures, count)
       },
       async generation(id, options) {
         await wait(options?.signal)
@@ -263,9 +273,47 @@ export function createMockServices({
       },
       async updateStatement(id, statement) {
         await wait()
-        const record = find(id)
-        if (!can(record.question.status, 'edit')) throw conflict(record.question.status)
+        const record = editable(id)
         record.question = { ...record.question, statement }
+        return structuredClone(record.question)
+      },
+      async updateSolution(id, code) {
+        await wait()
+        const record = editable(id)
+        // The mock compiles nothing; a program without main is the refusal it can tell.
+        if (!/\bmain\s*\(/.test(code)) {
+          throw new HttpError(422, 'A solução não compila: falta a função main.')
+        }
+        record.question = { ...record.question, solution: code }
+        return structuredClone(record.question)
+      },
+      async updateTestCaseInput(id, caseId, input) {
+        await wait()
+        const record = editable(id)
+        const output = templateOutput(input)
+        record.question = {
+          ...record.question,
+          testCases: record.question.testCases.map((testCase) =>
+            testCase.id === caseId
+              ? { ...testCase, input, expectedOutput: output, actualOutput: output, passed: true }
+              : testCase,
+          ),
+        }
+        return structuredClone(record.question)
+      },
+      async removeTestCase(id, caseId) {
+        await wait()
+        const record = editable(id)
+        const { testCases } = record.question
+        if (testCases.length === 1) {
+          throw new HttpError(409, 'A questão precisa de pelo menos um caso de teste.')
+        }
+        const remaining = testCases.filter((testCase) => testCase.id !== caseId)
+        record.question = {
+          ...record.question,
+          testCases: remaining,
+          testCaseCount: remaining.length,
+        }
         return structuredClone(record.question)
       },
       async exportMoodleXml(ids) {
@@ -283,20 +331,28 @@ export function createMockServices({
     session: {
       async currentTeacher(options) {
         await wait(options?.signal)
-        return { ...teacher }
+        const { name, department, role } = current
+        return { name, department, role } satisfies Teacher
       },
       async login({ email, password }, options) {
         await wait(options?.signal)
-        const account = accounts.get(email)
-        if (account?.password !== password) throw loginRefused()
-        teacher = account.teacher
+        const found = accounts.get(email)
+        if (found?.password !== password) throw loginRefused()
+        current = found.account
       },
-      async register({ name, email, password, inviteCode }, options) {
+      async register({ name, email, password, inviteCode, role }, options) {
         await wait(options?.signal)
-        if (inviteCode !== MOCK_INVITE_CODE || accounts.has(email)) throw signupRefused()
-        const created = { name, department: MOCK_TEACHER.department }
-        accounts.set(email, { password, teacher: created })
-        teacher = created
+        const validCode = role === 'aluno' ? MOCK_JOIN_CODE : MOCK_INVITE_CODE
+        if (inviteCode !== validCode || accounts.has(email)) throw signupRefused()
+        const created: MockAccount = {
+          id: `conta-${String(accounts.size + 1)}`,
+          name,
+          department: role === 'aluno' ? '' : MOCK_TEACHER.department,
+          role,
+        }
+        accounts.set(email, { password, account: created })
+        current = created
+        if (role === 'aluno') await classroom.join(inviteCode)
       },
       async logout() {
         await wait()

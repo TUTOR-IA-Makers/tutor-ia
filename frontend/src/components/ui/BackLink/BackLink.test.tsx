@@ -3,11 +3,10 @@ import { renderInRouter } from '@/test/render'
 import { BackLink } from './BackLink'
 
 describe('BackLink', () => {
-  it('leva ao destino com o texto informado', () => {
-    renderInRouter(<BackLink to="/biblioteca">Voltar à biblioteca</BackLink>)
-    expect(screen.getByRole('link', { name: 'Voltar à biblioteca' })).toHaveAttribute(
-      'href',
-      '/biblioteca',
-    )
+  it('mostra o destino e anuncia a ação de voltar', () => {
+    renderInRouter(<BackLink to="/biblioteca">Biblioteca</BackLink>)
+    const link = screen.getByRole('link', { name: 'Voltar para Biblioteca' })
+    expect(link).toHaveAttribute('href', '/biblioteca')
+    expect(screen.getByText('Voltar para')).toHaveClass('visually-hidden')
   })
 })

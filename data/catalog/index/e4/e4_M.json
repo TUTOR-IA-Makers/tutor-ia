@@ -1,0 +1,254 @@
+{
+  "eixo": "E4",
+  "nivel": "M",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E4-M-001",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 326 (Power of Three)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-001",
+      "enunciado": "Implemente uma função recursiva com a assinatura `int is_power_of_three(int n)` que receba um inteiro `n` ($-2^{31} \\le n \\le 2^{31} - 1$) e retorne `1` se `n` for uma potência exata de `3` (existe um inteiro $x \\ge 0$ tal que $n = 3^x$), ou `0` caso contrário.\n\nNa função `main`, leia `n`, consulte `is_power_of_three(n)` e imprima `true` se o retorno for `1`, ou `false` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint is_power_of_three(int n) {\n    if (n == 1) {\n        return 1;\n    }\n    if (n <= 0 || n % 3 != 0) {\n        return 0;\n    }\n    return is_power_of_three(n / 3);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%s\\n\", is_power_of_three(n) ? \"true\" : \"false\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "27\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": "-9\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": "45\n",
+          "saida": "false\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-002",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "for",
+        "funcao",
+        "if",
+        "recursao",
+        "vetor"
+      ],
+      "origem": "LeetCode — Problema 704 (Binary Search)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-002",
+      "enunciado": "Implemente uma função recursiva de busca binária com a assinatura `int binary_search(const int nums[], int esq, int dir, int target)` que receba um vetor `nums` ordenado em ordem estritamente crescente, os limites `esq` e `dir` e um valor `target`, retornando o índice de `target` em `nums` ou `-1` caso não exista.\n\nNa função `main`, leia `n` ($1 \\le n \\le 10000$), os `n` inteiros ordenados e o inteiro `target`, invoque `binary_search(nums, 0, n - 1, target)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint binary_search(const int nums[], int esq, int dir, int target) {\n    if (esq > dir) {\n        return -1;\n    }\n    int meio = esq + (dir - esq) / 2;\n    if (nums[meio] == target) {\n        return meio;\n    } else if (nums[meio] < target) {\n        return binary_search(nums, meio + 1, dir, target);\n    } else {\n        return binary_search(nums, esq, meio - 1, target);\n    }\n}\n\nint main(void) {\n    int n, target;\n    int nums[10005];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &nums[i]) != 1) {\n            return 0;\n        }\n    }\n    if (scanf(\"%d\", &target) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", binary_search(nums, 0, n - 1, target));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "6\n-1 0 3 5 9 12\n9\n",
+          "saida": "4\n"
+        },
+        {
+          "entrada": "6\n-1 0 3 5 9 12\n2\n",
+          "saida": "-1\n"
+        },
+        {
+          "entrada": "1\n5\n5\n",
+          "saida": "0\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-003",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "funcao",
+        "if",
+        "passagem por referencia",
+        "ponteiro",
+        "recursao",
+        "string",
+        "string.h"
+      ],
+      "origem": "LeetCode — Problema 344 (Reverse String)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-003",
+      "enunciado": "Implemente uma função recursiva com a assinatura `void reverse_string(char *s, int esq, int dir)` que receba um ponteiro para uma string `s` e os índices `esq` e `dir` e inverta os caracteres *in-place* diretamente na memória da string.\n\nNa função `main`, leia uma palavra sem espaços (até 1000 caracteres), invoque `reverse_string(s, 0, (int)strlen(s) - 1)` e imprima a string invertida.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nvoid reverse_string(char *s, int esq, int dir) {\n    if (esq >= dir) {\n        return;\n    }\n    char tmp = s[esq];\n    s[esq] = s[dir];\n    s[dir] = tmp;\n    reverse_string(s, esq + 1, dir - 1);\n}\n\nint main(void) {\n    char s[1005];\n    if (scanf(\"%1000s\", s) != 1) {\n        return 0;\n    }\n    reverse_string(s, 0, (int)strlen(s) - 1);\n    printf(\"%s\\n\", s);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "hello\n",
+          "saida": "olleh\n"
+        },
+        {
+          "entrada": "Hannah\n",
+          "saida": "hannaH\n"
+        },
+        {
+          "entrada": "a\n",
+          "saida": "a\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-004",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "funcao",
+        "if",
+        "string",
+        "string.h",
+        "while"
+      ],
+      "origem": "LeetCode — Problema 125 (Valid Palindrome)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-004",
+      "enunciado": "Uma frase é um palíndromo se, após converter todas as letras maiúsculas em minúsculas e remover todos os caracteres não alfanuméricos, ela for lida da mesma forma de frente para trás e de trás para frente.\n\nImplemente três funções modulares:\n- `int eh_alfanumerico(char c)`: retorna `1` se `c` for letra (`A-Z`, `a-z`) ou dígito (`0-9`), ou `0` caso contrário;\n- `char para_minusculo(char c)`: converte `c` para minúscula caso seja maiúscula;\n- `int is_palindrome(const char *s)`: utiliza as funções auxiliares para retornar `1` se `s` for um palíndromo válido, ou `0` caso contrário.\n\nNa função `main`, leia uma linha de texto (até 1000 caracteres), remova o `\\n` final, consulte `is_palindrome(s)` e imprima `true` ou `false`.\n",
+      "solucao_referencia": "#include <stdio.h>\n#include <string.h>\n\nint eh_alfanumerico(char c) {\n    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');\n}\n\nchar para_minusculo(char c) {\n    if (c >= 'A' && c <= 'Z') {\n        return (char)(c + ('a' - 'A'));\n    }\n    return c;\n}\n\nint is_palindrome(const char *s) {\n    int esq = 0;\n    int dir = (int)strlen(s) - 1;\n    while (esq < dir) {\n        while (esq < dir && !eh_alfanumerico(s[esq])) {\n            esq++;\n        }\n        while (esq < dir && !eh_alfanumerico(s[dir])) {\n            dir--;\n        }\n        if (para_minusculo(s[esq]) != para_minusculo(s[dir])) {\n            return 0;\n        }\n        esq++;\n        dir--;\n    }\n    return 1;\n}\n\nint main(void) {\n    char s[1005];\n    if (fgets(s, sizeof(s), stdin) == NULL) {\n        return 0;\n    }\n    size_t len = strlen(s);\n    if (len > 0 && s[len - 1] == '\\n') {\n        s[len - 1] = '\\0';\n    }\n    printf(\"%s\\n\", is_palindrome(s) ? \"true\" : \"false\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "A man, a plan, a canal: Panama\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "race a car\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": " \n",
+          "saida": "true\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-005",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao",
+        "while"
+      ],
+      "origem": "SPOJ Brasil — Problema F91 (Função de McCarthy 91)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-005",
+      "enunciado": "John McCarthy definiu uma função recursiva chamada `f91` que recebe um inteiro positivo `N` e retorna um inteiro positivo definido por:\n- Se $N \\le 100$, então $f91(N) = f91(f91(N + 11))$;\n- Se $N \\ge 101$, então $f91(N) = N - 10$.\n\nImplemente a função recursiva `int f91(int n)`. Na função `main`, leia vários inteiros positivos `N` ($1 \\le N \\le 1000000$) até encontrar `N = 0` (que encerra a entrada sem ser processado) e imprima `f91(N) = X` para cada caso.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint f91(int n) {\n    if (n >= 101) {\n        return n - 10;\n    }\n    return f91(f91(n + 11));\n}\n\nint main(void) {\n    int n;\n    while (scanf(\"%d\", &n) == 1 && n != 0) {\n        printf(\"f91(%d) = %d\\n\", n, f91(n));\n    }\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "500\n91\n100\n101\n0\n",
+          "saida": "f91(500) = 490\nf91(91) = 91\nf91(100) = 91\nf91(101) = 91\n"
+        },
+        {
+          "entrada": "1\n50\n0\n",
+          "saida": "f91(1) = 91\nf91(50) = 91\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-006",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "for",
+        "funcao",
+        "ponteiro",
+        "ternario",
+        "vetor"
+      ],
+      "origem": "HackerRank — Students Marks Sum",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-006",
+      "enunciado": "Você recebe um ponteiro `marks` para um vetor de `number_of_students` notas inteiras em que os índices pares (`0, 2, 4, ...`) representam meninos (`gender == 'b'`) e os índices ímpares (`1, 3, 5, ...`) representam meninas (`gender == 'g'`).\n\nImplemente a função com a assinatura `int marks_summation(const int *marks, int number_of_students, char gender)` que retorne a soma das notas do gênero especificado. Na função `main`, leia `number_of_students` ($1 \\le n \\le 1000$), as `n` notas e o caractere `gender` (`b` ou `g`), invoque `marks_summation` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint marks_summation(const int *marks, int number_of_students, char gender) {\n    int inicio = (gender == 'b') ? 0 : 1;\n    int soma = 0;\n    for (int i = inicio; i < number_of_students; i += 2) {\n        soma += *(marks + i);\n    }\n    return soma;\n}\n\nint main(void) {\n    int n;\n    int marks[1005];\n    char gender;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &marks[i]) != 1) {\n            return 0;\n        }\n    }\n    if (scanf(\" %c\", &gender) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", marks_summation(marks, n, gender));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3\n3 2 5\nb\n",
+          "saida": "8\n"
+        },
+        {
+          "entrada": "5\n1 2 3 4 5\ng\n",
+          "saida": "6\n"
+        },
+        {
+          "entrada": "1\n10\ng\n",
+          "saida": "0\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-007",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "recursao",
+        "vetor"
+      ],
+      "origem": "LeetCode — Problema 1979 (Find Greatest Common Divisor of Array)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-007",
+      "enunciado": "Dado um vetor de inteiros `nums` de tamanho `numsSize` ($2 \\le \\text{numsSize} \\le 1000$), implemente três funções:\n- `int menor_vetor(const int nums[], int n)`: retorna o menor valor do vetor;\n- `int maior_vetor(const int nums[], int n)`: retorna o maior valor do vetor;\n- `int mdc(int a, int b)`: retorna recursivamente o máximo divisor comum entre `a` e `b`;\n- `int find_gcd(const int nums[], int numsSize)`: compõe as três funções acima para retornar o MDC entre o menor e o maior elemento de `nums`.\n\nNa função `main`, leia `n` e os `n` inteiros, chame `find_gcd(nums, n)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint menor_vetor(const int nums[], int n) {\n    int menor = nums[0];\n    for (int i = 1; i < n; i++) {\n        if (nums[i] < menor) {\n            menor = nums[i];\n        }\n    }\n    return menor;\n}\n\nint maior_vetor(const int nums[], int n) {\n    int maior = nums[0];\n    for (int i = 1; i < n; i++) {\n        if (nums[i] > maior) {\n            maior = nums[i];\n        }\n    }\n    return maior;\n}\n\nint mdc(int a, int b) {\n    if (b == 0) {\n        return a;\n    }\n    return mdc(b, a % b);\n}\n\nint find_gcd(const int nums[], int numsSize) {\n    return mdc(menor_vetor(nums, numsSize), maior_vetor(nums, numsSize));\n}\n\nint main(void) {\n    int n;\n    int nums[1005];\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    for (int i = 0; i < n; i++) {\n        if (scanf(\"%d\", &nums[i]) != 1) {\n            return 0;\n        }\n    }\n    printf(\"%d\\n\", find_gcd(nums, n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "5\n2 5 6 9 10\n",
+          "saida": "2\n"
+        },
+        {
+          "entrada": "5\n7 5 6 8 3\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "2\n3 3\n",
+          "saida": "3\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-M-008",
+      "eixo": "E4",
+      "nivel": "M",
+      "estruturas": [
+        "else",
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 2169 (Count Operations to Obtain Zero)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-M-008",
+      "enunciado": "Implemente uma função recursiva com a assinatura `int count_operations(int num1, int num2)` que receba dois inteiros não negativos `num1` e `num2` ($0 \\le \\text{num1}, \\text{num2} \\le 10^5$) e retorne o número de operações necessárias para que `num1 == 0` ou `num2 == 0`, sabendo que em cada operação, se `num1 >= num2`, subtrai-se `num2` de `num1`; caso contrário, subtrai-se `num1` de `num2`.\n\nNa função `main`, leia `num1` e `num2`, chame `count_operations(num1, num2)` e imprima o valor retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint count_operations(int num1, int num2) {\n    if (num1 == 0 || num2 == 0) {\n        return 0;\n    }\n    if (num1 >= num2) {\n        return 1 + count_operations(num1 - num2, num2);\n    } else {\n        return 1 + count_operations(num1, num2 - num1);\n    }\n}\n\nint main(void) {\n    int num1, num2;\n    if (scanf(\"%d %d\", &num1, &num2) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", count_operations(num1, num2));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2 3\n",
+          "saida": "3\n"
+        },
+        {
+          "entrada": "10 10\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "0 5\n",
+          "saida": "0\n"
+        }
+      ]
+    }
+  ]
+}

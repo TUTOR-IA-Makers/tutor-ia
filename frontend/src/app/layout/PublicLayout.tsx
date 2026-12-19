@@ -13,7 +13,7 @@ export function PublicLayout() {
       <header className={styles.header}>
         <div className={styles.bar}>
           <Link to="/" className={styles.brand}>
-            <Brand compact />
+            <Brand tone="white" compact />
           </Link>
           <nav aria-label="Seções da página" className={styles.nav}>
             <ul className={styles.list}>
@@ -38,7 +38,12 @@ export function PublicLayout() {
             <Link to="/entrar" className={styles.signIn}>
               Entrar
             </Link>
-            <ExternalButtonLink href={ACCESS_URL} variant="primary" location="header">
+            <ExternalButtonLink
+              href={ACCESS_URL}
+              variant="primary"
+              location="header"
+              className={styles.cta}
+            >
               Pedir acesso
             </ExternalButtonLink>
           </div>

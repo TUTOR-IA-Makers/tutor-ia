@@ -1,0 +1,7 @@
+id: "E3-MF-006"
+eixo: "E3"
+nivel: "MF"
+estruturas:
+  - "string"
+origem: "Beecrowd (URI Online Judge) — Problema 3157 (Viva a Ciência!)"
+direitos_restritos: true

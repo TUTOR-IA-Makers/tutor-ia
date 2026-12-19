@@ -1,25 +1,50 @@
 .form {
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-12);
+  align-items: stretch;
 }
 
-.columns {
+.full {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
-  align-items: start;
 }
 
-.footer {
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
   display: flex;
   flex-wrap: wrap;
+  grid-column: 1 / -1;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
 }
 
 @media (width < 1024px) {
-  .columns {
+  .form {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 640px) {
+  .bar > button {
+    flex: 1 1 100%;
   }
 }

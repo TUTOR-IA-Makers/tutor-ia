@@ -1,0 +1,8 @@
+id: "E3-F-008"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "for"
+  - "vetor"
+origem: "Beecrowd (URI Online Judge) — Problema 1175 (Troca em Vetor I)"
+direitos_restritos: true

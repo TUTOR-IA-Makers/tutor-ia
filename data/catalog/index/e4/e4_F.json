@@ -1,0 +1,263 @@
+{
+  "eixo": "E4",
+  "nivel": "F",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E4-F-001",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "Neps Academy — Exercício 174 (Função Fatorial)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-001",
+      "enunciado": "Implemente uma função recursiva com a assinatura `int fatorial(int n)` que receba um inteiro não negativo `n` ($0 \\le n \\le 12$) e retorne o valor de $n!$ ($0! = 1$ e $n! = n \\times (n - 1)!$ para $n \\ge 1$).\n\nNa função `main`, leia um inteiro `N`, chame `fatorial(N)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint fatorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * fatorial(n - 1);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", fatorial(n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "0\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "4\n",
+          "saida": "24\n"
+        },
+        {
+          "entrada": "6\n",
+          "saida": "720\n"
+        },
+        {
+          "entrada": "12\n",
+          "saida": "479001600\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-002",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "passagem por referencia",
+        "ponteiro",
+        "ternario"
+      ],
+      "origem": "HackerRank — Pointers in C",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-002",
+      "enunciado": "Implemente uma função com a assinatura `void update(int *a, int *b)` que receba ponteiros para dois inteiros e atualize o conteúdo apontado por `a` com a soma original (`*a + *b`) e o conteúdo apontado por `b` com a diferença absoluta original (`|*a - *b|`).\n\nNa função `main`, leia dois inteiros `a` e `b`, invoque `update(&a, &b)` e imprima os novos valores de `a` e `b`, um por linha.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nvoid update(int *a, int *b) {\n    int soma = *a + *b;\n    int diff = *a >= *b ? *a - *b : *b - *a;\n    *a = soma;\n    *b = diff;\n}\n\nint main(void) {\n    int a, b;\n    if (scanf(\"%d %d\", &a, &b) != 2) {\n        return 0;\n    }\n    update(&a, &b);\n    printf(\"%d\\n%d\\n\", a, b);\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\n5\n",
+          "saida": "9\n1\n"
+        },
+        {
+          "entrada": "10\n3\n",
+          "saida": "13\n7\n"
+        },
+        {
+          "entrada": "7\n7\n",
+          "saida": "14\n0\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-003",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "Neps Academy — Exercício 257 (Fibonacci)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-003",
+      "enunciado": "A sequência de Fibonacci neste problema é definida por $fib(0) = 1$, $fib(1) = 1$ e $fib(n) = fib(n - 1) + fib(n - 2)$ para $n \\ge 2$.\n\nImplemente uma função recursiva com a assinatura `int fib(int n)` que receba um inteiro `n` ($0 \\le n \\le 30$) e retorne o $n$-ésimo termo dessa sequência. Na função `main`, leia `N`, invoque `fib(N)` e imprima o valor retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint fib(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", fib(n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "0\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1\n"
+        },
+        {
+          "entrada": "5\n",
+          "saida": "8\n"
+        },
+        {
+          "entrada": "10\n",
+          "saida": "89\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-004",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "HackerRank — Calculate the Nth term",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-004",
+      "enunciado": "Dada uma série em que os três primeiros termos são `a`, `b` e `c` e cada termo subsequente é a soma dos três termos imediatamente anteriores ($S(n) = S(n-1) + S(n-2) + S(n-3)$ para $n > 3$), implemente uma função recursiva com a assinatura `int find_nth_term(int n, int a, int b, int c)` que retorne o $n$-ésimo termo da série ($1 \\le n \\le 20$).\n\nNa função `main`, leia `n` na primeira linha e `a`, `b`, `c` na segunda linha, invoque `find_nth_term(n, a, b, c)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint find_nth_term(int n, int a, int b, int c) {\n    if (n == 1) {\n        return a;\n    }\n    if (n == 2) {\n        return b;\n    }\n    if (n == 3) {\n        return c;\n    }\n    return find_nth_term(n - 1, a, b, c) + find_nth_term(n - 2, a, b, c) + find_nth_term(n - 3, a, b, c);\n}\n\nint main(void) {\n    int n, a, b, c;\n    if (scanf(\"%d %d %d %d\", &n, &a, &b, &c) != 4) {\n        return 0;\n    }\n    printf(\"%d\\n\", find_nth_term(n, a, b, c));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "5\n1 2 3\n",
+          "saida": "11\n"
+        },
+        {
+          "entrada": "1\n10 20 30\n",
+          "saida": "10\n"
+        },
+        {
+          "entrada": "6\n2 4 6\n",
+          "saida": "40\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-005",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "for",
+        "funcao",
+        "if",
+        "ternario"
+      ],
+      "origem": "Neps Academy — Exercício 175 (Função Primo)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-005",
+      "enunciado": "Implemente uma função com a assinatura `int eh_primo(int x)` que receba um inteiro `x` ($1 \\le x \\le 10^5$) e retorne `1` caso `x` seja um número primo, ou `0` caso contrário.\n\nNa função `main`, leia um inteiro `X`, consulte `eh_primo(X)` e imprima `S` se o retorno for `1`, ou `N` se o retorno for `0`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint eh_primo(int x) {\n    if (x <= 1) {\n        return 0;\n    }\n    for (int d = 2; d * d <= x; d++) {\n        if (x % d == 0) {\n            return 0;\n        }\n    }\n    return 1;\n}\n\nint main(void) {\n    int x;\n    if (scanf(\"%d\", &x) != 1) {\n        return 0;\n    }\n    printf(\"%c\\n\", eh_primo(x) ? 'S' : 'N');\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2\n",
+          "saida": "S\n"
+        },
+        {
+          "entrada": "15\n",
+          "saida": "N\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "N\n"
+        },
+        {
+          "entrada": "97\n",
+          "saida": "S\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-006",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao",
+        "ternario"
+      ],
+      "origem": "LeetCode — Problema 1342 (Number of Steps to Reduce a Number to Zero)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-006",
+      "enunciado": "Implemente uma função recursiva com a assinatura `int number_of_steps(int num)` que receba um inteiro não negativo `num` ($0 \\le \\text{num} \\le 10^6$) e retorne o número de passos necessários para reduzi-lo a zero, sabendo que em cada passo, se o número atual for par, você deve dividi-lo por `2`, e se for ímpar, deve subtrair `1`.\n\nNa função `main`, leia `num`, invoque `number_of_steps(num)` e imprima o valor retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint number_of_steps(int num) {\n    if (num == 0) {\n        return 0;\n    }\n    return 1 + (num % 2 == 0 ? number_of_steps(num / 2) : number_of_steps(num - 1));\n}\n\nint main(void) {\n    int num;\n    if (scanf(\"%d\", &num) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", number_of_steps(num));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "14\n",
+          "saida": "6\n"
+        },
+        {
+          "entrada": "8\n",
+          "saida": "4\n"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "123\n",
+          "saida": "12\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-007",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao"
+      ],
+      "origem": "LeetCode — Problema 231 (Power of Two)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-007",
+      "enunciado": "Implemente uma função recursiva com a assinatura `int is_power_of_two(int n)` que receba um número inteiro `n` e retorne `1` se `n` for uma potência exata de `2` (isto é, existe um inteiro $x \\ge 0$ tal que $n = 2^x$), ou `0` caso contrário.\n\nNa função `main`, leia `n`, consulte `is_power_of_two(n)` e imprima `true` se o retorno for `1`, ou `false` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint is_power_of_two(int n) {\n    if (n == 1) {\n        return 1;\n    }\n    if (n <= 0 || n % 2 != 0) {\n        return 0;\n    }\n    return is_power_of_two(n / 2);\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%s\\n\", is_power_of_two(n) ? \"true\" : \"false\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "1\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "16\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "3\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "false\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-F-008",
+      "eixo": "E4",
+      "nivel": "F",
+      "estruturas": [
+        "funcao",
+        "if",
+        "recursao",
+        "while"
+      ],
+      "origem": "LeetCode — Problema 258 (Add Digits)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-F-008",
+      "enunciado": "Implemente uma função recursiva com a assinatura `int add_digits(int num)` que receba um número inteiro não negativo `num` ($0 \\le \\text{num} \\le 2^{31} - 1$) e some repetidamente todos os seus dígitos até que o resultado possua apenas um único dígito, retornando esse valor final.\n\nNa função `main`, leia `num`, chame `add_digits(num)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint add_digits(int num) {\n    if (num < 10) {\n        return num;\n    }\n    int soma = 0;\n    while (num > 0) {\n        soma += num % 10;\n        num /= 10;\n    }\n    return add_digits(soma);\n}\n\nint main(void) {\n    int num;\n    if (scanf(\"%d\", &num) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", add_digits(num));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "38\n",
+          "saida": "2\n"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "9999\n",
+          "saida": "9\n"
+        }
+      ]
+    }
+  ]
+}

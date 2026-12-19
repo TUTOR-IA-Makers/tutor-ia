@@ -1,0 +1,3 @@
+Neste trabalho seu objetivo é ler um valor inteiro ímpar `N` ($5 \le N \le 101$) que corresponde ao tamanho da matriz quadrada que será construída. A matriz deve ser preenchida obedecendo às seguintes prioridades: a parte externa é preenchida com `0`; a diagonal principal é preenchida com `2`; a diagonal secundária é preenchida com `3`; a submatriz interna que começa na posição `N / 3` (linha e coluna) e vai até `N - 1 - N / 3` sobrescreve os valores anteriores com `1`; e o elemento central exato da matriz sobrescreve seu valor com `4`.
+
+A entrada contém vários casos de teste até o final do arquivo (EOF). Para cada caso, imprima a matriz resultante sem espaços entre os elementos da mesma linha, seguida de uma linha em branco após cada matriz.

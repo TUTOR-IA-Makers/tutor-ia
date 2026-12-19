@@ -31,7 +31,14 @@ from codeexpert.api.schemas import (
     StatementResponse,
     TestCaseResponse,
 )
-from codeexpert.domain import Constraints, QuestionState, ScopeVerdict, Statement, load_testcases
+from codeexpert.domain import (
+    Constraints,
+    QuestionState,
+    ScopeVerdict,
+    Statement,
+    load_stored_inputs,
+    load_testcases,
+)
 from codeexpert.errors import RunNotFoundError
 from codeexpert.export import export_run
 from codeexpert.generation import (
@@ -164,7 +171,7 @@ async def get_question(run_id: str, store: StoreDep) -> QuestionDetail:
             if workspace.exists(SCOPE)
             else None
         ),
-        inputs=workspace.read_json(INPUTS)["inputs"],
+        inputs=load_stored_inputs(workspace.read_json(INPUTS)["inputs"]),
         testcases=load_testcases(workspace.read_json(TESTCASES)["testcases"]),
         metadata=workspace.read_metadata(),
     )

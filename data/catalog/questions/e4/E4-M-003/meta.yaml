@@ -1,0 +1,13 @@
+id: "E4-M-003"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "funcao"
+  - "if"
+  - "passagem por referencia"
+  - "ponteiro"
+  - "recursao"
+  - "string"
+  - "string.h"
+origem: "LeetCode — Problema 344 (Reverse String)"
+direitos_restritos: true

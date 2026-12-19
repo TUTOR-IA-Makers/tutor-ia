@@ -1,0 +1,11 @@
+id: "E3-F-004"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "string"
+  - "string.h"
+origem: "Codeforces — Problema 71A (Way Too Long Words)"
+direitos_restritos: true

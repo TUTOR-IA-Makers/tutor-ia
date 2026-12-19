@@ -1,0 +1,13 @@
+id: "E4-D-008"
+eixo: "E4"
+nivel: "D"
+estruturas:
+  - "else"
+  - "funcao"
+  - "if"
+  - "passagem por referencia"
+  - "ponteiro"
+  - "vetor"
+  - "while"
+origem: "LeetCode — Problema 34 (Find First and Last Position of Element in Sorted Array)"
+direitos_restritos: true

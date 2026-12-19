@@ -1,0 +1,11 @@
+id: "E4-MD-007"
+eixo: "E4"
+nivel: "MD"
+estruturas:
+  - "for"
+  - "funcao"
+  - "if"
+  - "matriz"
+  - "recursao"
+origem: "LeetCode — Problema 37 (Sudoku Solver)"
+direitos_restritos: true

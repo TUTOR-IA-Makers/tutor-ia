@@ -2,7 +2,7 @@
 
 <p class="lead">O arquivo gerado é um XML de perguntas no formato nativo do Moodle, com questões do tipo CodeRunner <code>c_program</code>. Esta página cobre a importação, o que cada questão contém e o que conferir antes de usar com alunos.</p>
 
-<span class="ce-badge ce-status--done">Implementado</span> Exportação de uma questão por vez: a etapa 5 devolve o XML na resposta, sem gravar arquivo no servidor. Só questões aprovadas são exportadas (G3-4), e os casos de teste privados saem ocultos (G1-4). Download pela interface e exportação de várias questões num XML só estão <span class="ce-badge ce-status--planned">Planejados</span> ([Roadmap](../product/roadmap.md#revisao-e-aprovacao)).
+<span class="ce-badge ce-status--done">Implementado</span> Download pela interface, de uma ou de várias questões aprovadas num XML só, e exportação de uma questão por vez pela etapa 5 da API, sem gravar arquivo no servidor. Só questões aprovadas são exportadas (G3-4), e os casos de teste privados saem ocultos (G1-4).
 
 !!! tip "Atalho"
     Com a [extensão do Aprender 3](aprender-extension.md), a página de importação do curso já abre com o arquivo anexado.
@@ -13,7 +13,9 @@ O plugin **CodeRunner** precisa estar instalado no Moodle de destino. Sem ele, a
 
 ## Obter o XML
 
-A etapa 5 devolve o XML da questão no campo `xml`, **se ela estiver `APROVADA`**; senão responde `409` e não há XML ([API](../reference/api.md#post-export_moodle_xml_question)). Para uma questão aprovada, pode ser chamada de novo a qualquer momento — inclusive para uma gerada por `POST /api/v1/questions` — e devolve o mesmo XML:
+Pela interface: na biblioteca, **Selecionar**, marque as questões aprovadas e **Exportar XML** ([Guia do professor](teacher-guide.md#6-exportar)). O arquivo `questoes_milani.xml` traz todas elas; é o mesmo que [`POST /api/v1/exports/moodle`](../reference/api.md#post-api-v1-export) devolve.
+
+Pela API, a etapa 5 devolve o XML da questão no campo `xml`, **se ela estiver `APROVADA`**; senão responde `409` e não há XML ([API](../reference/api.md#post-export_moodle_xml_question)). Para uma questão aprovada, pode ser chamada de novo a qualquer momento — inclusive para uma gerada por `POST /api/v1/questions` — e devolve o mesmo XML:
 
 ```bash
 API=http://127.0.0.1:8000
@@ -21,7 +23,7 @@ curl -s -X POST $API/export_moodle_xml_question -H "Content-Type: application/js
   -d '{"run_id": "<run_id>"}' | jq -r .xml > questao.xml
 ```
 
-Cada XML contém uma questão só, numerada 1. Para montar uma lista com várias, importe um arquivo por questão; um XML com uma seleção inteira é o G1-6 (<span class="ce-badge ce-status--planned">Planejado</span>).
+O XML da etapa 5 contém uma questão só, numerada 1. Para várias num arquivo, use a exportação da biblioteca.
 
 ## Importar
 

@@ -1,0 +1,3 @@
+A tradução do idioma de Berland para o idioma de Birland não é uma tarefa fácil. Essas línguas são muito semelhantes: uma palavra em Birland difere de uma palavra de mesmo significado em Berland apenas por ser escrita ao contrário. Por exemplo, a palavra `code` em Berland corresponde à palavra `edoc` em Birland.
+
+Vasya traduziu uma palavra `s` de Berland para Birland como `t`, mas pode ter cometido um erro. Escreva um programa em C que leia a palavra `s` na primeira linha e a palavra `t` na segunda linha (ambas não vazias, com até 100 letras latinas minúsculas) e imprima `YES` se `t` for a palavra `s` escrita ao contrário, ou `NO` caso contrário.

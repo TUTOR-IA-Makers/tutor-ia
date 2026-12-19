@@ -1,0 +1,10 @@
+id: "E3-M-004"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "matriz"
+origem: "Beecrowd (URI Online Judge) — Problema 1182 (Coluna na Matriz)"
+direitos_restritos: true

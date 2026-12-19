@@ -6,6 +6,7 @@ thing this repository tests. See `.agents/rules/prompts.md`.
 
 import pytest
 
+from codeexpert.domain import CaseCategory, LabeledInput
 from codeexpert.generation.codegen import strip_code_fences
 from codeexpert.generation.inputs import parse_inputs
 from codeexpert.generation.statement import parse_statement
@@ -44,17 +45,32 @@ class TestStripCodeFences:
 
 
 class TestParseInputs:
-    def test_json_array_is_the_happy_path(self) -> None:
-        assert parse_inputs('["1\\n2\\n", "3\\n4\\n"]') == ["1\n2\n", "3\n4\n"]
+    def test_json_array_of_labeled_objects_is_the_happy_path(self) -> None:
+        raw = '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "0\\n0\\n", "categoria": "limite"}]'
+        assert parse_inputs(raw) == [
+            LabeledInput(entrada="1\n2\n", categoria=CaseCategory.TIPICO),
+            LabeledInput(entrada="0\n0\n", categoria=CaseCategory.LIMITE),
+        ]
 
-    def test_bracketed_line_that_is_not_valid_json(self) -> None:
-        assert parse_inputs('["1", "2",]') == ["1", "2"]
+    def test_fenced_json_array_is_accepted(self) -> None:
+        raw = '```json\n[{"entrada": "5\\n", "categoria": "borda"}]\n```'
+        assert parse_inputs(raw) == [
+            LabeledInput(entrada="5\n", categoria=CaseCategory.BORDA),
+        ]
 
-    def test_one_input_per_line_fallback(self) -> None:
-        assert parse_inputs("1\n2\n3") == ["1", "2", "3"]
+    @pytest.mark.parametrize("bad_category", ["normal", "extremo", "", "TIPICO", "desconhecida"])
+    def test_rejects_category_outside_closed_vocabulary(self, bad_category: str) -> None:
+        raw = f'[{{"entrada": "1\\n", "categoria": "{bad_category}"}}]'
+        with pytest.raises(ValueError, match="categoria"):
+            parse_inputs(raw)
 
-    def test_fenced_answer_drops_the_fence_lines(self) -> None:
-        assert parse_inputs("```json\n5\n6\n```") == ["5", "6"]
+    def test_rejects_plain_strings_without_category(self) -> None:
+        with pytest.raises(ValueError, match="object"):
+            parse_inputs('["1\\n2\\n", "3\\n4\\n"]')
+
+    def test_rejects_malformed_json(self) -> None:
+        with pytest.raises(ValueError, match="JSON array"):
+            parse_inputs("1\n2\n3")
 
     @pytest.mark.parametrize("answer", ["[]", "[ ]"])
     def test_empty_array_means_the_program_reads_nothing(self, answer: str) -> None:

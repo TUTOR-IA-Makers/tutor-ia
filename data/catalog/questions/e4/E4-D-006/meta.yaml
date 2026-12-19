@@ -1,0 +1,11 @@
+id: "E4-D-006"
+eixo: "E4"
+nivel: "D"
+estruturas:
+  - "for"
+  - "funcao"
+  - "matriz"
+  - "passagem por referencia"
+  - "ponteiro"
+origem: "LeetCode — Problema 48 (Rotate Image)"
+direitos_restritos: true

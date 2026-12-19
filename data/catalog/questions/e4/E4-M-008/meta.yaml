@@ -1,0 +1,10 @@
+id: "E4-M-008"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "else"
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 2169 (Count Operations to Obtain Zero)"
+direitos_restritos: true

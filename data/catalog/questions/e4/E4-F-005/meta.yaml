@@ -1,0 +1,10 @@
+id: "E4-F-005"
+eixo: "E4"
+nivel: "F"
+estruturas:
+  - "for"
+  - "funcao"
+  - "if"
+  - "ternario"
+origem: "Neps Academy — Exercício 175 (Função Primo)"
+direitos_restritos: true

@@ -28,7 +28,7 @@ from tests.conftest import FakeLLM, FakeRunner, MemoryStore
 pytestmark = pytest.mark.integration
 
 SOLUTION_SOURCE = "int main(void) { return 0; }"
-INPUTS_RESPONSE = '["1\\n2\\n", "10\\n20\\n"]'
+INPUTS_RESPONSE = '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "10\\n20\\n", "categoria": "limite"}]'
 
 StoreFactory = Callable[[], ArtifactStore]
 
@@ -397,7 +397,10 @@ def test_get_question_hides_a_draft_and_shows_it_once_complete(
     assert body["run_id"] == run_id
     assert body["statement"]["name"] == "Soma de dois numeros"
     assert body["code"] == SOLUTION_SOURCE
-    assert body["inputs"] == ["1\n2\n", "10\n20\n"]
+    assert body["inputs"] == [
+        {"entrada": "1\n2\n", "categoria": "tipico"},
+        {"entrada": "10\n20\n", "categoria": "limite"},
+    ]
     assert [case["input"] for case in body["testcases"]] == ["1\n2\n", "10\n20\n"]
     assert [step["step"] for step in body["metadata"]["steps"]] == [
         "statement",

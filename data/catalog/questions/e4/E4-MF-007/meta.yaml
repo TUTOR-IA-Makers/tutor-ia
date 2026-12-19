@@ -1,0 +1,7 @@
+id: "E4-MF-007"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+origem: "LeetCode — Problema 1025 (Divisor Game)"
+direitos_restritos: true

@@ -28,10 +28,13 @@ const draft: QuestionDraft = {
 describe('createMockServices', () => {
   it('lista as questões semeadas e aplica filtros', async () => {
     const { questions } = setup()
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
-    const approved = await questions.list({ ...EMPTY_FILTERS, status: 'APROVADA' })
-    expect(approved.every((question) => question.status === 'APROVADA')).toBe(true)
-    expect(approved).toHaveLength(3)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(7)
+    const approved = await questions.list({ ...EMPTY_FILTERS, statuses: ['APROVADA'] })
+    expect(approved.items.every((question) => question.status === 'APROVADA')).toBe(true)
+    expect(approved.items).toHaveLength(3)
+    // Counts keep the whole library in view: the status group ignores its own choice.
+    expect(approved.libraryTotal).toBe(7)
+    expect(approved.counts.statuses).toMatchObject({ APROVADA: 3, GERADA: 2 })
   })
 
   it('devolve cópias para que a tela não altere o estado interno', async () => {
@@ -63,41 +66,11 @@ describe('createMockServices', () => {
     expect(created.code).toMatch(/^#\d{4}$/)
   })
 
-  it('gera um lote uma questão depois da outra', async () => {
-    const { clock, questions } = setup()
-    const { ids } = await questions.createBatch(draft, 2)
-    expect(ids).toHaveLength(2)
-    const [first, second] = ids as [string, string]
-
-    clock.now += 5 * STEP
-    expect(await questions.generation(first)).toMatchObject({ status: 'GERADA' })
-    expect(await questions.generation(second)).toMatchObject({
-      status: 'GERANDO',
-      completedSteps: 0,
-    })
-
-    clock.now += 5 * STEP
-    expect(await questions.generation(second)).toMatchObject({ status: 'GERADA' })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(9)
-  })
-
-  it('divide as obrigatórias do lote entre as questões, como o plano', async () => {
-    const { questions } = setup()
-    const rules = { required: ['for', 'while'], allowed: ['if'], forbidden: [] }
-    const plan = await questions.planBatch(rules, 3)
-    expect(plan.map(({ required }) => required)).toEqual([['for'], ['while'], ['for']])
-    expect(plan.every(({ allowed }) => allowed[0] === 'if')).toBe(true)
-
-    const { ids } = await questions.createBatch({ ...draft, structures: rules }, 3)
-    const created = await Promise.all(ids.map((id) => questions.get(id)))
-    expect(created.map(({ structures }) => structures)).toEqual(plan)
-  })
-
   it('exclui a questão da biblioteca, mas não enquanto ela é gerada', async () => {
     const { questions } = setup()
     await questions.remove('q-0138')
     await expect(questions.get('q-0138')).rejects.toMatchObject({ status: 404 })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(6)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(6)
 
     const { id } = await questions.create(draft)
     await expect(questions.remove(id)).rejects.toMatchObject({ status: 409 })
@@ -108,9 +81,9 @@ describe('createMockServices', () => {
     await expect(questions.removeMany(['q-0138', 'q-0143'])).rejects.toMatchObject({
       status: 409,
     })
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(7)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(7)
     await questions.removeMany(['q-0138', 'q-0142'])
-    expect(await questions.list(EMPTY_FILTERS)).toHaveLength(5)
+    expect((await questions.list(EMPTY_FILTERS)).items).toHaveLength(5)
   })
 
   it('informa a etapa em que a verificação falhou', async () => {
@@ -185,6 +158,39 @@ describe('createMockServices', () => {
     })
   })
 
+  it('salva a solução editada e recusa uma sem main', async () => {
+    const { questions } = setup()
+    const code = 'int main(void) { return 0; }'
+    expect((await questions.updateSolution('q-0142', code)).solution).toBe(code)
+    await expect(questions.updateSolution('q-0142', 'int x;')).rejects.toMatchObject({
+      status: 422,
+    })
+    await expect(questions.updateSolution('q-0138', code)).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('recalcula a saída do caso editado pela solução modelo', async () => {
+    const { questions } = setup()
+    const [first] = (await questions.get('q-0142')).testCases
+    if (!first) throw new Error('q-0142 sem casos')
+    const updated = await questions.updateTestCaseInput('q-0142', first.id, '7')
+    expect(updated.testCases[0]).toMatchObject({ input: '7', expectedOutput: 'IMPAR' })
+  })
+
+  it('remove um caso, mas nunca o último', async () => {
+    const { questions } = setup()
+    let question = await questions.get('q-0142')
+    while (question.testCases.length > 1) {
+      const [first] = question.testCases
+      if (!first) break
+      question = await questions.removeTestCase('q-0142', first.id)
+      expect(question.testCaseCount).toBe(question.testCases.length)
+    }
+    const [last] = question.testCases
+    await expect(questions.removeTestCase('q-0142', last?.id ?? '')).rejects.toMatchObject({
+      status: 409,
+    })
+  })
+
   it('exporta XML só de questões aprovadas', async () => {
     const { questions } = setup()
     const file = await questions.exportMoodleXml(['q-0138', 'q-0139'])
@@ -223,6 +229,7 @@ describe('createMockServices', () => {
       email: 'ana@exemplo.com',
       password: 'algoritmos-em-c',
       inviteCode: MOCK_INVITE_CODE,
+      role: 'professor' as const,
     }
     const badInvite = session.register({ ...registration, inviteCode: 'OUTRO-2026' })
     await expect(badInvite).rejects.toMatchObject({ status: 400 })

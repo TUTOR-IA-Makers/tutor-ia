@@ -3,12 +3,25 @@ import { defaultVisibility, type Question, type Teacher } from '@/domain'
 export const MOCK_TEACHER: Teacher = {
   name: 'Profa. Dra. Helena Silveira',
   department: 'Ciência da Computação',
+  role: 'professor',
+}
+
+export const MOCK_STUDENT: Teacher = {
+  name: 'Bia Souza',
+  department: '',
+  role: 'aluno',
 }
 
 // The one account the mock knows. example.com-style reserved domain and a
 // made-up password: this ships in the bundle, so nothing here may be real.
 export const MOCK_ACCOUNT = {
   email: 'professora@exemplo.com',
+  password: 'demo-codeexpert',
+} as const
+
+// A student account enrolled in the mock's demo class (ADR-0027).
+export const MOCK_STUDENT_ACCOUNT = {
+  email: 'aluna@exemplo.com',
   password: 'demo-codeexpert',
 } as const
 
@@ -196,6 +209,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 800, max: 950 },
       status: 'APROVADA',
       testCaseCount: 5,
+      createdAt: '2026-11-03T14:10:00Z',
       statement: {
         text: 'Escreva um programa em C que leia três números inteiros e imprima o maior deles.',
         input: 'Três números inteiros separados por espaço.',
@@ -228,6 +242,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 1200, max: 1400 },
       status: 'GERADA',
       testCaseCount: 6,
+      createdAt: '2026-11-24T10:05:00Z',
       statement: {
         text: 'Escreva um programa em C que leia um ano inteiro positivo e informe se ele é bissexto.\n\nUm ano é bissexto quando é divisível por 400 ou quando é divisível por 4 e não é divisível por 100.',
         input: 'Um número inteiro positivo representando o ano.',
@@ -265,6 +280,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 800, max: 900 },
       status: 'GERANDO',
       testCaseCount: 4,
+      createdAt: '2026-12-01T15:00:00Z',
       statement: {
         text: 'Leia N e, em seguida, N números inteiros. Guarde-os em um vetor e imprima a soma.',
         input: 'N, depois N inteiros.',
@@ -296,6 +312,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 900, max: 1100 },
       status: 'APROVADA',
       testCaseCount: 4,
+      createdAt: '2026-11-05T09:30:00Z',
       statement: {
         text: 'Leia três notas e calcule a média ponderada com pesos 2, 3 e 5. Imprima a menção: SS (9 ou mais), MS (7 ou mais), MM (5 ou mais) ou MI.',
         input: 'Três números reais separados por espaço.',
@@ -327,6 +344,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 1900, max: 2100 },
       status: 'GERADA',
       testCaseCount: 5,
+      createdAt: '2026-12-02T08:40:00Z',
       statement: {
         text: 'Leia N, um vetor ordenado de N inteiros e uma chave. Imprima a posição da chave no vetor (a partir de 0) ou -1 se ela não existir. Use busca binária iterativa.',
         input: 'N, depois N inteiros em ordem crescente, depois a chave.',
@@ -364,6 +382,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 1300, max: 1500 },
       status: 'APROVADA',
       testCaseCount: 4,
+      createdAt: '2026-11-10T16:45:00Z',
       statement: {
         text: 'Leia N e um vetor de N inteiros. Inverta o vetor sem usar outro vetor e imprima o resultado.',
         input: 'N, depois N inteiros.',
@@ -394,6 +413,7 @@ export function seedQuestions(): Question[] {
       difficulty: { min: 1100, max: 1300 },
       status: 'FALHOU_VERIFICACAO',
       testCaseCount: 4,
+      createdAt: '2026-11-18T11:20:00Z',
       statement: {
         text: 'Leia um inteiro N (0 a 20) e imprima N! usando uma função recursiva.',
         input: 'Um inteiro N.',

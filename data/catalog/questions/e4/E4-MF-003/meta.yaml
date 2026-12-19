@@ -1,0 +1,7 @@
+id: "E4-MF-003"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+origem: "LeetCode — Problema 2235 (Add Two Integers)"
+direitos_restritos: true

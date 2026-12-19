@@ -1,0 +1,11 @@
+id: "E3-D-003"
+eixo: "E3"
+nivel: "D"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "matriz"
+  - "while"
+origem: "Beecrowd (URI Online Judge) — Problema 1435 (Matriz Quadrada I)"
+direitos_restritos: true

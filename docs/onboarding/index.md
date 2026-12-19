@@ -10,7 +10,7 @@ Este repositório implementa uma parte dela: o **EPIC-017, geração de questõe
 
 > Um professor que já usa o Moodle CodeRunner abre uma URL, descreve as restrições pedagógicas de um exercício, recebe uma questão gerada e verificada, edita o que quiser, aprova e baixa um XML pronto para importar.
 
-Hoje só existe a parte de gerar e exportar, via API. O que falta, e em que ordem, está em [Roadmap até 30/11](../product/roadmap.md).
+Hoje o fluxo do professor funciona pela interface web: entrar com convite, gerar, acompanhar, revisar e editar, aprovar e baixar o XML ([Guia do professor](../guides/teacher-guide.md)). O que falta está em [Roadmap até 30/11](../product/roadmap.md).
 
 ## 2. A regra que explica o código {#a-regra-que-explica-o-codigo}
 

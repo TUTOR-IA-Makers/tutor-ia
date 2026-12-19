@@ -164,8 +164,8 @@ class TestLabels:
     def test_new_cases_are_unclassified_and_split_public_private(self, client, generated) -> None:
         cases = _cases(client, generated)
         assert [(c["category"], c["visibility"]) for c in cases] == [
-            (None, "publico"),
-            (None, "privado"),
+            ("tipico", "publico"),
+            ("limite", "privado"),
         ]
 
     def test_relabelling_runs_nothing_and_keeps_the_output(self, client, generated) -> None:

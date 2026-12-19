@@ -1,0 +1,238 @@
+{
+  "eixo": "E4",
+  "nivel": "MF",
+  "total": 8,
+  "questoes": [
+    {
+      "id": "E4-MF-001",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao",
+        "ternario"
+      ],
+      "origem": "Neps Academy — Exercício 81 (Função Menor)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-001",
+      "enunciado": "Implemente uma função com a assinatura `int menor(int a, int b)` que receba dois números inteiros `a` e `b` e retorne o menor valor entre eles.\n\nNa função `main`, leia dois inteiros `A` e `B`, chame `menor(A, B)` e imprima o valor retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint menor(int a, int b) {\n    return a < b ? a : b;\n}\n\nint main(void) {\n    int a, b;\n    if (scanf(\"%d %d\", &a, &b) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", menor(a, b));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "5 9\n",
+          "saida": "5\n"
+        },
+        {
+          "entrada": "12 4\n",
+          "saida": "4\n"
+        },
+        {
+          "entrada": "-3 7\n",
+          "saida": "-3\n"
+        },
+        {
+          "entrada": "8 8\n",
+          "saida": "8\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-002",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao",
+        "ternario"
+      ],
+      "origem": "HackerRank — Functions in C",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-002",
+      "enunciado": "Implemente uma função com a assinatura `int max_of_four(int a, int b, int c, int d)` que receba quatro números inteiros e retorne o maior entre eles.\n\nNa função `main`, leia quatro inteiros `a`, `b`, `c` e `d`, invoque `max_of_four(a, b, c, d)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint max_of_four(int a, int b, int c, int d) {\n    int m1 = a > b ? a : b;\n    int m2 = c > d ? c : d;\n    return m1 > m2 ? m1 : m2;\n}\n\nint main(void) {\n    int a, b, c, d;\n    if (scanf(\"%d %d %d %d\", &a, &b, &c, &d) != 4) {\n        return 0;\n    }\n    printf(\"%d\\n\", max_of_four(a, b, c, d));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "3 4 6 5\n",
+          "saida": "6\n"
+        },
+        {
+          "entrada": "10 2 8 15\n",
+          "saida": "15\n"
+        },
+        {
+          "entrada": "-5 -1 -9 -2\n",
+          "saida": "-1\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-003",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao"
+      ],
+      "origem": "LeetCode — Problema 2235 (Add Two Integers)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-003",
+      "enunciado": "Implemente uma função com a assinatura `int sum(int num1, int num2)` que receba dois números inteiros `num1` e `num2` e retorne a soma desses dois valores.\n\nNa função `main`, leia dois inteiros `num1` e `num2` ($-100 \\le \\text{num1}, \\text{num2} \\le 100$), chame `sum(num1, num2)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint sum(int num1, int num2) {\n    return num1 + num2;\n}\n\nint main(void) {\n    int num1, num2;\n    if (scanf(\"%d %d\", &num1, &num2) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", sum(num1, num2));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "12 5\n",
+          "saida": "17\n"
+        },
+        {
+          "entrada": "-10 4\n",
+          "saida": "-6\n"
+        },
+        {
+          "entrada": "0 0\n",
+          "saida": "0\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-004",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao"
+      ],
+      "origem": "LeetCode — Problema 2651 (Calculate Delayed Arrival Time)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-004",
+      "enunciado": "Você recebe um inteiro positivo `arrival_time` indicando o horário de chegada de um trem em formato 24 horas ($0 \\le \\text{arrival\\_time} < 24$) e outro inteiro positivo `delayed_time` indicando o tempo de atraso em horas ($1 \\le \\text{delayed\\_time} \\le 24$).\n\nImplemente uma função com a assinatura `int find_delayed_arrival_time(int arrival_time, int delayed_time)` que retorne o horário efetivo de chegada do trem no formato 24 horas (de `0` a `23`). Na função `main`, leia `arrival_time` e `delayed_time`, chame a função e imprima o valor retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint find_delayed_arrival_time(int arrival_time, int delayed_time) {\n    return (arrival_time + delayed_time) % 24;\n}\n\nint main(void) {\n    int arrival_time, delayed_time;\n    if (scanf(\"%d %d\", &arrival_time, &delayed_time) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", find_delayed_arrival_time(arrival_time, delayed_time));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "15 5\n",
+          "saida": "20\n"
+        },
+        {
+          "entrada": "13 11\n",
+          "saida": "0\n"
+        },
+        {
+          "entrada": "22 6\n",
+          "saida": "4\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-005",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao"
+      ],
+      "origem": "LeetCode — Problema 2769 (Find the Maximum Achievable Number)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-005",
+      "enunciado": "Dados dois inteiros `num` e `t` ($1 \\le \\text{num}, t \\le 50$), um inteiro `x` é considerado alcançável se puder se tornar igual a `num` após aplicar no máximo `t` operações simultâneas em que `x` e `num` são cada um incrementados ou decrementados em `1`.\n\nImplemente uma função com a assinatura `int max_achievable(int num, int t)` que retorne o maior valor inteiro alcançável `x`. Na função `main`, leia `num` e `t`, invoque `max_achievable(num, t)` e imprima o resultado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint max_achievable(int num, int t) {\n    return num + 2 * t;\n}\n\nint main(void) {\n    int num, t;\n    if (scanf(\"%d %d\", &num, &t) != 2) {\n        return 0;\n    }\n    printf(\"%d\\n\", max_achievable(num, t));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4 1\n",
+          "saida": "6\n"
+        },
+        {
+          "entrada": "3 2\n",
+          "saida": "7\n"
+        },
+        {
+          "entrada": "10 5\n",
+          "saida": "20\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-006",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao",
+        "ternario"
+      ],
+      "origem": "LeetCode — Problema 2413 (Smallest Even Multiple)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-006",
+      "enunciado": "Implemente uma função com a assinatura `int smallest_even_multiple(int n)` que receba um inteiro positivo `n` ($1 \\le n \\le 150$) e retorne o menor inteiro positivo que seja múltiplo tanto de `2` quanto de `n`.\n\nNa função `main`, leia `n`, chame `smallest_even_multiple(n)` e imprima o valor retornado.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint smallest_even_multiple(int n) {\n    return n % 2 == 0 ? n : n * 2;\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%d\\n\", smallest_even_multiple(n));\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "5\n",
+          "saida": "10\n"
+        },
+        {
+          "entrada": "6\n",
+          "saida": "6\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "2\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-007",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao"
+      ],
+      "origem": "LeetCode — Problema 1025 (Divisor Game)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-007",
+      "enunciado": "Alice e Bob jogam alternadamente em um quadro contendo inicialmente o número inteiro `n` ($1 \\le n \\le 1000$), com Alice começando. Em cada jogada, o jogador escolhe um divisor `x` com $0 < x < n$ e $n \\bmod x == 0$ e substitui `n` por `n - x`. Perde quem não puder fazer uma jogada.\n\nImplemente uma função com a assinatura `int divisor_game(int n)` que retorne `1` se Alice vencer o jogo assumindo que ambos jogam de forma ótima, ou `0` caso contrário. Na função `main`, leia `n`, consulte `divisor_game(n)` e imprima `true` se o retorno for `1` ou `false` caso contrário.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint divisor_game(int n) {\n    return n % 2 == 0;\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%s\\n\", divisor_game(n) ? \"true\" : \"false\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "2\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "3\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": "10\n",
+          "saida": "true\n"
+        }
+      ]
+    },
+    {
+      "id": "E4-MF-008",
+      "eixo": "E4",
+      "nivel": "MF",
+      "estruturas": [
+        "funcao"
+      ],
+      "origem": "LeetCode — Problema 292 (Nim Game)",
+      "direitos_restritos": true,
+      "path": "questions/e4/E4-MF-008",
+      "enunciado": "Você está jogando Nim com um amigo: há uma pilha com `n` pedras na mesa e vocês alternam turnos retirando de 1 a 3 pedras por vez, começando por você. Quem retirar a última pedra vence a partida.\n\nImplemente uma função com a assinatura `int can_win_nim(int n)` que receba o número inicial de pedras `n` ($1 \\le n \\le 10^9$) e retorne `1` se você puder vencer assumindo jogo ótimo de ambos os jogadores, ou `0` caso contrário. Na função `main`, leia `n`, chame `can_win_nim(n)` e imprima `true` ou `false`.\n",
+      "solucao_referencia": "#include <stdio.h>\n\nint can_win_nim(int n) {\n    return n % 4 != 0;\n}\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    printf(\"%s\\n\", can_win_nim(n) ? \"true\" : \"false\");\n    return 0;\n}\n",
+      "casos_teste": [
+        {
+          "entrada": "4\n",
+          "saida": "false\n"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "true\n"
+        },
+        {
+          "entrada": "7\n",
+          "saida": "true\n"
+        }
+      ]
+    }
+  ]
+}

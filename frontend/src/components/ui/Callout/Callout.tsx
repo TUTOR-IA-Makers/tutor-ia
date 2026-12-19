@@ -25,7 +25,7 @@ export interface CalloutProps {
 
 export function Callout({ tone = 'info', title, icon, role, children }: CalloutProps) {
   return (
-    <div className={cx(styles.callout, styles[tone])} role={role} data-tone={tone}>
+    <div className={cx(styles.callout, styles[tone])} role={role}>
       <Icon icon={icon ?? ICONS[tone]} size="md" className={styles.icon} />
       <div className={styles.body}>
         {title && <p className={styles.title}>{title}</p>}

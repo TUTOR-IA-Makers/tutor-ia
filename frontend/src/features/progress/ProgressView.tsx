@@ -60,7 +60,10 @@ export function ProgressView({ question }: ProgressViewProps) {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Acompanhar geração" />
+      <PageHeader
+        crumbs={[{ label: 'Biblioteca', to: '/biblioteca' }, { label: 'Acompanhar geração' }]}
+        title="Acompanhar geração"
+      />
       {generation.isPending && <LoadingState label="Consultando o andamento" />}
       {generation.isError && (
         <RequestErrorState error={generation.error} onRetry={() => void generation.refetch()} />

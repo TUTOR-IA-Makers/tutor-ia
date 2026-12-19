@@ -1,0 +1,10 @@
+id: "E3-F-002"
+eixo: "E3"
+nivel: "F"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "string"
+origem: "Codeforces — Problema 734A (Anton and Danik)"
+direitos_restritos: true

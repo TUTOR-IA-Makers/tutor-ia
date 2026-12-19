@@ -1,0 +1,10 @@
+id: "E4-M-005"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "while"
+origem: "SPOJ Brasil — Problema F91 (Função de McCarthy 91)"
+direitos_restritos: true

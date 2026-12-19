@@ -1,0 +1,8 @@
+id: "E4-MF-001"
+eixo: "E4"
+nivel: "MF"
+estruturas:
+  - "funcao"
+  - "ternario"
+origem: "Neps Academy — Exercício 81 (Função Menor)"
+direitos_restritos: true

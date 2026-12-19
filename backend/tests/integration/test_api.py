@@ -96,7 +96,7 @@ class TestStepByStep:
         client.fake_llm._responses = [
             statement_response,
             SOLUTION_SOURCE,
-            '["1\\n2\\n", "3\\n4\\n"]',
+            '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "3\\n4\\n", "categoria": "limite"}]',
         ]
         run_id = client.post("/gen_statement", json={}).json()["run_id"]
 
@@ -180,7 +180,11 @@ class TestErrorMapping:
 
 
 def test_create_question_runs_every_step(client, statement_response) -> None:
-    client.fake_llm._responses = [statement_response, SOLUTION_SOURCE, '["1\\n2\\n"]']
+    client.fake_llm._responses = [
+        statement_response,
+        SOLUTION_SOURCE,
+        '[{"entrada": "1\\n2\\n", "categoria": "tipico"}]',
+    ]
     response = client.post(
         "/create_question",
         json={"statement_request": {"difficulty": "facil"}, "qty": 1},
@@ -199,7 +203,11 @@ def test_create_question_failure_names_the_run_to_resume(
     client, statement_response, isolated_settings
 ) -> None:
     """A mid-pipeline failure keeps the run on disk; the client needs its id to resume it."""
-    client.fake_llm._responses = [statement_response, SOLUTION_SOURCE, '["1\\n2\\n"]']
+    client.fake_llm._responses = [
+        statement_response,
+        SOLUTION_SOURCE,
+        '[{"entrada": "1\\n2\\n", "categoria": "tipico"}]',
+    ]
     client.fake_runner.fail_compile = "solution.c:1:1: error: boom"
 
     response = client.post("/create_question", json={"statement_request": {}, "qty": 1})

@@ -1,0 +1,9 @@
+id: "E4-M-001"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "funcao"
+  - "if"
+  - "recursao"
+origem: "LeetCode — Problema 326 (Power of Three)"
+direitos_restritos: true

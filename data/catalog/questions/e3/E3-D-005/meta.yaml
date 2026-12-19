@@ -1,0 +1,13 @@
+id: "E3-D-005"
+eixo: "E3"
+nivel: "D"
+estruturas:
+  - "else"
+  - "for"
+  - "if"
+  - "string"
+  - "string.h"
+  - "struct"
+  - "vetor"
+origem: "Beecrowd (URI Online Judge) — Problema 2312 (Quadro De Medalhas)"
+direitos_restritos: true

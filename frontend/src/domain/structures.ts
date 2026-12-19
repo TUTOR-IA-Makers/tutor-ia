@@ -53,6 +53,10 @@ export const STRUCTURE_GROUPS: readonly {
   },
 ]
 
+export function hasStructureRules(rules: StructureRules): boolean {
+  return rules.required.length + rules.allowed.length + rules.forbidden.length > 0
+}
+
 const COVERS: Readonly<Record<string, readonly string[]>> = {
   lacos: ['for', 'while', 'do-while'],
 }
@@ -70,19 +74,6 @@ export function conflicts(rules: StructureRules): [string, string][] {
     [...rules.required, ...rules.allowed]
       .filter((required) => covered(forbidden).includes(required))
       .map((required): [string, string] => [required, forbidden]),
-  )
-}
-
-export function blockedBy(
-  kind: StructureRuleKind,
-  id: string,
-  rules: StructureRules,
-): string | null {
-  if (kind === 'required' || kind === 'allowed') {
-    return rules.forbidden.find((forbidden) => covered(forbidden).includes(id)) ?? null
-  }
-  return (
-    [...rules.required, ...rules.allowed].find((required) => covered(id).includes(required)) ?? null
   )
 }
 

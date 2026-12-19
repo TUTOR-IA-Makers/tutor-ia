@@ -1,0 +1,11 @@
+id: "E3-MD-003"
+eixo: "E3"
+nivel: "MD"
+estruturas:
+  - "alocacao dinamica"
+  - "for"
+  - "if"
+  - "ponteiro"
+  - "struct"
+origem: "Codeforces — Problema 268A (Games)"
+direitos_restritos: true

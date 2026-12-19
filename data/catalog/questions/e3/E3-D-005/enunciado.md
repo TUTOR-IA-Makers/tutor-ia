@@ -1,0 +1,3 @@
+Alguém deixou o quadro de medalhas das olimpíadas fora de ordem. Seu programa deve colocar os países na ordem correta. A ordem dos países no quadro de medalhas é dada pelo número de medalhas de ouro. Se há empate em medalhas de ouro, a nação que tiver mais medalhas de prata fica a frente. Havendo empate em medalhas de ouro e prata, fica mais bem colocado o país com mais medalhas de bronze. Se dois ou mais países empatarem nos três tipos de medalhas, seu programa deve mostrá-los em ordem alfabética.
+
+A entrada é dada pelo número de países participantes `N` ($0 \le N \le 500$) seguido pela lista dos países, com suas medalhas de ouro `O`, prata `P` e bronze `B`. A saída deve ser a lista de países ordenada com suas respectivas medalhas.

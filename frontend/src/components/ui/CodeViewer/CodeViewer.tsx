@@ -10,6 +10,7 @@ export interface TerminalRun {
   command: string
   output: string
   succeeded: boolean
+  summary?: string
 }
 
 export interface CodeViewerProps {
@@ -86,6 +87,13 @@ export function CodeViewer({
             {terminal.command}
             {'\n'}
             <span className={terminal.succeeded ? styles.ok : styles.fail}>{terminal.output}</span>
+            {terminal.summary && (
+              <>
+                {'\n'}
+                <span className={styles.prompt}>$ </span>
+                <span className={styles.summary}>{terminal.summary}</span>
+              </>
+            )}
           </pre>
         </div>
       )}

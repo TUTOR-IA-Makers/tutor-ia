@@ -1,0 +1,8 @@
+id: "E3-M-008"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "if"
+  - "string"
+origem: "Codeforces — Problema 281A (Word Capitalization)"
+direitos_restritos: true

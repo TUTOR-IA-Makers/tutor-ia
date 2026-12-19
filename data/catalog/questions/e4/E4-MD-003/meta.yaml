@@ -1,0 +1,13 @@
+id: "E4-MD-003"
+eixo: "E4"
+nivel: "MD"
+estruturas:
+  - "for"
+  - "funcao"
+  - "if"
+  - "passagem por referencia"
+  - "ponteiro"
+  - "recursao"
+  - "vetor"
+origem: "LeetCode — Problema 46 (Permutations)"
+direitos_restritos: true

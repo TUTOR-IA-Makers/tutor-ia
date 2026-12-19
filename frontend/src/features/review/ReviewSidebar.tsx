@@ -1,30 +1,51 @@
-import { Check, RotateCcw, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
-import { Button, Callout, Dialog, LinkButton, Spinner } from '@/components/ui'
-import { can, failureSummary, passedCount, type Generation, type Question } from '@/domain'
+import {
+  BookOpen,
+  ChartColumn,
+  Check,
+  FlaskConical,
+  Gauge,
+  Hash,
+  RotateCcw,
+  Trash2,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Button, Callout, Dialog, Icon, LinkButton, Spinner } from '@/components/ui'
+import {
+  can,
+  contentLabel,
+  failureSummary,
+  formatRating,
+  STATUS,
+  type Generation,
+  type Question,
+} from '@/domain'
 import { GenerationFailure, ResumeGenerationButton } from '@/features/progress'
 import {
-  QuestionStatusBadge,
+  ContentIcon,
+  DifficultyMeter,
+  QuestionStatusIcon,
+  statusTone,
   useApproveQuestion,
   useDeleteQuestion,
   useGeneration,
   useRegenerateQuestion,
   useRejectQuestion,
 } from '@/features/questions'
+import { cx } from '@/lib/cx'
 import styles from './ReviewSidebar.module.css'
 
 export interface ReviewSidebarProps {
   question: Question
 }
 
-interface VerificationSummaryProps extends ReviewSidebarProps {
+interface FailureSummaryProps extends ReviewSidebarProps {
   generation: { data: Generation | undefined; isPending: boolean }
 }
 
-function VerificationSummary({ question, generation }: VerificationSummaryProps) {
+function FailureSummary({ question, generation }: FailureSummaryProps) {
   const failed = question.status === 'FALHOU_VERIFICACAO'
-  const passed = passedCount(question.testCases)
-  const total = question.testCases.length
   if (failed && generation.data) return <GenerationFailure generation={generation.data} />
   if (failed && generation.isPending) {
     return (
@@ -41,13 +62,24 @@ function VerificationSummary({ question, generation }: VerificationSummaryProps)
       </Callout>
     )
   }
+  return null
+}
+
+interface FactProps {
+  icon: LucideIcon
+  term: string
+  children: ReactNode
+}
+
+function Fact({ icon, term, children }: FactProps) {
   return (
-    <Callout
-      tone={passed === total ? 'success' : 'warning'}
-      title={`${String(passed)} de ${String(total)} testes passaram`}
-    >
-      {question.compilation?.message}
-    </Callout>
+    <div className={styles.fact}>
+      <dt className={styles.term}>
+        <Icon icon={icon} />
+        {term}
+      </dt>
+      <dd className={styles.value}>{children}</dd>
+    </div>
   )
 }
 
@@ -63,43 +95,56 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
   const busy = approve.isPending || reject.isPending || regenerate.isPending || remove.isPending
 
   return (
-    <aside className={styles.sidebar} aria-labelledby="review-sidebar-title">
-      <h2 id="review-sidebar-title" className={styles.title}>
-        Revisão pedagógica
-      </h2>
-      <div aria-live="polite">
-        <QuestionStatusBadge status={question.status} />
+    <aside className={styles.sidebar} aria-label="Revisão pedagógica">
+      <div className={cx(styles.status, styles[statusTone(question.status)])} aria-live="polite">
+        <QuestionStatusIcon status={question.status} size="md" />
+        <b>{STATUS[question.status].label}</b>
       </div>
-      <VerificationSummary question={question} generation={generation} />
+      <FailureSummary question={question} generation={generation} />
+      <dl className={styles.facts}>
+        <Fact icon={BookOpen} term="Conteúdo">
+          <span className={styles.contentPill}>
+            <ContentIcon contentId={question.contentId} />
+            {contentLabel(question.contentId)}
+          </span>
+        </Fact>
+        <Fact icon={Gauge} term="Dificuldade">
+          <DifficultyMeter
+            rating={Math.round((question.difficulty.min + question.difficulty.max) / 2)}
+            showRating={false}
+          />
+        </Fact>
+        <Fact icon={ChartColumn} term="Rating">
+          <span className={styles.rating}>{formatRating(question.difficulty)}</span>
+        </Fact>
+        <Fact icon={FlaskConical} term="Casos de teste">
+          <span className={styles.countPill}>{question.testCases.length}</span>
+        </Fact>
+        <Fact icon={Hash} term="Código">
+          <span className={styles.code}>{question.code}</span>
+        </Fact>
+      </dl>
       <div className={styles.actions}>
         {resumable && <ResumeGenerationButton questionId={question.id} block disabled={busy} />}
         {can(question.status, 'approve') && (
-          <Button
-            variant="accent"
-            size="lg"
-            block
-            icon={Check}
-            isLoading={approve.isPending}
-            disabled={busy}
-            onClick={() => {
-              approve.mutate()
-            }}
-          >
-            Aprovar e salvar
-          </Button>
-        )}
-        {can(question.status, 'reject') && (
-          <Button
-            variant="danger"
-            block
-            icon={X}
-            disabled={busy}
-            onClick={() => {
-              setConfirmingReject(true)
-            }}
-          >
-            Rejeitar
-          </Button>
+          <>
+            <Button
+              variant="accent"
+              block
+              icon={Check}
+              isLoading={approve.isPending}
+              disabled={busy}
+              aria-describedby="approve-effect"
+              onClick={() => {
+                approve.mutate()
+              }}
+            >
+              Aprovar e salvar
+            </Button>
+            <p id="approve-effect" className={styles.effect}>
+              A questão fica pronta para exportar ao Moodle ou em PDF.
+            </p>
+          </>
         )}
         {can(question.status, 'regenerate') && (
           <Button
@@ -115,6 +160,19 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
             {question.status === 'GERADA' ? 'Solicitar regeneração' : 'Gerar de novo'}
           </Button>
         )}
+        {can(question.status, 'reject') && (
+          <Button
+            variant="dangerGhost"
+            block
+            icon={X}
+            disabled={busy}
+            onClick={() => {
+              setConfirmingReject(true)
+            }}
+          >
+            Rejeitar
+          </Button>
+        )}
         {can(question.status, 'export') && (
           <LinkButton to="/biblioteca?estado=APROVADA" variant="primary" block>
             Exportar na biblioteca
@@ -122,7 +180,7 @@ export function ReviewSidebar({ question }: ReviewSidebarProps) {
         )}
         {can(question.status, 'delete') && (
           <Button
-            variant="ghost"
+            variant="dangerGhost"
             block
             icon={Trash2}
             disabled={busy}

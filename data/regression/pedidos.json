@@ -1,0 +1,266 @@
+{
+  "version": "1.0",
+  "description": "Conjunto fixo de 20 pedidos cobrindo os 4 eixos e 5 níveis para regressão do gerador (G7-2).",
+  "pedidos": [
+    {
+      "id": "LOTE-E1-MF",
+      "constraints": {
+        "axis": "fundamentos",
+        "difficulty": "muito facil",
+        "can_has_if": false,
+        "can_has_else": false,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E1-F",
+      "constraints": {
+        "axis": "fundamentos",
+        "difficulty": "facil",
+        "can_has_if": false,
+        "can_has_else": false,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E1-M",
+      "constraints": {
+        "axis": "fundamentos",
+        "difficulty": "medio",
+        "can_has_if": false,
+        "can_has_else": false,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E1-D",
+      "constraints": {
+        "axis": "fundamentos",
+        "difficulty": "dificil",
+        "can_has_if": false,
+        "can_has_else": false,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E1-MD",
+      "constraints": {
+        "axis": "fundamentos",
+        "difficulty": "muito dificil",
+        "can_has_if": false,
+        "can_has_else": false,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E2-MF",
+      "constraints": {
+        "axis": "controle de fluxo",
+        "difficulty": "muito facil",
+        "can_has_if": true,
+        "can_has_else": false,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E2-F",
+      "constraints": {
+        "axis": "controle de fluxo",
+        "difficulty": "facil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": false,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E2-M",
+      "constraints": {
+        "axis": "controle de fluxo",
+        "difficulty": "medio",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E2-D",
+      "constraints": {
+        "axis": "controle de fluxo",
+        "difficulty": "dificil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E2-MD",
+      "constraints": {
+        "axis": "controle de fluxo",
+        "difficulty": "muito dificil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E3-MF",
+      "constraints": {
+        "axis": "estruturas de dados e ponteiros",
+        "difficulty": "muito facil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": true
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E3-F",
+      "constraints": {
+        "axis": "estruturas de dados e ponteiros",
+        "difficulty": "facil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": true
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E3-M",
+      "constraints": {
+        "axis": "estruturas de dados e ponteiros",
+        "difficulty": "medio",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": true
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E3-D",
+      "constraints": {
+        "axis": "estruturas de dados e ponteiros",
+        "difficulty": "dificil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": true
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E3-MD",
+      "constraints": {
+        "axis": "estruturas de dados e ponteiros",
+        "difficulty": "muito dificil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": false,
+        "can_has_matrix": true
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E4-MF",
+      "constraints": {
+        "axis": "modularizacao",
+        "difficulty": "muito facil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": false,
+        "can_has_function": true,
+        "can_has_matrix": false
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E4-F",
+      "constraints": {
+        "axis": "modularizacao",
+        "difficulty": "facil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": true,
+        "can_has_matrix": false
+      },
+      "input_quantity": 3
+    },
+    {
+      "id": "LOTE-E4-M",
+      "constraints": {
+        "axis": "modularizacao",
+        "difficulty": "medio",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": true,
+        "can_has_matrix": false
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E4-D",
+      "constraints": {
+        "axis": "modularizacao",
+        "difficulty": "dificil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": true,
+        "can_has_matrix": true
+      },
+      "input_quantity": 4
+    },
+    {
+      "id": "LOTE-E4-MD",
+      "constraints": {
+        "axis": "modularizacao",
+        "difficulty": "muito dificil",
+        "can_has_if": true,
+        "can_has_else": true,
+        "can_has_repetition": true,
+        "can_has_function": true,
+        "can_has_matrix": true
+      },
+      "input_quantity": 4
+    }
+  ]
+}

@@ -1,9 +1,7 @@
 .list {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
   overflow-x: auto;
-  padding: 0 var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .tab {
@@ -11,15 +9,16 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--size-control-lg);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-bottom: var(--border-width-strong) solid transparent;
+  padding: var(--space-2) var(--space-6);
+  border: var(--border-width) solid transparent;
+  border-top: var(--border-width-strong) solid transparent;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: transparent;
   color: var(--color-text-muted);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  transition-property: color, border-color;
+  transition-property: color, background-color, border-color;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-enter);
 }
@@ -28,9 +27,20 @@
   color: var(--color-text);
 }
 
+.tab:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* The active tab is joined to the panel: its lower edge is painted over the
+   panel's top rule, which the panel pulls up by one border width. */
 .selected {
-  border-bottom-color: var(--color-primary);
-  color: var(--color-primary);
+  position: relative;
+  border-color: var(--color-border);
+  border-top-color: var(--color-accent);
+  border-bottom-color: var(--color-surface);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: var(--weight-bold);
 }
 
 .badge {
@@ -44,7 +54,11 @@
 }
 
 .panel {
+  margin-top: calc(-1 * var(--border-width));
   padding: var(--space-6);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: 0 var(--radius-panel) var(--radius-panel) var(--radius-panel);
+  background: var(--color-surface);
 }
 
 .panel:focus-visible {
@@ -52,8 +66,8 @@
 }
 
 @media (width < 640px) {
-  .list {
-    padding: 0 var(--space-2);
+  .tab {
+    padding: var(--space-2) var(--space-4);
   }
 
   .panel {

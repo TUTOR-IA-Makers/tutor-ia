@@ -1,8 +1,7 @@
-import { DEFAULT_QUESTION_COUNT, DEFAULT_VALUES, generateSchema } from './schema'
+import { DEFAULT_VALUES, generateSchema } from './schema'
 
 const valid = {
   ...DEFAULT_VALUES,
-  questionCount: DEFAULT_QUESTION_COUNT,
   contentId: 'condicionais',
   structures: { ...DEFAULT_VALUES.structures, required: ['if-else'] },
 }
@@ -15,6 +14,10 @@ function messages(input: unknown): string[] {
 describe('generateSchema', () => {
   it('aceita um rascunho completo', () => {
     expect(messages(valid)).toEqual([])
+  })
+
+  it('começa com um rating único, não um intervalo', () => {
+    expect(DEFAULT_VALUES.difficulty.min).toBe(DEFAULT_VALUES.difficulty.max)
   })
 
   it('exige conteúdo', () => {
@@ -37,16 +40,6 @@ describe('generateSchema', () => {
     expect(messages({ ...valid, testCaseCount: 2.5 })).toContain('Use um número inteiro de casos.')
   })
 
-  it('limita a quantidade de questões do lote', () => {
-    expect(messages({ ...valid, questionCount: 0 })).toContain('Peça pelo menos 1 questão.')
-    expect(messages({ ...valid, questionCount: 11 })).toContain(
-      'Peça no máximo 10 questões de uma vez.',
-    )
-    expect(messages({ ...valid, questionCount: 1.5 })).toContain(
-      'Use um número inteiro de questões.',
-    )
-  })
-
   it('limita o tamanho dos textos opcionais', () => {
     expect(messages({ ...valid, testCaseHints: 'x'.repeat(1001) })).toContain(
       'Use no máximo 1000 caracteres.',
@@ -56,21 +49,12 @@ describe('generateSchema', () => {
     )
   })
 
-  it('impede uma estrutura permitida e proibida ao mesmo tempo', () => {
-    expect(
-      messages({
-        ...valid,
-        structures: { required: ['if'], allowed: ['for'], forbidden: ['for'] },
-      }),
-    ).toContain('Uma estrutura proibida não pode ser obrigatória nem permitida.')
-  })
-
   it('exige estrutura obrigatória e impede conflito', () => {
     expect(
       messages({ ...valid, structures: { required: [], allowed: [], forbidden: [] } }),
     ).toContain('Escolha pelo menos uma estrutura obrigatória.')
     expect(
       messages({ ...valid, structures: { required: ['for'], allowed: [], forbidden: ['lacos'] } }),
-    ).toContain('Uma estrutura proibida não pode ser obrigatória nem permitida.')
+    ).toContain('Uma estrutura não pode ser obrigatória e proibida ao mesmo tempo.')
   })
 })

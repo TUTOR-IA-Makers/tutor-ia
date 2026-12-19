@@ -1,0 +1,11 @@
+id: "E4-MD-002"
+eixo: "E4"
+nivel: "MD"
+estruturas:
+  - "for"
+  - "funcao"
+  - "if"
+  - "recursao"
+  - "vetor"
+origem: "LeetCode — Problema 52 (N-Queens II)"
+direitos_restritos: true

@@ -22,7 +22,13 @@ int main(void) {
 
 
 def _llm(statement_response: str) -> FakeLLM:
-    return FakeLLM([statement_response, SOLUTION_SOURCE, '["1\\n2\\n", "10\\n20\\n"]'])
+    return FakeLLM(
+        [
+            statement_response,
+            SOLUTION_SOURCE,
+            '[{"entrada": "1\\n2\\n", "categoria": "tipico"}, {"entrada": "10\\n20\\n", "categoria": "limite"}]',
+        ]
+    )
 
 
 def test_full_run_writes_every_artefact(workspace: RunWorkspace, statement_response: str) -> None:

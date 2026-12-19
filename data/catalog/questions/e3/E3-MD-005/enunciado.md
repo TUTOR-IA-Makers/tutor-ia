@@ -1,0 +1,3 @@
+Sereja e Dima jogam um jogo com `n` cartas dispostas em uma fileira, cada uma contendo um número inteiro positivo distinto. Os jogadores se alternam em turnos, começando por Sereja. Em cada turno, o jogador pode pegar apenas a carta mais à esquerda ou a carta mais à direita da fileira restante, escolhendo sempre aquela que possuir o maior valor. O jogo termina quando não restarem mais cartas.
+
+Escreva um programa em C que leia um inteiro `n` ($1 \le n \le 1000$) e os `n` números das cartas da esquerda para a direita (inteiros distintos entre 1 e 1000), e imprima dois inteiros separados por espaço: a pontuação final de Sereja e a pontuação final de Dima.

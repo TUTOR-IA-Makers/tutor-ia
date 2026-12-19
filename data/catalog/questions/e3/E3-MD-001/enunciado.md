@@ -1,0 +1,3 @@
+Kirito está preso em um nível de um MMORPG e precisa derrotar `n` dragões para avançar. Kirito começa com força inicial `s`. O `i`-ésimo dragão possui força `x_i`: se Kirito duelar com ele tendo força estritamente maior que `x_i`, ele derrota o dragão e ganha um bônus de força `y_i`; caso contrário, Kirito é derrotado.
+
+Kirito pode enfrentar os dragões em qualquer ordem. Escreva um programa em C que leia dois inteiros `s` e `n` ($1 \le s \le 10^4$, $1 \le n \le 10^3$) e, nas `n` linhas seguintes, dois inteiros `x_i` e `y_i` ($1 \le x_i \le 10^4$, $0 \le y_i \le 10^4$) representando cada dragão. Imprima `YES` se Kirito puder derrotar todos os dragões, ou `NO` caso contrário.

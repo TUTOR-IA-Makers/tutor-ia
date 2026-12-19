@@ -1,0 +1,8 @@
+id: "E3-M-001"
+eixo: "E3"
+nivel: "M"
+estruturas:
+  - "for"
+  - "vetor"
+origem: "Beecrowd (URI Online Judge) — Problema 1176 (Fibonacci em Vetor)"
+direitos_restritos: true

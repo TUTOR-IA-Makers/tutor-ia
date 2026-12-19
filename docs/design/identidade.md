@@ -70,11 +70,11 @@ A logo foi vetorizada a partir da imagem de referência, com as cores exatas da 
 
 ### Assinatura
 
-A assinatura junta o símbolo, o nome **Milani** em Source Sans 3 seminegrito e a frase **Tecnologia para quem ensina**, centralizada sob o nome. Nas telas, ela é sempre o componente `Brand` (`frontend/src/components/ui/Brand/`), para a marca ser igual em todo lugar:
+A assinatura junta o símbolo, o nome **Milani** em Bitter 800 (`--font-brand`, `--weight-brand`) e a frase **Tecnologia para quem ensina**, centralizada sob o nome. Nas telas, ela é sempre o componente `Brand` (`frontend/src/components/ui/Brand/`), para a marca ser igual em todo lugar:
 
 | Onde | Versão |
 |---|---|
-| Cabeçalho da landing e do app | símbolo em cor e nome em azul, sem a frase. Abaixo de 480px, só o símbolo; o nome continua no link para leitores de tela |
+| Cabeçalho da landing e do app | na barra azul, símbolo e nome em branco, sem a frase. Abaixo de 480px, só o símbolo; o nome continua no link para leitores de tela |
 | Rodapé e painel de entrada | assinatura branca sobre azul, com a frase |
 | Aba do navegador e site da documentação | símbolo (`favicon.svg`); no cabeçalho da documentação, a versão branca |
 
@@ -84,7 +84,7 @@ Ao redor da marca fica livre pelo menos o diâmetro do círculo que forma a cabe
 
 | Regra | Valor |
 |---|---|
-| Composição no cabeçalho | símbolo à esquerda + "Milani" em Source Sans 3, peso 600, cor `--color-text` |
+| Composição no cabeçalho | símbolo à esquerda + "Milani" em Bitter, peso 800 (`--weight-brand`), `--tracking-tight`, cor `--color-text` |
 | Área de respiro | no mínimo a altura do círculo em volta do símbolo |
 | Tamanho mínimo | 24px de altura na tela; 16px apenas para o favicon |
 | Fundos permitidos | branco, `--color-page` e, na versão monocromática branca, `--color-primary` ou `--color-footer` |
@@ -194,39 +194,38 @@ O último par é proibido de propósito: texto `#1B7A70` sobre `#E3F2EF` fica ab
 
 ## 5. Tipografia
 
-Três famílias, com papéis que não se misturam: serifa para títulos, sem serifa para o resto da interface, monoespaçada para código. As amostras abaixo usam os mesmos arquivos woff2 do front-end.
+Quatro famílias, cada uma com um papel, mais a Bitter só no nome da marca. A serifa marca o título da página. A sem serifa de texto carrega a interface. A segunda sem serifa separa os cards do texto corrido. A monoespaçada fica com código e dados. As amostras abaixo usam os mesmos arquivos woff2 do front-end.
 
 <div class="ce-id-families">
-<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-serif">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-serif">Source Serif 4 · 400 e 600</div><div class="ce-id-family__use ce-id-sans">Títulos h1 a h3: cabeçalho de página, nome da questão, seções, painéis, diálogos.</div></div>
-<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-sans">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-sans">Source Sans 3 · 400 e 600</div><div class="ce-id-family__use ce-id-sans">O resto da interface: texto, botões, rótulos, títulos pequenos (h4).</div></div>
-<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-mono">0O 1l {}</div><div class="ce-id-family__name ce-id-mono">IBM Plex Mono · 400 e 500</div><div class="ce-id-family__use ce-id-sans">Código C, entradas, saídas, identificadores (#0142) e estruturas (if / else, for).</div></div>
+<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-serif" style="font-weight:600">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-serif" style="font-weight:600">Newsreader · 600</div><div class="ce-id-family__use ce-id-sans">Título de página, cabeçalhos de tabela e títulos dos grupos de filtro.</div></div>
+<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-sans">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-sans">Hanken Grotesk · 400 a 700</div><div class="ce-id-family__use ce-id-sans">Texto, botões, campos, rótulos e títulos de seção.</div></div>
+<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-card" style="font-weight:700">Aa Çç Ãã</div><div class="ce-id-family__name ce-id-card" style="font-weight:600">Albert Sans · 500 a 700</div><div class="ce-id-family__use ce-id-sans">Card da biblioteca: título (700) e conteúdo em azul (600). Trilha de navegação (500).</div></div>
+<div class="ce-id-family"><div class="ce-id-family__glyphs ce-id-mono">0O 1l {}</div><div class="ce-id-family__name ce-id-mono">Source Code Pro · 400 e 600</div><div class="ce-id-family__use ce-id-sans">Código C, entradas e saídas, código da questão (#0142), dificuldade no card (600) e números de rating.</div></div>
 </div>
 
 <div class="ce-id-type">
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-display<br>36 a 60px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:48px;font-weight:600;line-height:1.1;color:#243C8C">Questões de C verificadas</div></div>
 <div class="ce-id-type__row"><div class="ce-id-type__meta">--text-3xl<br>36px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:36px;font-weight:600;color:#243C8C">Biblioteca de questões</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-2xl<br>30px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:30px;font-weight:600">Como funciona</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-xl<br>24px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:24px;font-weight:600;color:#243C8C">Verificando a solução</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-lg<br>20px · 600</div><div class="ce-id-type__sample ce-id-serif" style="font-size:20px;font-weight:600">Enunciado da questão</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-md<br>16px · 400</div><div class="ce-id-type__sample" style="font-size:16px;line-height:1.5">Estamos compilando o código e executando os casos de teste.</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-sm<br>14px · 400</div><div class="ce-id-type__sample" style="font-size:14px;line-height:1.5;color:#5B616B">Atualizado às 14:32</div></div>
-<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-xs<br>13px · 600</div><div class="ce-id-type__sample" style="font-size:13px;font-weight:600"><span class="ce-id-badge" style="color:#8A5A00;background:#FDF3E1">Aguardando revisão</span></div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-lg<br>20px · 700</div><div class="ce-id-type__sample ce-id-sans" style="font-size:20px;font-weight:700">Conteúdo de programação</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">card<br>19px · 700</div><div class="ce-id-type__sample ce-id-card" style="font-size:19px;font-weight:700">Ano bissexto</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">card<br>13px · 600</div><div class="ce-id-type__sample ce-id-card" style="font-size:13px;font-weight:600;color:#243C8C">Condicionais</div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">dificuldade<br>14px · 600</div><div class="ce-id-type__sample ce-id-mono" style="font-size:14px;font-weight:600;color:#065F46">Fácil <span style="font-weight:400;color:#5B616B">1300</span></div></div>
+<div class="ce-id-type__row"><div class="ce-id-type__meta">--text-md<br>16px · 400</div><div class="ce-id-type__sample ce-id-sans" style="font-size:16px;line-height:1.5">Estamos compilando o código e executando os casos de teste.</div></div>
 </div>
 
 | Regra | Valor |
 |---|---|
+| Tokens | `--font-heading` (Newsreader), `--font-sans` (Hanken Grotesk), `--font-card` (Albert Sans), `--font-mono` (Source Code Pro), `--font-brand` (Bitter) |
 | Entrelinha do texto | 1.5 |
 | Entrelinha de títulos | 1.2 |
-| Espaçamento de títulos | `--tracking-tight` (-0.01em) em h1 a h3 |
-| Família de títulos | `--font-heading` em h1 a h3, pelo `base.css`; h4 e rótulos ficam em Source Sans 3 |
-| Landing page | texto explicativo em `--color-text` (contraste 18:1 sobre branco, acima do AAA) e nada abaixo de 16px fora do editor de código |
-| Tamanhos de destaque | `--text-display` (escala com a largura da tela, de 36 a 60px, entrelinha 1.1) só na landing page; nas telas do app o h1 do cabeçalho usa `--text-3xl`, e `--text-2xl` abaixo de 640px |
-| Peso 500 | só existe na IBM Plex Mono; na Source Sans 3 cai para 400, então texto sem serifa usa 400 ou 600 |
+| Família de títulos | `--font-heading` em h1 a h3, pelo `base.css`; títulos de seção das telas do app usam `--font-sans` 700 com ícone azul |
+| Rótulos | nada de rótulo pequeno, cinza, em caixa alta com letras espaçadas; cabeçalhos de tabela e grupos de filtro usam a serifa |
+| Tamanhos de destaque | `--text-display` só na landing page; nas telas do app o h1 da faixa de título usa `--text-3xl`, e `--text-2xl` abaixo de 640px |
+| Peso 600 da serifa | a Newsreader é carregada só em 600 (`--weight-heading`) |
+| Peso 800 | `--weight-brand`, só na palavra "Milani" da logo, em Bitter |
 | Largura máxima de linha | cerca de 75 caracteres (`--width-prose`, 47rem) |
-| Caixa | frase normal; sem rótulos em caixa alta |
-| Carregamento | 6 arquivos woff2, subset latin, servidos pelo próprio projeto, `font-display: swap` |
+| Carregamento | 11 arquivos woff2, subset latin, servidos pelo próprio projeto, `font-display: swap` |
 
-**Por que estas fontes:** Source Serif 4 foi desenhada como par da Source Sans 3 (mesma altura de x e proporções), então a troca de família marca o título sem destoar do texto; antes, os títulos usavam a mesma família do corpo e a hierarquia dependia só do tamanho. Source Sans 3 é legível em tamanhos pequenos, tem acentuação completa do português e aparência sóbria. IBM Plex Mono diferencia caracteres que confundem em código (`0` e `O`, `1` e `l`), o que importa quando o professor confere entradas e saídas. As três são livres (SIL Open Font License; licenças em `docs/assets/fonts/`).
+**Por que estas fontes:** a Newsreader é uma serifa editorial que dá ao título da página um tom de material didático sem ficar antiquada. A Hanken Grotesk tem altura-x generosa e aberturas largas, legível em rótulos e botões, e diferencia `I`, `l` e `1`. A Albert Sans tem desenho geométrico próprio, então o card da biblioteca se separa do texto corrido sem precisar de mais cor. A Source Code Pro diferencia `0` e `O`, `1` e `l` em código e números. Todas são livres (SIL Open Font License; licenças em `docs/assets/fonts/`). A Satoshi foi a primeira escolha para o card, mas a licença dela (ITF FFL 2.0) proíbe distribuir os arquivos por repositório; por isso entrou a Albert Sans.
 
 ## 6. Espaçamento e grid
 
@@ -254,11 +253,11 @@ Escala de 4px. Todo espaçamento da interface usa um destes tokens. `--space-16`
 |---|---|
 | Largura máxima do conteúdo | 1280px, centralizado |
 | Breakpoints | 640px e 1024px |
-| Biblioteca | 3 colunas acima de 1024px, 2 entre 640 e 1024px, 1 abaixo de 640px |
-| Gerar questão | 2 colunas (conteúdo e dificuldade à esquerda, estruturas em C à direita); empilha abaixo de 1024px |
+| Biblioteca | filtros numa lateral à direita; 3 colunas de cards acima de 1024px, 2 entre 640 e 1024px, 1 abaixo de 640px, com os filtros atrás do botão "Filtros" |
+| Gerar questão | seções em sequência, título em `--font-sans` 700 com ícone azul e linha embaixo: conteúdos em blocos (5 por linha), dificuldade e casos lado a lado, estruturas obrigatórias e proibidas lado a lado, detalhes; barra fixa no rodapé com o resumo e o botão; empilha abaixo de 1024px |
 | Revisão | conteúdo em abas + barra lateral de 280px com a revisão pedagógica; a barra desce para baixo do conteúdo abaixo de 1024px |
 | Lista em PDF (`/questoes/imprimir`) | aberta por **Exportar PDF** na barra de seleção da biblioteca, só com as aprovadas. Folha A4 para o aluno resolver: assinatura do Milani, campos de nome, matrícula, turma e data, uma orientação, e cada questão com número em círculo azul, conteúdo e dificuldade, enunciado e só os casos **públicos** como exemplo; nunca a solução nem um caso privado. Uma questão pode continuar na página seguinte, mas o título nunca fica sozinho no fim de uma página e nenhum exemplo se parte. Rodapé de cada página com a assinatura da marca, sem número de página: a página não tem margem própria (a margem é desenhada pelo documento), e é isso que impede o Chrome de imprimir data, título e endereço. O PDF sai do diálogo de impressão do navegador ("Salvar como PDF"), que abre sozinho depois que fontes e imagens carregam; nenhuma biblioteca de PDF vai para o cliente |
-| Sombra | nenhuma; apenas 1px de borda |
+| Sombra | só em elementos que flutuam (menu do usuário, barra de resumo do formulário); o resto usa 1px de borda |
 | Foco | anel `--color-primary` de 2px com afastamento de 2px em todo controle |
 
 ## 7. Iconografia
@@ -330,7 +329,7 @@ Muda em relação ao Aprender3: cores, tipografia, ícones, estilo dos cartões 
 | 3 | Controle e liberdade do usuário | "Voltar à biblioteca" sempre visível; a geração continua enquanto o professor navega; "Solicitar regeneração" e "Cancelar" na revisão | Progresso, Revisão |
 | 4 | Consistência e padrões | azul inicia, verde-azulado conclui; mesma ação com o mesmo nome em todas as telas | todo o produto |
 | 5 | Prevenção de erros | estrutura em conflito fica desabilitada antes do erro; exportar só aparece com aprovadas selecionadas; rejeitar pede confirmação | Gerar, Biblioteca, Revisão |
-| 6 | Reconhecer em vez de lembrar | estruturas em C como chips clicáveis; dificuldade como intervalo com o nome da faixa ao lado; filtros visíveis | Gerar, Biblioteca |
+| 6 | Reconhecer em vez de lembrar | estruturas em C como chips clicáveis; dificuldade como um rating com o nome da faixa ao lado; filtros visíveis | Gerar, Biblioteca |
 | 7 | Flexibilidade e eficiência | seleção múltipla e exportação em lote; filtros e aba da revisão guardados no endereço da página | Biblioteca, Revisão |
 | 8 | Estética e design minimalista | uma ação principal por área; detalhes técnicos recolhidos em "Ver detalhes técnicos" | Progresso, todas |
 | 9 | Reconhecer, diagnosticar e recuperar erros | a falha diz a causa em linguagem simples e oferece "Gerar de novo"; erros da API viram título e ação | Revisão, todas |
@@ -341,7 +340,7 @@ Muda em relação ao Aprender3: cores, tipografia, ícones, estilo dos cartões 
 | Princípio | Resumo | Aplicação |
 |---|---|---|
 | Lei de Jakob | usuários preferem sistemas que funcionam como os que já conhecem | navegação e organização inspiradas no Aprender3 |
-| Lei de Hick | quanto mais opções, mais lenta a decisão | formulário em dois blocos; campos opcionais marcados; estruturas em três grupos |
+| Lei de Hick | quanto mais opções, mais lenta a decisão | formulário em três cards por assunto; campos opcionais marcados; estruturas em dois grupos (obrigatórias e proibidas) |
 | Lei de Fitts | alvos grandes e próximos são mais rápidos | botões principais grandes, no fim da leitura |
 | Divulgação progressiva | mostrar o essencial primeiro | detalhes técnicos recolhidos; revisão em duas abas |
 | Proximidade (Gestalt) | itens próximos parecem relacionados | resumo "Sua questão" ao lado das etapas; ações agrupadas na barra "Revisão pedagógica" |
@@ -367,7 +366,7 @@ Muda em relação ao Aprender3: cores, tipografia, ícones, estilo dos cartões 
 |---|---|---|
 | Questão | exercício completo pronto para o Aprender3 | item, prompt, run |
 | Conteúdo | assunto de programação (condicionais, vetores...) | eixo, E1 |
-| Dificuldade | intervalo de rating de 500 a 3500, lido como Muito fácil a Muito difícil | nível N1, N2 |
+| Dificuldade | rating de 500 a 3500, lido como Muito fácil a Muito difícil | nível N1, N2 |
 | Caso de teste | entrada e saída esperada usadas na correção | test case |
 | Estruturas em C | construções da linguagem obrigatórias, permitidas ou proibidas | flags |
 | Aguardando revisão | gerada e verificada, falta o professor decidir | gerada, pendente |
@@ -403,40 +402,40 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 
 <figure class="ce-id-screen" markdown>
 ![Biblioteca de questões](telas/biblioteca.png)
-<figcaption>Busca e filtros no topo, guardados no endereço. Grade de cards com título, descrição, conteúdo, dificuldade e estado. Só questões aprovadas têm caixa de seleção.</figcaption>
+<figcaption>Busca e filtros na lateral direita, com a contagem de cada opção, guardados no endereço junto com a ordenação e o modo (cards ou lista). Cards sem descrição: conteúdo em azul, título, ícone de status, medidor de dificuldade e código.</figcaption>
 </figure>
 
 <figure class="ce-id-screen" markdown>
 ![Exportar questões](telas/exportar.png)
-<figcaption>Seleção de aprovadas abre a barra "Exportar XML" e o modal de exportação, com o passo a passo de importação no Moodle.</figcaption>
+<figcaption>O botão "Selecionar" mostra caixas só nas aprovadas; a barra tem "Selecionar todas as aprovadas" e "Exportar XML", que abre o modal com o passo a passo de importação no Moodle.</figcaption>
 </figure>
 
 ### 12.2 Configurar nova questão
 
 <figure class="ce-id-screen" markdown>
 ![Configurar nova questão](telas/gerar.png)
-<figcaption>Conteúdo, dificuldade em intervalo, quantidade de casos, casos de teste específicos e contexto à esquerda. Estruturas em C à direita, em três grupos, com a regra de consistência visível.</figcaption>
+<figcaption>Conteúdos em blocos com ícone. Dificuldade e quantidade de casos como números que se pode digitar, com slider; a quantidade tem atalhos 5, 10, 15 e 20. Marcar uma estrutura num grupo desmarca a mesma no outro. A barra do rodapé repete as escolhas ao lado do botão.</figcaption>
 </figure>
 
 ### 12.3 Acompanhar geração
 
 <figure class="ce-id-screen" markdown>
 ![Acompanhar geração](telas/progresso.png)
-<figcaption>Painel de destaque com a etapa atual, lista das cinco etapas e resumo da questão. O professor pode voltar à biblioteca sem interromper a geração.</figcaption>
+<figcaption>Trilha de volta à biblioteca, painel com a etapa atual, lista das cinco etapas e resumo da questão. O professor pode voltar à biblioteca sem interromper a geração.</figcaption>
 </figure>
 
 ### 12.4 Revisão: enunciado e solução
 
 <figure class="ce-id-screen" markdown>
 ![Revisão, aba de enunciado e solução](telas/revisao-enunciado.png)
-<figcaption>Enunciado com entrada, saída e exemplo; logo abaixo, a solução no editor escuro com terminal. À direita, a revisão pedagógica com "Aprovar e salvar", "Rejeitar" e "Solicitar regeneração".</figcaption>
+<figcaption>Trilha com o conteúdo da questão. Descrição editável e exemplos de entrada e saída em linhas numeradas, vindos dos três primeiros casos de teste; abaixo, a solução em fundo preto com o terminal. À direita, o status, os dados da questão com ícones e as ações "Aprovar e salvar", "Solicitar regeneração" e "Rejeitar". Esta questão de exemplo falhou na verificação.</figcaption>
 </figure>
 
-### 12.5 Revisão: casos de teste e restrições
+### 12.5 Revisão: casos de teste
 
 <figure class="ce-id-screen" markdown>
-![Revisão, aba de casos de teste e restrições](telas/revisao-testes.png)
-<figcaption>Comparação entrada, saída esperada e saída obtida, seguida da verificação de cada estrutura obrigatória, permitida e proibida.</figcaption>
+![Revisão, aba de casos de teste](telas/revisao-testes.png)
+<figcaption>"Executar casos" roda a solução de novo; a tabela mostra entrada, saída esperada (vinda da execução da solução), saída obtida e resultado de cada caso, seguida das restrições quando há alguma.</figcaption>
 </figure>
 
 ### 12.6 Ajustes em relação aos protótipos
@@ -446,8 +445,8 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
 | Rótulos em caixa alta ("GERAÇÃO EM ANDAMENTO") | frase normal, peso 600, `--text-sm` | seções 5 e 10 |
 | Ícone de faíscas no botão "Gerar questão" | `plus` na biblioteca, nenhum ícone no formulário | seção 7 |
 | Barra de progresso em azul-ciano | `--color-accent` | paleta fechada |
-| Dificuldade em cinco botões | intervalo de rating de 500 a 3500, passo 50, com o nome da faixa ao lado | decisão D6 |
-| Só quantidade de casos de teste | campo opcional "Casos de teste específicos" abaixo da quantidade | professor pede situações que precisam aparecer |
+| Dificuldade em cinco botões | rating único de 500 a 3500, passo 50, com o nome da faixa ao lado | decisão D6 |
+| Só quantidade de casos de teste | campo opcional "Casos específicos" abaixo da quantidade, no card "Casos de teste" | professor pede situações que precisam aparecer |
 | Revisão em quatro abas (Enunciado, Solução, Casos, Restrições) | duas abas: enunciado com solução abaixo; casos com restrições | decisão D7 |
 | Badges "E1", "N2" em destaque | metadado discreto em mono; "Condicionais", "Médio" em destaque | glossário, seção 10 |
 | "Parâmetros UnB / CIC" e "Tempo estimado" | omitidos até existir dado real no backend | não mostrar informação inventada |
@@ -479,7 +478,7 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
     | Decisão | navegação no topo, filtros acima da grade, volta à biblioteca sempre visível |
     | Consequências | curva de aprendizado mínima; o visual precisa ser claramente distinto para não parecer uma página do Moodle |
 
-??? note "D4: Source Sans 3 e IBM Plex Mono"
+??? note "D4: Source Sans 3 e IBM Plex Mono (Source Sans 3 trocada na D10)"
     | Campo | Valor |
     |---|---|
     | Contexto | no máximo duas fontes; a interface mistura texto em português e código C |
@@ -502,6 +501,7 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
     | Alternativas | botões segmentados de Muito fácil a Muito difícil |
     | Decisão | intervalo de rating no estilo Codeforces, de 500 a 3500 em passos de 50, com o nome da faixa ao lado (Muito fácil até 950, Fácil até 1350, Médio até 1850, Difícil até 2350, Muito difícil acima) |
     | Consequências | pedido mais preciso; o professor continua lendo a dificuldade em palavras; os cortes entre faixas podem ser ajustados em `frontend/src/domain/difficulty.ts` |
+    | Revisão (09/12/2026) | o intervalo virou um rating único: um intervalo largo não diz ao gerador qual dificuldade mirar. O front envia o mesmo valor em `difficulty_min` e `difficulty_max`, sem mudança na API |
 
 ??? note "D7: Revisão em duas abas"
     | Campo | Valor |
@@ -526,6 +526,30 @@ Teste com leitor de tela e com professor de fora da equipe continuam <span class
     | Alternativas | voltar ao azul sólido nas duas páginas; liberar gradiente em todo o app |
     | Decisão | o gradiente da marca (do azul `--color-primary-hover` ao verde-azulado `--color-accent`, no hero e na tela de entrada) vale só na landing e na tela de entrada. Dentro do app (biblioteca, geração, revisão) a regra da seção 1 continua |
     | Consequências | doc e código voltam a dizer a mesma coisa; texto sobre o gradiente precisa passar no contraste com a ponta mais clara (branco sobre `#1B7A70`: 5.17); a logo em cor não vai sobre o gradiente, só a monocromática |
+
+??? note "D10: Bitter e Libre Franklin no lugar da família Source"
+    | Campo | Valor |
+    |---|---|
+    | Contexto | Source Serif 4 e Source Sans 3 eram corretas, mas são o visual padrão de painéis e documentação técnica e deixavam a interface com cara genérica |
+    | Alternativas | Newsreader com Schibsted Grotesk; Literata com Atkinson Hyperlegible Next; Red Hat Display com Red Hat Text |
+    | Decisão | Bitter (400 e 600) nos títulos h1 a h3 e Libre Franklin (400 e 600) no resto da interface; IBM Plex Mono continua no código |
+    | Consequências | mesmos tokens (`--font-heading`, `--font-sans`), só mudam as famílias; continuam 6 arquivos woff2 latin servidos pelo projeto; as capturas da seção 12 precisam ser refeitas |
+
+??? note "D11: Logo em Bitter 800"
+    | Campo | Valor |
+    |---|---|
+    | Contexto | a palavra "Milani" em Libre Franklin 600 tinha o mesmo peso dos rótulos e botões e sumia ao lado do símbolo |
+    | Alternativas | Libre Franklin 800; Zilla Slab 700; Young Serif; Archivo expandida 800 |
+    | Decisão | Bitter 800 com `--tracking-tight`, a mesma família dos títulos no peso mais forte |
+    | Consequências | novo token `--weight-brand` (800), usado só na logo e no nome do app nas demonstrações da landing; mais um woff2 (bitter latin 800), sem pacote novo; as capturas da seção 12 precisam ser refeitas |
+
+??? note "D12: Quatro famílias por papel e barra azul (09/12/2026)"
+    | Campo | Valor |
+    |---|---|
+    | Contexto | com uma serifa e uma sem serifa, título de card, conteúdo, dificuldade e texto corrido ficavam parecidos; o usuário pediu contraste entre famílias e a barra superior como bloco de marca, a partir do layout do HackerRank sem as cores dele |
+    | Alternativas | quatro paletas e seis jogos de fonte comparados em protótipo; Satoshi no card, trocada pela licença |
+    | Decisão | Newsreader 600 no título de página, Hanken Grotesk no texto, Albert Sans no card e na trilha, Source Code Pro em código e dificuldade, Bitter 800 só no nome "Milani"; paleta 1: barra superior azul, faixa de título branca, página cinza-clara, painéis brancos, verde na aba ativa e na aprovação; cards sem descrição; a quantidade de casos segue o limite da API (1 a 20) e valor digitado fora dele vai para o limite mais próximo; executar casos sob demanda, editar caso e tempo por caso ficam fora até existirem na API (planejado) |
+    | Consequências | tokens novos `--font-card`, `--font-brand`, `--weight-bold`, `--weight-heading`, `--color-warning`, `--color-bar-*`, `--focus-ring-on-bar`; código e terminal em fundo preto; 11 arquivos woff2; capturas da seção 12 refeitas |
 
 ## 14. Como mudar a identidade
 

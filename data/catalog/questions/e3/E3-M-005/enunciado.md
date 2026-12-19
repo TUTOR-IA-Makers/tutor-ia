@@ -1,0 +1,1 @@
+Leia um caractere maiúsculo, que indica uma operação que deve ser realizada e uma matriz `M[12][12]`. Em seguida, calcule e mostre a soma ou a média considerando somente aqueles elementos que estão acima da diagonal principal da matriz (onde o índice da coluna é estritamente maior que o índice da linha), com 1 casa decimal.

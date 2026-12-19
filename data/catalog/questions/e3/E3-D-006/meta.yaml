@@ -1,0 +1,14 @@
+id: "E3-D-006"
+eixo: "E3"
+nivel: "D"
+estruturas:
+  - "break"
+  - "for"
+  - "if"
+  - "string"
+  - "string.h"
+  - "struct"
+  - "vetor"
+  - "while"
+origem: "Beecrowd (URI Online Judge) — Problema 1244 (Ordenação por Tamanho)"
+direitos_restritos: true

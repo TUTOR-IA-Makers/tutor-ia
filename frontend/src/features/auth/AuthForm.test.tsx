@@ -18,7 +18,7 @@ const ROUTES: RouteObject[] = [
   { path: '/gerar', element: <h1>Gerar</h1> },
 ]
 
-const PASSWORD = 'algoritmos-em-c'
+const PASSWORD = 'algoritmos-em-c1'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -178,6 +178,7 @@ describe('AuthForm: criar conta', () => {
       email: 'ana@universidade.br',
       password: PASSWORD,
       inviteCode: 'DEMO-2026',
+      role: 'professor',
     })
   })
 

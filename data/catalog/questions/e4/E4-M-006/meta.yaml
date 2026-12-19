@@ -1,0 +1,11 @@
+id: "E4-M-006"
+eixo: "E4"
+nivel: "M"
+estruturas:
+  - "for"
+  - "funcao"
+  - "ponteiro"
+  - "ternario"
+  - "vetor"
+origem: "HackerRank — Students Marks Sum"
+direitos_restritos: true
