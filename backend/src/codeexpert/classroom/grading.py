@@ -19,7 +19,7 @@ from codeexpert.execution import CodeRunner
 
 # Bump when anything below changes how a grade is computed, so a stored grade
 # says which rules produced it.
-GRADER_VERSION = "escopo-1"
+GRADER_VERSION = "escopo-2"
 GRADE_SCALE = 10
 _SOURCE = "submission.c"
 SHOWN_NAME = "envio.c"
@@ -79,14 +79,19 @@ def grade_submission(source: str, snapshot: ActivitySnapshot, runner: CodeRunner
 
         for case in snapshot.testcases:
             outcome = runner.run(binary, case.input)
+            crashed = not outcome.timed_out and outcome.exit_code != 0
             passed = (
                 not outcome.timed_out
+                and not crashed
                 and not outcome.truncated
                 and outputs_match(outcome.stdout, case.output)
             )
             cases.append(
                 CaseOutcome(
-                    passed=passed, timed_out=outcome.timed_out, actual_output=outcome.stdout
+                    passed=passed,
+                    timed_out=outcome.timed_out,
+                    crashed=crashed,
+                    actual_output=outcome.stdout,
                 )
             )
 

@@ -21,6 +21,7 @@ from codeexpert.errors import (
     ForbiddenRequestError,
     InvalidTransitionError,
     JobNotResumableError,
+    JoinCodeExhaustedError,
     LLMError,
     MissingArtefactError,
     NotFoundError,
@@ -46,6 +47,7 @@ STATUS_BY_ERROR: list[tuple[type[CodeExpertError], int]] = [
     (InvalidTransitionError, 409),  # the question exists; its state forbids the change
     (JobNotResumableError, 409),  # the job exists; it is running or already ended
     (ConfigurationError, 503),  # the server is not ready, not the client's fault
+    (JoinCodeExhaustedError, 503),  # the store refuses inserts; trying later may work
     (LLMError, 502),  # an upstream dependency failed
     (CompilationError, 422),  # the generated artefact is unusable
     (ExecutionError, 422),

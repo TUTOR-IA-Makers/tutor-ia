@@ -17,7 +17,7 @@ from codeexpert.accounts import Account, Role
 from codeexpert.api.app import create_app
 from codeexpert.api.deps import get_current_account
 from codeexpert.classroom import SubmissionState, build_classroom_store
-from codeexpert.classroom.service import grade_pending, requeue_interrupted
+from codeexpert.classroom.submissions import grade_pending, requeue_interrupted
 from codeexpert.errors import CompilationError, ExecutionError
 from codeexpert.execution import RunOutcome, get_code_runner, get_submission_runner
 from codeexpert.llm import get_llm_client
@@ -153,6 +153,18 @@ class TestClasses:
         assert len(body["join_code"]) == 6
         assert body["students"] == [] and body["activities"] == []
 
+    def test_no_free_join_code_is_a_503_not_a_configuration_error(
+        self, harness, monkeypatch
+    ) -> None:
+        # Every code drawn is the one already taken, so each insert is refused.
+        monkeypatch.setattr("codeexpert.classroom.service.new_join_code", lambda: "AAAAAA")
+        _classroom(harness)
+
+        response = harness.as_(TEST_TEACHER).post("/api/v1/classes", json={"name": "Turma B"})
+
+        assert response.status_code == 503
+        assert "join code" in response.json()["detail"]
+
     def test_a_class_is_invisible_to_other_teachers_and_outsiders(self, harness) -> None:
         classroom = _classroom(harness)
 
@@ -243,6 +255,7 @@ class TestSubmissions:
         assert body["state"] == "AVALIADA"
         assert body["grade"] == 10.0
         assert body["passed_count"] == 2 and body["case_count"] == 2
+        assert not any(case["crashed"] for case in body["cases"])
         assert all(check["satisfied"] for check in body["scope"])
 
     def test_the_student_does_not_see_what_a_private_case_was(self, harness, published) -> None:

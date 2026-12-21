@@ -69,7 +69,7 @@ A nota sai só de duas camadas determinísticas. Nenhum modelo de linguagem part
 
 | Camada | Como | Onde |
 | --- | --- | --- |
-| **C1** casos de teste | Compila e roda o programa em cada caso da atividade. A saída é comparada ignorando espaços no fim das linhas e linhas vazias no fim | `classroom/grading.py` |
+| **C1** casos de teste | Compila e roda o programa em cada caso da atividade. A saída é comparada ignorando espaços no fim das linhas e linhas vazias no fim. Um caso que estoura o tempo ou termina com erro de execução (código de saída diferente de zero, como um segfault) falha, mesmo com a saída certa, como no CodeRunner do Moodle | `classroom/grading.py` |
 | **C2** escopo | A mesma verificação por árvore sintática das questões ([ADR-0022](../adr/0022-scope-check-with-tree-sitter-c.md)): estrutura obrigatória ausente ou proibida presente | `analysis/scope.py` |
 
 ```text
@@ -112,7 +112,7 @@ Código de aluno só roda no sandbox. Com `CODEEXPERT_EXECUTION_BACKEND=local` a
 
 ## Privacidade
 
-O código do aluno é dado pessoal. Os envios são apagados depois de `CODEEXPERT_SUBMISSION_RETENTION_DAYS` dias (padrão 365) por uma limpeza que roda quando o servidor sobe. A página pública `/privacidade` diz ao aluno o que é guardado e quem vê.
+O código do aluno é dado pessoal. Os envios são apagados depois de `CODEEXPERT_SUBMISSION_RETENTION_DAYS` dias (padrão 365) por uma limpeza que roda quando o servidor sobe e depois uma vez por dia, enquanto ele estiver no ar. A página pública `/privacidade` diz ao aluno o que é guardado e quem vê.
 
 ## Módulos
 
@@ -120,13 +120,19 @@ O código do aluno é dado pessoal. Os envios são apagados depois de `CODEEXPER
 classroom/
   models.py     Classroom, Enrollment, Section, Unit, Material, Activity (+ snapshot), Submission, GradeResult
   grading.py    C1 + C2 → nota. Sem I/O além do runner
-  service.py    regras: criar turma, seção e lista, entrar, materiais e tipos de arquivo, publicar, enviar, corrigir, recuperar, limpar
+  service.py    regras: criar turma, seção e lista, entrar, publicar atividade; ids e posse compartilhados
+  materials.py  links, textos e arquivos; tipos aceitos, conferidos pelos primeiros bytes
+  submissions.py  enviar (limite por hora atômico), corrigir, recuperar, limpar (retenção)
+  practice.py   Explore o exemplo: a previsão da saída do exemplo público
   store.py      ClassroomStore + implementação em JSON (dev e testes)
   postgres.py   implementação em Postgres; schema.sql
 execution/
   judge0.py     CodeRunner sobre a API HTTP do Judge0
   factory.py    qual runner usar, e a recusa sem sandbox
-api/routes/classroom.py   as rotas; api/classroom_schemas.py os contratos
+api/routes/classroom.py     turmas, seções, listas e atividades
+api/routes/materials.py     materiais e download de arquivos
+api/routes/submissions.py   envios e prática
+api/classroom_views.py      quem vê o quê e a montagem das respostas; api/classroom_schemas.py os contratos
 ```
 
 A direção das dependências se mantém: `api → classroom → {execution, analysis, domain}`. Nada em `classroom/` importa FastAPI.

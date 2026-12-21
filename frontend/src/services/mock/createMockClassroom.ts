@@ -190,6 +190,7 @@ export function createMockClassroom({
           visibility: index === 0 ? 'publico' : 'privado',
           passed: prints,
           timedOut: false,
+          crashed: false,
           input: index === 0 ? (activity?.activity.examples[0]?.input ?? '') : null,
           expectedOutput: index === 0 ? (activity?.activity.examples[0]?.output ?? '') : null,
           actualOutput: index === 0 ? (prints ? 'saída do programa' : '') : null,

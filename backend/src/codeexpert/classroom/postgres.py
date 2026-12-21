@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from importlib import resources
 from typing import Any
 
-from psycopg import errors
+from psycopg import Connection, errors
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -294,27 +294,53 @@ class PostgresClassroomStore:
 
     def create_submission(self, submission: Submission) -> None:
         with self._pool.connection() as conn:
+            self._insert_submission(conn, submission)
+
+    def create_submission_within_limit(
+        self, submission: Submission, since: datetime, limit: int
+    ) -> bool:
+        with self._pool.connection() as conn, conn.transaction():
+            # Serialises one student's submissions to one activity until the
+            # transaction ends; every other student and activity runs in parallel.
             conn.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                (f"submission:{submission.activity_id}:{submission.student_id}",),
+            )
+            row = conn.execute(
                 """
+                SELECT count(*) FROM submissions
+                WHERE activity_id = %s AND student_id = %s AND submitted_at > %s
+                """,
+                (submission.activity_id, submission.student_id, since),
+            ).fetchone()
+            if row is not None and row[0] >= limit:
+                return False
+            self._insert_submission(conn, submission)
+            return True
+
+    @staticmethod
+    def _insert_submission(conn: Connection, submission: Submission) -> None:
+        conn.execute(
+            """
                 INSERT INTO submissions
                     (id, activity_id, classroom_id, student_id, student_name, source,
                      submitted_at, state, updated_at, result, failure_reason)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (
-                    submission.id,
-                    submission.activity_id,
-                    submission.classroom_id,
-                    submission.student_id,
-                    submission.student_name,
-                    submission.source,
-                    submission.submitted_at,
-                    submission.state.value,
-                    submission.updated_at,
-                    _result(submission),
-                    submission.failure_reason,
-                ),
-            )
+            (
+                submission.id,
+                submission.activity_id,
+                submission.classroom_id,
+                submission.student_id,
+                submission.student_name,
+                submission.source,
+                submission.submitted_at,
+                submission.state.value,
+                submission.updated_at,
+                _result(submission),
+                submission.failure_reason,
+            ),
+        )
 
     def get_submission(self, submission_id: str) -> Submission | None:
         row = self._one("SELECT * FROM submissions WHERE id = %s", (submission_id,))

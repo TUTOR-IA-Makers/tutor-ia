@@ -31,11 +31,13 @@ class ScriptedRunner:
         *,
         compile_error: str | None = None,
         timeout_on: str | None = None,
+        crash_on: str | None = None,
         broken: bool = False,
     ) -> None:
         self.outputs = outputs
         self.compile_error = compile_error
         self.timeout_on = timeout_on
+        self.crash_on = crash_on
         self.broken = broken
 
     def compile(self, source: Path, binary: Path) -> None:
@@ -48,6 +50,11 @@ class ScriptedRunner:
     def run(self, binary: Path, stdin: str) -> RunOutcome:
         if stdin == self.timeout_on:
             return RunOutcome("", "", -1, timed_out=True, truncated=False)
+        if stdin == self.crash_on:
+            # Prints the right answer, then dies: a segfault after the last printf.
+            return RunOutcome(
+                self.outputs.get(stdin, ""), "", -11, timed_out=False, truncated=False
+            )
         return RunOutcome(self.outputs.get(stdin, ""), "", 0, timed_out=False, truncated=False)
 
 
@@ -141,6 +148,15 @@ class TestGrade:
         result = grade_submission(WITH_IF, _snapshot(), ScriptedRunner(RIGHT, timeout_on="0 0\n"))
 
         assert result.cases[3].timed_out and not result.cases[3].passed
+        assert result.grade == 7.5
+
+    def test_a_program_that_crashes_fails_even_with_the_right_output(self) -> None:
+        # Moodle's CodeRunner fails a run error too, so a grade here and an
+        # export there agree.
+        result = grade_submission(WITH_IF, _snapshot(), ScriptedRunner(RIGHT, crash_on="0 0\n"))
+
+        assert result.cases[3].crashed and not result.cases[3].passed
+        assert not result.cases[0].crashed
         assert result.grade == 7.5
 
     def test_a_broken_runner_is_not_a_grade(self) -> None:

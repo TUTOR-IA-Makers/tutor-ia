@@ -25,6 +25,14 @@ class ConfigurationError(CodeExpertError):
     """A required setting is missing or unusable."""
 
 
+class JoinCodeExhaustedError(CodeExpertError):
+    """No free join code turned up after several tries.
+
+    With 32^6 codes this means the store refuses every insert: the server's
+    state, not a missing setting and not the teacher's request.
+    """
+
+
 class RunNotFoundError(CodeExpertError):
     """The requested run id does not exist under the workspace root."""
 

@@ -218,6 +218,7 @@ class CaseResultView(BaseModel):
     visibility: CaseVisibility
     passed: bool
     timed_out: bool
+    crashed: bool
     # Null for a private case seen by the student: they learn whether it passed,
     # not what it was, or the private cases could be printed back.
     input: str | None

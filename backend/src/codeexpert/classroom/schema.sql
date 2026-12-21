@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS submissions (
     student_id text NOT NULL,
     student_name text NOT NULL,
     -- A student's code is personal data (LGPD): deleted after the retention
-    -- period by the startup sweep. See docs/adr/0027.
+    -- period by the retention sweep (startup, then daily). See docs/adr/0027.
     source text NOT NULL,
     submitted_at timestamptz NOT NULL,
     state text NOT NULL CHECK (state IN ('ENFILEIRADA', 'AVALIANDO', 'AVALIADA', 'FALHA_INFRA')),

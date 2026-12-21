@@ -67,7 +67,7 @@ What constrained the first slice:
   `CODEEXPERT_ALLOW_UNSANDBOXED_STUDENT_CODE=true`, meant for a laptop.
 - **Limits and retention.** 30 submissions per student and activity in any hour
   (429), 64 KiB of source (413), and submissions deleted after 365 days by a
-  sweep at startup. All three are settings.
+  sweep at startup and then once a day. All three are settings.
 - **What each role sees.** A student sees public cases in full and only the
   verdict of private ones; their own submissions only. A teacher sees every
   case and every submission in their classes. Outsiders get 404.

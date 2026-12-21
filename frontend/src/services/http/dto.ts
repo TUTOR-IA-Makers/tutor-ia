@@ -221,6 +221,7 @@ export const submissionDto = z.object({
       visibility: z.enum(['publico', 'privado']),
       passed: z.boolean(),
       timed_out: z.boolean(),
+      crashed: z.boolean(),
       input: z.nullable(z.string()),
       expected_output: z.nullable(z.string()),
       actual_output: z.nullable(z.string()),

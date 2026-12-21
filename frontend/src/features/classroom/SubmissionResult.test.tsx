@@ -24,6 +24,7 @@ const graded: Submission = {
       visibility: 'publico',
       passed: true,
       timedOut: false,
+      crashed: false,
       input: '1 2',
       expectedOutput: '3',
       actualOutput: '3',
@@ -33,6 +34,7 @@ const graded: Submission = {
       visibility: 'privado',
       passed: true,
       timedOut: false,
+      crashed: false,
       input: null,
       expectedOutput: null,
       actualOutput: null,
@@ -76,6 +78,14 @@ describe('SubmissionResult', () => {
     expect(passedCase).not.toHaveAttribute('open')
     expect(failedCase).toHaveAttribute('open')
     expect(within(failedCase).getByText('Sua saída')).toBeInTheDocument()
+  })
+
+  it('diz que o programa quebrou quando a saída estava certa mas a execução falhou', () => {
+    const [first] = graded.cases
+    if (!first) throw new Error('fixture')
+    const crashed = { ...first, number: 3, passed: false, crashed: true }
+    renderInRouter(<SubmissionResult submission={{ ...graded, cases: [crashed] }} />)
+    expect(screen.getByText('Erro de execução')).toBeInTheDocument()
   })
 
   it('mostra o andamento enquanto corrige', () => {

@@ -174,6 +174,9 @@ class CaseOutcome(BaseModel):
 
     passed: bool
     timed_out: bool = False
+    # Finished in time but exited non-zero (a segfault, an abort, `return 1`).
+    # Fails the case whatever it printed, as Moodle's CodeRunner does.
+    crashed: bool = False
     # What the program printed. Kept for every case so the teacher can see it;
     # the student sees it only for public cases (see the API's student view).
     actual_output: str = ""

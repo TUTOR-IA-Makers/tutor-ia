@@ -251,6 +251,7 @@ export function toSubmission(dto: SubmissionDto): Submission {
       visibility: item.visibility,
       passed: item.passed,
       timedOut: item.timed_out,
+      crashed: item.crashed,
       input: item.input,
       expectedOutput: item.expected_output,
       actualOutput: item.actual_output,

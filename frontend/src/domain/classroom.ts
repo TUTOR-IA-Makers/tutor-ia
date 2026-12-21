@@ -140,6 +140,8 @@ export interface CaseResult {
   visibility: 'publico' | 'privado'
   passed: boolean
   timedOut: boolean
+  /** Finished in time but exited non-zero (segfault, abort): fails whatever it printed. */
+  crashed: boolean
   /** Null for a private case seen by the student. */
   input: string | null
   expectedOutput: string | null

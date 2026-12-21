@@ -5,6 +5,8 @@ the other store tests. That database is shared between runs, so ids are fresh.
 """
 
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -294,3 +296,65 @@ def test_a_practice_is_recorded_once_per_student(store: ClassroomStore) -> None:
     assert not store.record_practice(practice)
     assert store.practiced(student) == {activity.id}
     assert store.practiced(uuid4().hex) == set()
+
+
+def test_the_hourly_limit_is_counted_and_applied_in_one_step(store: ClassroomStore) -> None:
+    classroom = _classroom()
+    store.create_classroom(classroom)
+    activity = _activity(classroom)
+    store.create_activity(activity)
+    since = datetime.fromisoformat(_at(0))
+    store.create_submission(_submission(activity, "s", -5))  # before the window: not counted
+
+    stored = [
+        store.create_submission_within_limit(_submission(activity, "s", minute), since, 2)
+        for minute in (1, 2, 3)
+    ]
+
+    assert stored == [True, True, False]
+    assert len(store.submissions(activity.id, "s")) == 3
+    # The limit is per student: someone else still gets in.
+    assert store.create_submission_within_limit(_submission(activity, "s2", 4), since, 2)
+
+
+def test_simultaneous_submissions_cannot_pass_the_limit(store: ClassroomStore) -> None:
+    classroom = _classroom()
+    store.create_classroom(classroom)
+    activity = _activity(classroom)
+    store.create_activity(activity)
+    since = datetime.fromisoformat(_at(0))
+    barrier = threading.Barrier(8)
+
+    def send(minute: int) -> bool:
+        barrier.wait()
+        return store.create_submission_within_limit(_submission(activity, "s", minute), since, 3)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        stored = list(pool.map(send, range(1, 9)))
+
+    assert stored.count(True) == 3
+    assert len(store.submissions(activity.id, "s")) == 3
+
+
+def test_two_local_stores_on_one_file_share_its_lock(tmp_path: Path) -> None:
+    # The API builds a store per request and grades in a background thread with
+    # another: both must serialise on the file, not on their own instance.
+    path = tmp_path / "classroom.json"
+    first, second = LocalClassroomStore(path), LocalClassroomStore(path)
+    classroom = _classroom()
+    first.create_classroom(classroom)
+    activity = _activity(classroom)
+    first.create_activity(activity)
+    since = datetime.fromisoformat(_at(0))
+    barrier = threading.Barrier(16)
+
+    def send(minute: int) -> bool:
+        store = first if minute % 2 else second
+        barrier.wait()
+        return store.create_submission_within_limit(_submission(activity, "s", minute), since, 3)
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        stored = list(pool.map(send, range(1, 17)))
+
+    assert stored.count(True) == 3
+    assert len(first.submissions(activity.id, "s")) == 3

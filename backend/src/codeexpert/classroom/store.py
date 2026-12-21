@@ -114,6 +114,17 @@ class ClassroomStore(Protocol):
 
     def create_submission(self, submission: Submission) -> None: ...
 
+    def create_submission_within_limit(
+        self, submission: Submission, since: datetime, limit: int
+    ) -> bool:
+        """Insert unless the student already sent `limit` submissions to this activity after `since`.
+
+        Counting and inserting are one atomic step: checked separately,
+        simultaneous requests would all see room and all get in. Returns
+        whether the submission was stored.
+        """
+        ...
+
     def get_submission(self, submission_id: str) -> Submission | None: ...
 
     def save_submission(self, submission: Submission) -> None:
@@ -157,6 +168,18 @@ def _newest_first(items: list, key: str) -> list:
     return sorted(items, key=lambda item: getattr(item, key), reverse=True)
 
 
+# One lock per file, not per instance. The API builds a store per request and
+# grades in a background thread with another; a lock of their own would let both
+# read, change and replace the same file at once.
+_file_locks: dict[Path, threading.RLock] = {}
+_file_locks_guard = threading.Lock()
+
+
+def _lock_for(path: Path) -> threading.RLock:
+    with _file_locks_guard:
+        return _file_locks.setdefault(path.resolve(), threading.RLock())
+
+
 class LocalClassroomStore:
     """One JSON file, for a laptop and the tests. Not for more than one process.
 
@@ -168,7 +191,7 @@ class LocalClassroomStore:
         self._path = path
         # Uploaded files sit beside the JSON, one per material, named by its id.
         self._files = path.parent / "materials"
-        self._lock = threading.RLock()
+        self._lock = _lock_for(path)
 
     def _load(self) -> dict:
         data = json.loads(self._path.read_text(encoding="utf-8")) if self._path.exists() else {}
@@ -361,6 +384,22 @@ class LocalClassroomStore:
 
     def create_submission(self, submission: Submission) -> None:
         self.save_submission(submission)
+
+    def create_submission_within_limit(
+        self, submission: Submission, since: datetime, limit: int
+    ) -> bool:
+        with self._lock:
+            recent = [
+                row
+                for row in self._load()["submissions"].values()
+                if row["activity_id"] == submission.activity_id
+                and row["student_id"] == submission.student_id
+                and datetime.fromisoformat(row["submitted_at"]) > since
+            ]
+            if len(recent) >= limit:
+                return False
+            self.save_submission(submission)  # same RLock: count and insert stay one step
+            return True
 
     def get_submission(self, submission_id: str) -> Submission | None:
         with self._lock:

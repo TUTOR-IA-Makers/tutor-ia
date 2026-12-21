@@ -80,14 +80,19 @@ function Output({ label, text }: { label: string; text: string | null }) {
   )
 }
 
+/** Why a case passed or not, in the words and icon the student sees. */
+function caseVerdict(item: CaseResult) {
+  if (item.passed) return { status: 'Passou', icon: CircleCheck }
+  if (item.timedOut) return { status: 'Tempo esgotado', icon: Clock }
+  if (item.crashed) return { status: 'Erro de execução', icon: TriangleAlert }
+  return { status: 'Não passou', icon: CircleX }
+}
+
 function CaseItem({ item }: { item: CaseResult }) {
-  const status = item.passed ? 'Passou' : item.timedOut ? 'Tempo esgotado' : 'Não passou'
+  const { status, icon } = caseVerdict(item)
   const title = (
     <>
-      <Icon
-        icon={item.passed ? CircleCheck : item.timedOut ? Clock : CircleX}
-        className={item.passed ? styles.ok : styles.fail}
-      />
+      <Icon icon={icon} className={item.passed ? styles.ok : styles.fail} />
       <span className={styles.caseName}>Caso {item.number}</span>
       {item.visibility === 'privado' && (
         <span className={styles.hiddenTag}>
@@ -127,7 +132,7 @@ function HiddenCases({ cases }: { cases: CaseResult[] }) {
       </p>
       <ul className={styles.verdicts}>
         {cases.map((item) => {
-          const status = item.passed ? 'Passou' : item.timedOut ? 'Tempo esgotado' : 'Não passou'
+          const { status, icon } = caseVerdict(item)
           return (
             <li
               key={item.number}
@@ -135,7 +140,7 @@ function HiddenCases({ cases }: { cases: CaseResult[] }) {
               aria-label={`Caso ${String(item.number)} (oculto): ${status}`}
               title={status}
             >
-              <Icon icon={item.passed ? CircleCheck : item.timedOut ? Clock : CircleX} />
+              <Icon icon={icon} />
               {item.number}
             </li>
           )

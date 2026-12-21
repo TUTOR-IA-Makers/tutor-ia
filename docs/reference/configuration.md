@@ -60,7 +60,7 @@ Lidas por `Settings` em `backend/src/codeexpert/settings.py`, com prefixo `CODEE
 | `CODEEXPERT_ALLOW_UNSANDBOXED_STUDENT_CODE` | `false` | Com `local`, envios de aluno dão `503` a menos que isto seja `true`. **Só para desenvolvimento**: com alunos reais, use o sandbox |
 | `CODEEXPERT_SUBMISSION_MAX_BYTES` | `65536` | Tamanho máximo do código enviado; acima disso, `413` |
 | `CODEEXPERT_SUBMISSION_HOURLY_LIMIT` | `30` | Envios por aluno e atividade em qualquer hora; acima disso, `429` com `Retry-After` |
-| `CODEEXPERT_SUBMISSION_RETENTION_DAYS` | `365` | Depois de quantos dias os envios são apagados. A limpeza roda quando o servidor sobe (LGPD) |
+| `CODEEXPERT_SUBMISSION_RETENTION_DAYS` | `365` | Depois de quantos dias os envios são apagados. A limpeza roda quando o servidor sobe e depois a cada 24 horas (LGPD) |
 | `CODEEXPERT_MATERIAL_MAX_BYTES` | `20971520` | Tamanho máximo de um arquivo de material (slides, PDF), 20 MiB; acima disso, `413`. Ver [ADR-0028](../adr/0028-lists-and-uploaded-materials.md) |
 
 Caminhos relativos são resolvidos a partir do diretório onde o servidor foi iniciado.
