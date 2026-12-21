@@ -17,8 +17,11 @@ from codeexpert.execution import (
     LocalGccRunner,
     build_code_runner,
     build_submission_runner,
+    get_code_runner,
+    get_submission_runner,
 )
-from codeexpert.settings import Settings
+from codeexpert.execution import judge0 as judge0_module
+from codeexpert.settings import Settings, reset_settings_cache
 
 URL = "http://sandbox.test:2358"
 
@@ -68,10 +71,38 @@ def test_compile_then_run_sends_the_source_and_the_input(tmp_path: Path) -> None
     assert seen[-1].url.params["base64_encoded"] == "true"
 
 
-def test_the_auth_token_travels_as_a_header() -> None:
-    runner = Judge0Runner(_settings())
+def _record_clients(monkeypatch) -> list[dict]:
+    """Replace httpx.Client in the runner with a recorder: no socket, no TLS context."""
+    opened: list[dict] = []
+    real_client = httpx.Client
 
-    assert runner._client.headers["X-Auth-Token"] == "token-de-teste"
+    def recorder(**options):
+        opened.append(options)
+        return real_client(transport=httpx.MockTransport(lambda _: _status(3)), **options)
+
+    monkeypatch.setattr(judge0_module.httpx, "Client", recorder)
+    return opened
+
+
+def test_the_auth_token_travels_as_a_header(monkeypatch) -> None:
+    opened = _record_clients(monkeypatch)
+
+    _ = Judge0Runner(_settings())._client
+
+    assert opened[0]["headers"]["X-Auth-Token"] == "token-de-teste"
+
+
+def test_building_a_runner_opens_no_client_until_it_is_used(monkeypatch, tmp_path: Path) -> None:
+    opened = _record_clients(monkeypatch)
+    runner = Judge0Runner(_settings())
+    assert opened == []
+
+    binary = tmp_path / "a"
+    binary.write_text("src", encoding="utf-8")
+    runner.run(binary, "")
+    runner.run(binary, "")
+
+    assert len(opened) == 1
 
 
 def test_a_compilation_error_is_the_codes_fault(tmp_path: Path) -> None:
@@ -149,3 +180,37 @@ class TestWhichRunner:
     def test_judge0_without_a_url_says_what_is_missing(self) -> None:
         with pytest.raises(ExecutionError, match="CODEEXPERT_JUDGE0_URL"):
             Judge0Runner(Settings(execution_backend="judge0"))
+
+
+class TestSharedRunner:
+    """The dependencies hand out one runner per settings, not a new client per request."""
+
+    @pytest.fixture
+    def judge0_env(self, monkeypatch):
+        monkeypatch.setenv("CODEEXPERT_EXECUTION_BACKEND", "judge0")
+        monkeypatch.setenv("CODEEXPERT_JUDGE0_URL", URL)
+        reset_settings_cache()
+        yield
+        reset_settings_cache()
+
+    def test_every_request_gets_the_same_runner(self, judge0_env) -> None:
+        first = get_code_runner()
+
+        assert isinstance(first, Judge0Runner)
+        assert get_code_runner() is first
+        assert get_submission_runner() is first
+
+    def test_new_settings_get_a_new_runner(self, judge0_env) -> None:
+        first = get_code_runner()
+        reset_settings_cache()
+
+        assert get_code_runner() is not first
+
+    def test_student_code_still_needs_the_sandbox(self, monkeypatch) -> None:
+        monkeypatch.setenv("CODEEXPERT_EXECUTION_BACKEND", "local")
+        monkeypatch.setenv("CODEEXPERT_ALLOW_UNSANDBOXED_STUDENT_CODE", "false")
+        reset_settings_cache()
+
+        with pytest.raises(SandboxRequiredError):
+            get_submission_runner()
+        reset_settings_cache()

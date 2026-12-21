@@ -13,6 +13,7 @@ Batching the cases is a later optimisation. See docs/adr/0027.
 
 import base64
 import logging
+import threading
 from pathlib import Path
 
 import httpx
@@ -43,7 +44,12 @@ def _decode(value: str | None) -> str:
 
 
 class Judge0Runner:
-    """Sends each compile and run to Judge0 and waits for the answer (`wait=true`)."""
+    """Sends each compile and run to Judge0 and waits for the answer (`wait=true`).
+
+    Meant to be shared: one instance keeps one connection pool for the whole
+    process (see `execution.factory`). The HTTP client is opened on the first
+    call, so building a runner costs nothing and touches no network or TLS.
+    """
 
     def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:
         if not settings.judge0_url:
@@ -52,14 +58,29 @@ class Judge0Runner:
                 "(for example http://sandbox.internal:2358)."
             )
         self._settings = settings
-        headers = {}
-        if settings.judge0_auth_token is not None:
-            headers["X-Auth-Token"] = settings.judge0_auth_token.get_secret_value()
-        self._client = client or httpx.Client(
-            base_url=settings.judge0_url.rstrip("/"),
-            headers=headers,
-            timeout=settings.judge0_timeout_seconds,
-        )
+        self._client_instance = client
+        self._client_lock = threading.Lock()
+
+    @property
+    def _client(self) -> httpx.Client:
+        with self._client_lock:
+            if self._client_instance is None:
+                headers = {}
+                if self._settings.judge0_auth_token is not None:
+                    headers["X-Auth-Token"] = self._settings.judge0_auth_token.get_secret_value()
+                self._client_instance = httpx.Client(
+                    base_url=(self._settings.judge0_url or "").rstrip("/"),
+                    headers=headers,
+                    timeout=self._settings.judge0_timeout_seconds,
+                )
+            return self._client_instance
+
+    def close(self) -> None:
+        """Close the connection pool, if one was opened."""
+        with self._client_lock:
+            if self._client_instance is not None:
+                self._client_instance.close()
+                self._client_instance = None
 
     def _submit(self, source: str, stdin: str) -> dict:
         limit = self._settings.run_timeout_seconds
