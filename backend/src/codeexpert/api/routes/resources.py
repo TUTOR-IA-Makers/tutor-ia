@@ -25,6 +25,7 @@ from codeexpert.api.deps import (
     RunnerDep,
     SettingsDep,
     StoreDep,
+    TestRunQuotaDep,
     create_run,
     open_run,
     require_web_client,
@@ -54,11 +55,13 @@ from codeexpert.api.schemas import (
     SolutionUpdate,
     StatementUpdate,
     StatementView,
+    TestCaseCreate,
     TestCaseUpdate,
     TestCaseView,
 )
 from codeexpert.api.statement_view import StatementParts, join_statement, split_statement
 from codeexpert.domain import (
+    MAX_TEST_CASES,
     JobRecord,
     JobState,
     QuestionState,
@@ -75,6 +78,7 @@ from codeexpert.errors import (
 )
 from codeexpert.export.moodle import export_questions, read_questions
 from codeexpert.generation.edit import (
+    add_testcase,
     edit_solution,
     edit_testcase,
     relabel_testcase,
@@ -433,6 +437,7 @@ def _resource(question_id: str, workspace: RunWorkspace, draft: QuestionDraft) -
                 expected_output=case.output,
                 actual_output=result.actual_output if result else None,
                 passed=result.passed if result else None,
+                time_ms=result.time_ms if result else None,
                 category=case.category,
                 visibility=case.visibility,
             )
@@ -464,7 +469,11 @@ def get_question_resource(
 
 @router.post("/questions/{question_id}/test-runs", response_model=QuestionResource)
 def run_test_cases(
-    question_id: str, store: StoreDep, runner: RunnerDep, teacher: CurrentTeacher
+    question_id: str,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+    quota: TestRunQuotaDep,
 ) -> QuestionResource:
     """The review screen's "Executar casos": run the solution again and compare.
 
@@ -477,6 +486,7 @@ def run_test_cases(
         raise _conflict(
             f"Question '{question_id}' has no solution and test cases to run yet.", question_id
         )
+    quota.charge()
     rerun_testcases(workspace, runner)
     return _resource(question_id, workspace, draft)
 
@@ -615,6 +625,7 @@ def update_solution(
     store: StoreDep,
     runner: RunnerDep,
     teacher: CurrentTeacher,
+    quota: TestRunQuotaDep,
 ) -> QuestionResource:
     """The teacher's edit of a GERADA solution, verified before it is saved.
 
@@ -624,7 +635,38 @@ def update_solution(
     saved. Outputs are never accepted from the client.
     """
     workspace, draft = _open_editable(question_id, store, teacher.id)
+    quota.charge()
     edit_solution(workspace, update.code, runner)
+    return _resource(question_id, workspace, draft)
+
+
+@router.post(
+    "/questions/{question_id}/test-cases",
+    status_code=status.HTTP_201_CREATED,
+    response_model=QuestionResource,
+)
+def create_test_case(
+    question_id: str,
+    case: TestCaseCreate,
+    store: StoreDep,
+    runner: RunnerDep,
+    teacher: CurrentTeacher,
+    quota: TestRunQuotaDep,
+) -> QuestionResource:
+    """Add a test case at the end of a GERADA question.
+
+    The expected output comes from running the stored solution on the new
+    input, never from the body (rule 4). An input that does not finish is a 422
+    and saves nothing; a question that already has `MAX_TEST_CASES` is a 409.
+    """
+    workspace, draft = _open_editable(question_id, store, teacher.id)
+    if len(workspace.read_json(TESTCASES)["testcases"]) >= MAX_TEST_CASES:
+        raise _conflict(
+            f"Question '{question_id}' already has {MAX_TEST_CASES} test cases, the most allowed.",
+            question_id,
+        )
+    quota.charge()
+    add_testcase(workspace, case.input, runner, category=case.category, visibility=case.visibility)
     return _resource(question_id, workspace, draft)
 
 
@@ -636,6 +678,7 @@ def update_test_case(
     store: StoreDep,
     runner: RunnerDep,
     teacher: CurrentTeacher,
+    quota: TestRunQuotaDep,
 ) -> QuestionResource:
     """Change a GERADA question's test case: its input, category or visibility.
 
@@ -646,6 +689,7 @@ def update_test_case(
     workspace, draft = _open_editable(question_id, store, teacher.id)
     index = _case_index(workspace, question_id, case_id)
     if update.input is not None:
+        quota.charge()  # labels alone run nothing and cost nothing
         edit_testcase(workspace, index, update.input, runner)
     if labels := update.labels():
         relabel_testcase(workspace, index, labels)
@@ -659,6 +703,7 @@ def delete_test_case(
     store: StoreDep,
     runner: RunnerDep,
     teacher: CurrentTeacher,
+    quota: TestRunQuotaDep,
 ) -> QuestionResource:
     """Remove a test case from a GERADA question. The last one cannot be removed (409)."""
     workspace, draft = _open_editable(question_id, store, teacher.id)
@@ -668,6 +713,7 @@ def delete_test_case(
             f"Question '{question_id}' needs at least one test case; edit it instead.",
             question_id,
         )
+    quota.charge()  # the remaining cases are run again
     remove_testcase(workspace, index, runner)
     return _resource(question_id, workspace, draft)
 

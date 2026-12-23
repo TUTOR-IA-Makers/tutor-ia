@@ -13,6 +13,7 @@ Batching the cases is a later optimisation. See docs/adr/0027.
 
 import base64
 import logging
+import math
 import threading
 from pathlib import Path
 
@@ -41,6 +42,21 @@ def _decode(value: str | None) -> str:
     if not value:
         return ""
     return base64.b64decode(value).decode("utf-8", errors="replace")
+
+
+def _milliseconds(seconds: object) -> float | None:
+    """Judge0's `time` is CPU seconds as a string ("0.012"), or null when it did not run."""
+    if not isinstance(seconds, str | int | float):
+        return None
+    try:
+        value = float(seconds)
+    except ValueError:
+        return None
+    # A NaN, an infinity or a negative time is nothing Judge0 measured; round() on
+    # the first two would fail later, when the result is saved.
+    if not math.isfinite(value) or value < 0:
+        return None
+    return value * 1000
 
 
 class Judge0Runner:
@@ -136,4 +152,5 @@ class Judge0Runner:
             else (0 if status == _ACCEPTED else 1),
             timed_out=status == _TIME_LIMIT,
             truncated=truncated,
+            elapsed_ms=_milliseconds(body.get("time")),
         )

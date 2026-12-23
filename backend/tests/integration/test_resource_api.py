@@ -81,6 +81,7 @@ class TestSuccess:
                 "expected_output": "out:1\n2\n",
                 "actual_output": "out:1\n2\n",
                 "passed": True,
+                "time_ms": None,
                 # G2-5: classified by gen_inputs; the positional default makes it public.
                 "category": "tipico",
                 "visibility": "publico",
@@ -91,6 +92,7 @@ class TestSuccess:
                 "expected_output": "out:3\n4\n",
                 "actual_output": "out:3\n4\n",
                 "passed": True,
+                "time_ms": None,
                 "category": "limite",
                 "visibility": "privado",
             },
@@ -112,6 +114,16 @@ class TestSuccess:
         # The result is kept: the next read shows it without running anything.
         again = client.get(f"/api/v1/questions/{question_id}").json()
         assert [c["passed"] for c in again["test_cases"]] == [True, True]
+
+    def test_each_case_says_how_long_it_ran(self, client, question_id) -> None:
+        _poll(client, question_id)
+        client.fake_runner.run = lambda binary, stdin: RunOutcome(
+            f"out:{stdin.strip()}\n", "", 0, timed_out=False, truncated=False, elapsed_ms=3.6
+        )
+
+        body = client.post(f"/api/v1/questions/{question_id}/test-runs").json()
+
+        assert [c["time_ms"] for c in body["test_cases"]] == [4, 4]
 
     def test_a_case_whose_output_changed_fails(self, client, question_id) -> None:
         _poll(client, question_id)

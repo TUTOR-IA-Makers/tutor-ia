@@ -115,6 +115,30 @@ def edit_testcase(
     return cases
 
 
+def add_testcase(
+    workspace: RunWorkspace,
+    stdin: str,
+    runner: CodeRunner,
+    *,
+    category: CaseCategory | None = None,
+    visibility: CaseVisibility = CaseVisibility.PRIVADO,
+) -> list[TestCase]:
+    """Append a case; its expected output is what the solution prints on it.
+
+    Only the new input is executed to obtain its output; then the stored run is
+    redone over every case, as after any other edit. How many cases a question
+    may have is the caller's rule (`MAX_TEST_CASES`).
+    """
+    [executed] = _execute(workspace, runner, workspace.read_text(SOLUTION), [stdin])
+    added = TestCase(
+        input=executed.input, output=executed.output, category=category, visibility=visibility
+    )
+    cases = [*_stored(workspace), added]
+    _save_cases(workspace, cases, runner)
+    logger.info("Run %s — test case %d added", workspace.run_id, len(cases))
+    return cases
+
+
 def remove_testcase(workspace: RunWorkspace, index: int, runner: CodeRunner) -> list[TestCase]:
     """Drop one case. The others keep their outputs; the stored run is redone over them."""
     cases = _stored(workspace)

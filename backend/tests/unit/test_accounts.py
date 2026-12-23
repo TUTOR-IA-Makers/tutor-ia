@@ -1,5 +1,6 @@
 """Passwords, registration rules, attempt windows and the account store."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -92,6 +93,26 @@ class TestAttemptLimiter:
         limiter.record("ana")
         limiter.clear("ana")
         assert limiter.retry_after("ana") is None
+
+    def test_take_records_and_refuses_in_one_step(self) -> None:
+        now = [0.0]
+        limiter = AttemptLimiter(max_failures=2, window_seconds=60, clock=lambda: now[0])
+        assert limiter.take("ana") is None
+        assert limiter.take("ana") is None
+        assert limiter.take("ana") == 60
+        now[0] = 60.0
+        assert limiter.take("ana") is None
+
+    def test_concurrent_takes_never_pass_the_limit(self) -> None:
+        limiter = AttemptLimiter(max_failures=5, window_seconds=60)
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            granted = [wait is None for wait in pool.map(lambda _: limiter.take("ana"), range(64))]
+        assert sum(granted) == 5
+
+    def test_asking_does_not_keep_an_empty_entry(self) -> None:
+        limiter = AttemptLimiter(max_failures=1, window_seconds=60)
+        limiter.retry_after("ana")
+        assert limiter._failures == {}
 
 
 class TestLocalAccountStore:

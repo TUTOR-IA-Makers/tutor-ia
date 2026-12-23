@@ -14,6 +14,7 @@ import logging
 import os
 import signal
 import subprocess
+import time
 from pathlib import Path
 
 from codeexpert.errors import CompilationError, ExecutionError
@@ -68,6 +69,7 @@ class LocalGccRunner:
         )
 
         timed_out = False
+        started = time.perf_counter()
         try:
             stdout, stderr = process.communicate(input=stdin, timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -75,6 +77,7 @@ class LocalGccRunner:
             _kill_group(process)
             stdout, stderr = process.communicate()
             logger.warning("Execution of %s exceeded %.1fs and was killed.", binary.name, timeout)
+        elapsed_ms = (time.perf_counter() - started) * 1000
 
         truncated = len(stdout) > limit
         if truncated:
@@ -87,6 +90,7 @@ class LocalGccRunner:
             exit_code=process.returncode if process.returncode is not None else -1,
             timed_out=timed_out,
             truncated=truncated,
+            elapsed_ms=elapsed_ms,
         )
 
 

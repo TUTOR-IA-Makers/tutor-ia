@@ -12,6 +12,7 @@ one level. That is why the route also stores the draft itself.
 from pydantic import BaseModel, Field, model_validator
 
 from codeexpert.domain import (
+    MAX_TEST_CASES,
     Constraints,
     ContentAxis,
     CStructure,
@@ -65,7 +66,7 @@ class QuestionDraft(BaseModel):
     content_id: str
     difficulty_min: int = Field(ge=RATING_MIN, le=RATING_MAX)
     difficulty_max: int = Field(ge=RATING_MIN, le=RATING_MAX)
-    test_case_count: int = Field(ge=1, le=20)
+    test_case_count: int = Field(ge=1, le=MAX_TEST_CASES)
     test_case_hints: str | None = Field(default=None, max_length=1000)
     context: str | None = Field(default=None, max_length=300)
     structures: StructureRules = Field(default_factory=StructureRules)

@@ -13,6 +13,7 @@ from fastapi import Depends, Request
 from codeexpert.accounts import (
     Account,
     AccountStore,
+    AttemptLimiter,
     AuthLimits,
     Role,
     Teacher,
@@ -20,7 +21,12 @@ from codeexpert.accounts import (
     session_token_hash,
 )
 from codeexpert.classroom import ClassroomStore, build_classroom_store
-from codeexpert.errors import ForbiddenRequestError, NotSignedInError, WrongRoleError
+from codeexpert.errors import (
+    ForbiddenRequestError,
+    NotSignedInError,
+    TooManyRequestsError,
+    WrongRoleError,
+)
 from codeexpert.execution import CodeRunner, get_code_runner, get_submission_runner
 from codeexpert.llm import LLMClient, get_llm_client
 from codeexpert.settings import Settings, get_settings
@@ -118,6 +124,35 @@ def get_current_student(account: CurrentAccount) -> Account:
 
 
 CurrentStudent = Annotated[Account, Depends(get_current_student)]
+
+
+class TestRunQuota:
+    """One teacher's hourly allowance of requests that compile and run code (docs/adr/0030).
+
+    Kept in memory like the sign-in limits: one process serves the API
+    (docs/adr/0011). A route charges it after its own checks (the question is
+    editable, the case exists, the ceiling is not reached), so a request refused
+    there costs nothing; once the solution is being checked (scope, compilation,
+    run), a refusal still counts.
+    """
+
+    def __init__(self, limiter: AttemptLimiter, teacher_id: str) -> None:
+        self._limiter = limiter
+        self._teacher_id = teacher_id
+
+    def charge(self) -> None:
+        wait = self._limiter.take(self._teacher_id)
+        if wait is not None:
+            raise TooManyRequestsError(
+                "Too many runs of the code in the last hour. Try again later.", wait
+            )
+
+
+def get_test_run_quota(request: Request, teacher: CurrentTeacher) -> TestRunQuota:
+    return TestRunQuota(request.app.state.test_run_limiter, teacher.id)
+
+
+TestRunQuotaDep = Annotated[TestRunQuota, Depends(get_test_run_quota)]
 
 
 def get_auth_limits(request: Request) -> AuthLimits:
