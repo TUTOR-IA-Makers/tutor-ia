@@ -229,6 +229,7 @@ describe('createMockServices', () => {
       email: 'ana@exemplo.com',
       password: 'algoritmos-em-c',
       inviteCode: MOCK_INVITE_CODE,
+      role: 'professor' as const,
     }
     const badInvite = session.register({ ...registration, inviteCode: 'OUTRO-2026' })
     await expect(badInvite).rejects.toMatchObject({ status: 400 })

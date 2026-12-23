@@ -1,14 +1,23 @@
 import { createHttpClient, type HttpClient } from '@/lib/http'
 import type { Services } from '../contracts'
 import {
+  activityDto,
+  classroomDetailDto,
+  classroomListDto,
+  classroomSummaryDto,
   createdDto,
   structureCatalogDto,
   emptyDto,
   generationDto,
   healthDto,
+  materialDto,
+  practiceResultDto,
   questionDto,
   questionListDto,
+  sectionDto,
+  submissionDto,
   teacherDto,
+  unitDto,
 } from './dto'
 import { API_PREFIX, ENDPOINTS } from './endpoints'
 import {
@@ -16,11 +25,20 @@ import {
   fromDraft,
   fromRegistration,
   fromStatement,
+  toActivity,
+  toClassroomDetail,
+  toClassroomSummary,
   toGeneration,
+  toMaterial,
   toQuery,
   toQuestion,
+  toSection,
+  toSubmission,
   toSummary,
+  toUnit,
 } from './mappers'
+
+const UPLOAD_TIMEOUT_MS = 5 * 60_000
 
 export interface HttpServicesConfig {
   baseUrl?: string
@@ -36,6 +54,68 @@ export function createHttpServices({
   const root: HttpClient = createHttpClient(config)
 
   return {
+    classroom: {
+      list: async (options = {}) =>
+        (await api.get(ENDPOINTS.classes, classroomListDto, options)).map(toClassroomSummary),
+      get: async (id, options = {}) =>
+        toClassroomDetail(await api.get(ENDPOINTS.classroom(id), classroomDetailDto, options)),
+      create: async (name) =>
+        toClassroomDetail(
+          await api.post(ENDPOINTS.classes, classroomDetailDto, { body: { name } }),
+        ),
+      join: async (joinCode) =>
+        toClassroomSummary(
+          await api.post(ENDPOINTS.enrollments, classroomSummaryDto, {
+            body: { join_code: joinCode },
+          }),
+        ),
+      createSection: async (classroomId, { title, description }) =>
+        toSection(
+          await api.post(ENDPOINTS.sections(classroomId), sectionDto, {
+            body: { title, description },
+          }),
+        ),
+      createUnit: async (sectionId, { title, description }) =>
+        toUnit(
+          await api.post(ENDPOINTS.units(sectionId), unitDto, { body: { title, description } }),
+        ),
+      unit: async (id, options = {}) => toUnit(await api.get(ENDPOINTS.unit(id), unitDto, options)),
+      publish: async (unitId, { questionId, scopePenalty }) =>
+        toActivity(
+          await api.post(ENDPOINTS.activities(unitId), activityDto, {
+            body: { question_id: questionId, scope_penalty: scopePenalty },
+          }),
+        ),
+      addMaterial: async (sectionId, material) =>
+        toMaterial(await api.post(ENDPOINTS.materials(sectionId), materialDto, { body: material })),
+      uploadMaterial: async (sectionId, file, title) =>
+        toMaterial(
+          await api.post(ENDPOINTS.materialFiles(sectionId), materialDto, {
+            file,
+            query: { filename: file.name, title },
+            // Slides can be large and a classroom connection slow.
+            timeoutMs: UPLOAD_TIMEOUT_MS,
+          }),
+        ),
+      deleteMaterial: async (id) => {
+        await api.delete(ENDPOINTS.material(id), emptyDto)
+      },
+      materialFileUrl: (id) => `${baseUrl}${ENDPOINTS.materialFile(id)}`,
+      activity: async (id, options = {}) =>
+        toActivity(await api.get(ENDPOINTS.activity(id), activityDto, options)),
+      practice: async (activityId, answer) => {
+        const result = await api.post(ENDPOINTS.practice(activityId), practiceResultDto, {
+          body: { answer },
+        })
+        return { correct: result.correct, firstTime: result.first_time }
+      },
+      submit: async (activityId, source) =>
+        toSubmission(
+          await api.post(ENDPOINTS.submissions(activityId), submissionDto, { body: { source } }),
+        ),
+      submission: async (id, options = {}) =>
+        toSubmission(await api.get(ENDPOINTS.submission(id), submissionDto, options)),
+    },
     catalog: {
       structures: (options = {}) => api.get(ENDPOINTS.structures, structureCatalogDto, options),
     },

@@ -28,7 +28,7 @@ describe('createServices', () => {
     server.use(
       http.get('*/backend/session', ({ request }) => {
         path = new URL(request.url).pathname
-        return HttpResponse.json({ name: 'Prof. Teste', department: 'CIC' })
+        return HttpResponse.json({ name: 'Prof. Teste', department: 'CIC', role: 'professor' })
       }),
     )
     const services = await createServices({

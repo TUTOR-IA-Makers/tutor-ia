@@ -16,6 +16,7 @@ from pydantic import (
     model_validator,
 )
 
+from codeexpert.accounts import Role
 from codeexpert.api.drafts import QuestionDraft, StructureRules
 from codeexpert.domain import (
     CaseCategory,
@@ -387,6 +388,15 @@ class QuestionSummary(BaseModel):
     difficulty_max: int
     status: QuestionState = Field(description=_STATE_DESCRIPTION)
     test_case_count: int
+    created_at: str = Field(description="When the run started, ISO 8601, from `meta.json`.")
+
+
+class FacetCounts(BaseModel):
+    """Per option, how many questions it would show; see `QuestionPage.facets`."""
+
+    content: dict[str, int]
+    difficulty: dict[str, int]
+    status: dict[str, int]
 
 
 class QuestionPage(BaseModel):
@@ -396,6 +406,11 @@ class QuestionPage(BaseModel):
     total: int = Field(description="Questions matching the filters, on every page together.")
     page: int = Field(description="This page, counted from 1. Past the end, `items` is empty.")
     page_size: int
+    facets: FacetCounts = Field(
+        description="What each filter option would show, keeping the choices of the other "
+        "groups and ignoring the group's own, so ticking one status does not zero the rest."
+    )
+    library_total: int = Field(description="Every question of the teacher, whatever the filters.")
 
 
 class QuestionResource(QuestionSummary):
@@ -467,9 +482,16 @@ class Registration(BaseModel):
     name: str = Field(max_length=200)
     email: str = Field(max_length=320)
     password: str = Field(max_length=128)
-    invite_code: str = Field(max_length=64)
+    invite_code: str = Field(
+        max_length=64,
+        description="A teacher's invite, or, for a student, the join code of their class.",
+    )
+    role: Role = Field(default=Role.PROFESSOR, description="professor or aluno. See ADR-0027.")
 
 
 class TeacherView(BaseModel):
+    """The signed-in account. Named for when only teachers had one."""
+
     name: str
     department: str
+    role: Role = Field(description="professor or aluno: which screens the client shows.")

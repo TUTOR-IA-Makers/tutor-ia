@@ -22,7 +22,8 @@ export function SignupForm() {
     defaultValues: SIGNUP_DEFAULTS,
     mode: 'onTouched',
   })
-  const password = useWatch({ control, name: 'password' })
+  const [password, role] = useWatch({ control, name: ['password', 'role'] })
+  const student = role === 'aluno'
   const requirements = passwordRequirements(password)
   const onSubmit = handleSubmit(submit)
   const locked = lockSeconds > 0
@@ -30,6 +31,18 @@ export function SignupForm() {
   return (
     <form className={styles.form} noValidate onSubmit={(event) => void onSubmit(event)}>
       <AuthFeedback error={error} locked={locked} />
+
+      <fieldset className={styles.roles}>
+        <legend className={styles.rolesLegend}>Você é</legend>
+        <label className={styles.role}>
+          <input type="radio" value="professor" {...register('role')} />
+          <span>Professor(a)</span>
+        </label>
+        <label className={styles.role}>
+          <input type="radio" value="aluno" {...register('role')} />
+          <span>Aluno(a)</span>
+        </label>
+      </fieldset>
 
       <Field label="Nome completo" required error={errors.name?.message}>
         {(field) => <TextInput {...field} {...register('name')} autoComplete="name" />}
@@ -73,13 +86,17 @@ export function SignupForm() {
       </Field>
 
       <Field
-        label="Código de convite"
+        label={student ? 'Código da turma' : 'Código de convite'}
         required
         hint={
-          <>
-            Quem libera o acesso envia o código. Não recebeu?{' '}
-            <a href={ACCESS_URL}>Peça um convite</a>.
-          </>
+          student ? (
+            'O professor mostra o código da turma em sala. Você entra na turma ao criar a conta.'
+          ) : (
+            <>
+              Quem libera o acesso envia o código. Não recebeu?{' '}
+              <a href={ACCESS_URL}>Peça um convite</a>.
+            </>
+          )
         }
         error={errors.inviteCode?.message}
       >

@@ -3,12 +3,25 @@ import { defaultVisibility, type Question, type Teacher } from '@/domain'
 export const MOCK_TEACHER: Teacher = {
   name: 'Profa. Dra. Helena Silveira',
   department: 'Ciência da Computação',
+  role: 'professor',
+}
+
+export const MOCK_STUDENT: Teacher = {
+  name: 'Bia Souza',
+  department: '',
+  role: 'aluno',
 }
 
 // The one account the mock knows. example.com-style reserved domain and a
 // made-up password: this ships in the bundle, so nothing here may be real.
 export const MOCK_ACCOUNT = {
   email: 'professora@exemplo.com',
+  password: 'demo-codeexpert',
+} as const
+
+// A student account enrolled in the mock's demo class (ADR-0027).
+export const MOCK_STUDENT_ACCOUNT = {
+  email: 'aluna@exemplo.com',
   password: 'demo-codeexpert',
 } as const
 

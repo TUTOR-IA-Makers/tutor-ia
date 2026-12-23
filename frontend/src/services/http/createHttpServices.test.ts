@@ -112,7 +112,7 @@ function capture() {
         })
       }
       if (url.pathname === '/api/v1/session')
-        return HttpResponse.json({ name: 'Profa. Ana', department: 'CIC' })
+        return HttpResponse.json({ name: 'Profa. Ana', department: 'CIC', role: 'professor' })
       if (url.pathname === '/api/v1/session/logout') return new HttpResponse(null, { status: 204 })
       return HttpResponse.json(questionDto)
     }),
@@ -299,6 +299,7 @@ describe('createHttpServices', () => {
     expect(await services.session.currentTeacher()).toEqual({
       name: 'Profa. Ana',
       department: 'CIC',
+      role: 'professor',
     })
     await services.session.logout()
     expect(calls[1]).toMatchObject({ method: 'POST', path: '/api/v1/session/logout' })
@@ -323,6 +324,7 @@ describe('createHttpServices', () => {
       email: 'ana@universidade.br',
       password: 'segredo-123',
       inviteCode: 'DEMO-2026',
+      role: 'professor',
     })
     expect(calls[0]).toMatchObject({
       method: 'POST',
@@ -332,6 +334,7 @@ describe('createHttpServices', () => {
         email: 'ana@universidade.br',
         password: 'segredo-123',
         invite_code: 'DEMO-2026',
+        role: 'professor',
       },
     })
     expect(calls[0]?.csrf).toBe(CSRF_HEADER_VALUE)

@@ -473,16 +473,25 @@ Todos os parâmetros são opcionais e se combinam (uma questão precisa atender 
       "difficulty_min": 1200,
       "difficulty_max": 1600,
       "status": "APROVADA",
-      "test_case_count": 5
+      "test_case_count": 5,
+      "created_at": "2026-11-05T14:22:33+00:00"
     }
   ],
   "total": 1,
   "page": 1,
-  "page_size": 20
+  "page_size": 20,
+  "facets": {
+    "content": { "condicionais": 1 },
+    "difficulty": { "facil": 1, "medio": 1 },
+    "status": { "APROVADA": 1 }
+  },
+  "library_total": 1
 }
 ```
 
 Cada item tem os campos de `questionSummaryDto` em `frontend/src/services/http/dto.ts`, os mesmos do início de [`GET /api/v1/questions/{id}`](#get-api-v1-question), que traz o resto. `title` é "Enunciado ainda não gerado" enquanto a etapa 1 não termina; `test_case_count` é o número de casos executados, ou o pedido no formulário antes da etapa 4. A ordem usa `meta.json → created_at`, desempatada pelo id, então duas páginas nunca repetem uma questão.
+
+`created_at` é o início da execução, em ISO 8601, o mesmo valor que a ordem usa. `facets` diz, por opção de cada filtro (conteúdo, faixa de dificuldade, estado), quantas questões ela mostraria: cada grupo ignora a própria escolha e respeita as dos outros, então marcar um estado não zera os demais. `library_total` conta todas as questões do professor, sem filtro.
 
 `total` conta todas as questões que atendem aos filtros, somando as páginas. Banco vazio, filtro sem correspondência e página além do fim respondem `200` com `items` vazio; `total` diz qual dos três é (`0`, `0` ou maior que zero). Erros: `422` para um valor fora das tabelas acima (conteúdo, eixo, faixa ou estado desconhecido, `page` 0, `page_size` acima de 100) e para um parâmetro que não está nela: um filtro com nome errado, como `stauts`, não devolve a biblioteca inteira como se tivesse filtrado.
 
@@ -686,14 +695,41 @@ Contrato descrito em [Integração front-end e backend](../architecture/frontend
 | Rota | Resposta |
 | --- | --- |
 | `POST /api/v1/session` com `{email, password}` | `204` e o cookie `session` (`HttpOnly; Secure; SameSite=Lax; Path=/`). E-mail desconhecido e senha errada dão o mesmo `401` |
-| `GET /api/v1/session` | `200 {"name", "department"}` ou `401` |
+| `GET /api/v1/session` | `200 {"name", "department", "role"}` ou `401`. `role` é `professor` ou `aluno` |
 | `POST /api/v1/session/logout` | Sempre `204`, com o cookie expirado |
-| `POST /api/v1/accounts` com `{name, email, password, invite_code}` | `201` e sessão aberta. Qualquer recusa (regra de senha, e-mail já cadastrado, convite malformado) dá o mesmo `400` |
+| `POST /api/v1/accounts` com `{name, email, password, invite_code, role}` | `201` e sessão aberta. `role` é `professor` (padrão) ou `aluno`; para o aluno, `invite_code` é o código da turma, e ele já entra nela. Qualquer recusa (regra de senha, e-mail já cadastrado, convite malformado, turma inexistente) dá o mesmo `400` |
 
 - **Senha**: de 10 a 128 caracteres, fora da lista de senhas comuns, diferente do e-mail. Guardada com `scrypt`; o banco guarda só o hash do token da sessão.
 - **Convite**: <span class="ce-badge ce-status--planned">Planejado</span> só o formato é conferido (`^[A-Z0-9-]{6,32}$`, maiúsculas depois de normalizar). Qualquer código bem formado é aceito até os convites existirem.
 - **Limites** (`429` com `Retry-After`): 10 logins errados por e-mail e 100 por IP em 15 minutos; 20 cadastros por IP por hora. Ficam na memória do processo e zeram num reinício.
 - `CODEEXPERT_SESSION_TTL_HOURS` (padrão 168) é a validade da sessão; `CODEEXPERT_SESSION_COOKIE_SECURE=false` tira o `Secure` para desenvolvimento em `http://`.
+
+- **Papel** ([ADR-0027](../adr/0027-student-accounts-classes-and-deterministic-grading.md)): uma conta de aluno recebe `403` nas rotas de questão; uma de professor recebe `403` ao enviar código. Contas criadas antes do ADR-0027 são de professor.
+
+## Turmas, listas, materiais, atividades e envios {#turmas}
+
+Detalhes em [Turmas e correção](../architecture/classroom.md). Todas exigem sessão (`401` sem ela) e o cabeçalho `X-Requested-With: codeexpert-web` nos `POST` e `DELETE`. Turma, lista, material, atividade ou envio que a conta não pode ver é `404`, igual a um que não existe.
+
+| Rota | Quem | Resposta |
+| --- | --- | --- |
+| `GET /api/v1/classes` | ambos | As turmas do professor, ou aquelas em que o aluno está. `join_code` e `student_count` são `null` para o aluno |
+| `POST /api/v1/classes` com `{name}` | professor | `201` com a turma e o `join_code` de seis caracteres |
+| `GET /api/v1/classes/{id}` | ambos | A turma com `sections` (as seções em ordem, cada uma com seus `items`: `{kind: "material", material}` ou `{kind: "lista", unit}`) e `activities` (todas, inclusive as publicadas antes das listas, com `unit_id` nulo). `students` (a lista de alunos) é `null` para o aluno; para ele, cada atividade traz `best_grade` |
+| `POST /api/v1/enrollments` com `{join_code}` | aluno | `200` com a turma. Entrar duas vezes não é erro; código inexistente é `404` |
+| `POST /api/v1/classes/{id}/sections` com `{title, description}` | professor | `201` com a seção nova, vazia, no fim da turma |
+| `POST /api/v1/sections/{id}/units` com `{title, description}` | professor | `201` com a lista nova, no fim da seção |
+| `GET /api/v1/units/{id}` | ambos | A lista, a seção dela (`section_id`, `section_title`) e suas `questions` na ordem. Para o aluno, cada questão traz `submission_count` e `best_grade` dele |
+| `POST /api/v1/units/{id}/activities` com `{question_id, scope_penalty}` | professor | `201` com a atividade, no fim da lista. Só questão `APROVADA` (senão `409`) e do próprio professor (senão `404`). `scope_penalty` vai de 0 a 1, padrão `0.5` |
+| `POST /api/v1/sections/{id}/materials` com `{title, kind, url, body}` | professor | `201` com o material, no fim da seção. `kind` é `link` (`url` precisa ser `http` ou `https`, senão `422`) ou `texto` (`body` obrigatório) |
+| `POST /api/v1/sections/{id}/materials/files?filename=…&title=…` | professor | Envia um arquivo: **o corpo da requisição é o próprio arquivo**, sem formulário multipart. `201` com o material. Tipo recusado ou conteúdo que não bate com a extensão é `422`; acima de `CODEEXPERT_MATERIAL_MAX_BYTES`, `413` |
+| `GET /api/v1/materials/{id}/file` | ambos | O arquivo, com o tipo da tabela do servidor e `X-Content-Type-Options: nosniff`. PDF, imagem e texto abrem no navegador; o resto é baixado |
+| `DELETE /api/v1/materials/{id}` | professor | `204`. Apaga o material e o arquivo |
+| `GET /api/v1/activities/{id}` | ambos | `unit_id` e `unit_title` da lista, enunciado, `examples` (só os casos públicos), `case_count`, `structures` e `scope_penalty`. O aluno recebe `submissions` (as dele) e `practiced`; o professor, `results` (a melhor nota de cada aluno) e `practiced` nulo. Os resumos de atividade (nas listas e na turma) trazem também `required` (as estruturas exigidas) e `practiced` |
+| `POST /api/v1/activities/{id}/practice` com `{answer}` | aluno | `200` com `{correct, first_time}`. Compara a resposta com a saída do primeiro exemplo público, ignorando espaços nas pontas e linhas vazias no fim; um acerto fica registrado uma vez por aluno e atividade. **Não** é envio: não muda nota, envios nem questões respondidas ([ADR-0029](../adr/0029-student-home-resume-and-practice.md)). `422` se a atividade não tem exemplo público |
+| `POST /api/v1/activities/{id}/submissions` com `{source}` | aluno | `202` com o envio `ENFILEIRADA`; consulte o envio até sair da fila. `503` sem sandbox configurado, `413` acima do tamanho, `429` acima do limite por hora |
+| `GET /api/v1/submissions/{id}` | ambos | O envio, com `grade` (0 a 10), `cases`, `scope` e `compiler_output`. Para o aluno, os casos privados vêm com `input`, `expected_output` e `actual_output` nulos |
+
+Estados do envio: `ENFILEIRADA` → `AVALIANDO` → `AVALIADA` ou `FALHA_INFRA`. `FALHA_INFRA` não tem nota: o servidor falhou, e o aluno envia de novo. Código que não compila é `AVALIADA` com nota 0 e a mensagem do compilador.
 
 ---
 

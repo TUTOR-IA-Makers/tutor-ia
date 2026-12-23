@@ -112,3 +112,50 @@
   color: var(--color-primary);
   font-weight: var(--weight-semibold);
 }
+
+/* Teacher or student (ADR-0027): two radios drawn like the tabs above. */
+.roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--color-primary-tint);
+}
+
+.rolesLegend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.role {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-control);
+  border-radius: var(--radius-control);
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.role input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.role:has(input:checked) {
+  background: var(--color-primary);
+  color: var(--color-on-fill);
+}
+
+.role:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}

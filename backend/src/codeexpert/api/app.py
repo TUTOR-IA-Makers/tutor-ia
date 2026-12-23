@@ -4,23 +4,46 @@ A factory rather than a module-level singleton, so tests build an app with
 overridden dependencies instead of mutating a global.
 """
 
+import asyncio
 import logging
+import threading
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
 
 from codeexpert import __version__
 from codeexpert.accounts import AuthLimits
 from codeexpert.api.errors import register_error_handlers
-from codeexpert.api.routes import catalog, health, questions, resources, session
+from codeexpert.api.routes import (
+    catalog,
+    classroom,
+    health,
+    materials,
+    questions,
+    resources,
+    session,
+    submissions,
+)
 from codeexpert.api.spa import mount_spa
+from codeexpert.classroom import build_classroom_store
+from codeexpert.classroom.submissions import (
+    grade_pending,
+    purge_expired_submissions,
+    requeue_interrupted,
+)
+from codeexpert.errors import SandboxRequiredError
+from codeexpert.execution import build_submission_runner
 from codeexpert.generation.job import recover_interrupted_jobs
 from codeexpert.settings import get_settings
 from codeexpert.store import build_store
 
 logger = logging.getLogger(__name__)
+
+# The retention limit is counted in days, so one sweep a day is enough.
+RETENTION_SWEEP_INTERVAL_SECONDS = 24 * 60 * 60
 
 DESCRIPTION = """
 Generates C programming exercises — statement, reference solution, test inputs
@@ -44,10 +67,71 @@ def _recover_interrupted_jobs() -> None:
         logger.exception("Could not look for interrupted generations; they still read as running")
 
 
+def _purge_expired() -> None:
+    """Run one retention sweep. A store that cannot be reached is logged and retried next time."""
+    settings = get_settings()
+    try:
+        purge_expired_submissions(
+            build_classroom_store(settings), settings.submission_retention_days
+        )
+    except Exception:
+        logger.exception("Could not delete expired submissions")
+
+
+async def _sweep_retention(interval_seconds: float) -> None:
+    """Purge expired submissions now, then every `interval_seconds`, until shutdown cancels it.
+
+    Student code is personal data (LGPD). If the sweep ran only at startup, a
+    server that stayed up for months would never delete anything, so it repeats
+    for as long as the process lives.
+    """
+    while True:
+        await run_in_threadpool(_purge_expired)
+        await asyncio.sleep(interval_seconds)
+
+
+def _resume_grading() -> threading.Thread | None:
+    """Grade what a previous process left queued.
+
+    Grading compiles and runs code, so it happens in a thread and the server
+    starts serving at once. Same rule as above: a store or sandbox that cannot
+    be reached is logged, and never keeps the site from starting. Without a
+    sandbox the queue simply waits for one (docs/adr/0027).
+    """
+    settings = get_settings()
+    try:
+        store = build_classroom_store(settings)
+        requeue_interrupted(store)
+        runner = build_submission_runner(settings)
+    except SandboxRequiredError:
+        logger.info("No sandbox configured; queued submissions wait for one")
+        return None
+    except Exception:
+        logger.exception("Could not look for queued submissions")
+        return None
+
+    def grade() -> None:
+        try:
+            grade_pending(store, runner)
+        except Exception:
+            logger.exception("Grading the queued submissions failed")
+
+    thread = threading.Thread(target=grade, name="grade-pending", daemon=True)
+    thread.start()
+    return thread
+
+
 @asynccontextmanager
-async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     _recover_interrupted_jobs()
-    yield
+    app.state.grading_thread = _resume_grading()
+    sweep = asyncio.create_task(_sweep_retention(RETENTION_SWEEP_INTERVAL_SECONDS))
+    try:
+        yield
+    finally:
+        sweep.cancel()
+        with suppress(asyncio.CancelledError):
+            await sweep
 
 
 def create_app() -> FastAPI:
@@ -57,6 +141,9 @@ def create_app() -> FastAPI:
     app.state.auth_limits = AuthLimits()
     app.include_router(health.router)
     app.include_router(catalog.router)
+    app.include_router(classroom.router)
+    app.include_router(materials.router)
+    app.include_router(submissions.router)
     app.include_router(questions.router)
     app.include_router(resources.router)
     app.include_router(session.router)

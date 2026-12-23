@@ -8,6 +8,8 @@ export type Query = Record<string, QueryValue | readonly QueryValue[]>
 export interface RequestOptions {
   method?: Method
   body?: unknown
+  /** Sent as the raw request body, for uploads. Exclusive with `body`. */
+  file?: Blob
   query?: Query
   signal?: AbortSignal
   timeoutMs?: number
@@ -86,12 +88,13 @@ function linkAbort(timeoutMs: number, external?: AbortSignal) {
 }
 
 export async function send(path: string, options: RequestOptions = {}): Promise<Response> {
-  const { method = 'GET', body, query, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options
+  const { method = 'GET', body, file, query, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options
   const url = buildUrl(path, query)
 
   const headers = new Headers({ Accept: 'application/json' })
   if (!SAFE_METHODS.has(method)) headers.set(CSRF_HEADER, CSRF_HEADER_VALUE)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
+  if (file !== undefined) headers.set('Content-Type', file.type || 'application/octet-stream')
 
   const abort = linkAbort(timeoutMs, signal)
   const init: RequestInit = {
@@ -104,6 +107,7 @@ export async function send(path: string, options: RequestOptions = {}): Promise<
     signal: abort.signal,
   }
   if (body !== undefined) init.body = JSON.stringify(body)
+  else if (file !== undefined) init.body = file
 
   try {
     const response = await fetch(url, init)

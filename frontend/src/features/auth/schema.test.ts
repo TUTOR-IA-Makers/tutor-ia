@@ -12,6 +12,7 @@ const VALID_SIGNUP = {
   email: 'ana@universidade.br',
   password: 'algoritmos-em-c1',
   confirmPassword: 'algoritmos-em-c1',
+  role: 'professor' as const,
   inviteCode: 'DEMO-2026',
 }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod/mini'
+import { ROLES } from '@/domain'
 
 // Everything here runs before a request leaves the browser. It is a courtesy
 // to the teacher, not a defence: the backend must repeat every rule, because
@@ -128,6 +129,9 @@ export const signupSchema = z
       }),
     ),
     confirmPassword: z.string(),
+    // A teacher signs up with an invite; a student, with their class's join
+    // code (ADR-0027). Both codes share the format checked below.
+    role: z.enum(ROLES),
     inviteCode: z.string().check(
       z.trim(),
       z.toUpperCase(),
@@ -174,5 +178,6 @@ export const SIGNUP_DEFAULTS: SignupValues = {
   email: '',
   password: '',
   confirmPassword: '',
+  role: 'professor',
   inviteCode: '',
 }

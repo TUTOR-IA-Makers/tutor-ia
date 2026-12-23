@@ -119,6 +119,7 @@ export function useSignup(options: Options = {}): AuthSubmit<SignupValues> {
         email: data.email,
         password: data.password,
         inviteCode: data.inviteCode,
+        role: data.role,
       }
       return session.register(registration)
     },

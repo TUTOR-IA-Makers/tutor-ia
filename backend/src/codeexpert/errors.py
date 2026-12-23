@@ -25,6 +25,14 @@ class ConfigurationError(CodeExpertError):
     """A required setting is missing or unusable."""
 
 
+class JoinCodeExhaustedError(CodeExpertError):
+    """No free join code turned up after several tries.
+
+    With 32^6 codes this means the store refuses every insert: the server's
+    state, not a missing setting and not the teacher's request.
+    """
+
+
 class RunNotFoundError(CodeExpertError):
     """The requested run id does not exist under the workspace root."""
 
@@ -64,6 +72,38 @@ class AccountRefusedError(CodeExpertError):
 
 class ForbiddenRequestError(CodeExpertError):
     """A state-changing request without the header only the web client sends."""
+
+
+class WrongRoleError(ForbiddenRequestError):
+    """A signed-in account asked for something its role does not do (docs/adr/0027).
+
+    A 403 and not a 404: the route exists for everyone, and saying so leaks
+    nothing. Which classes or questions exist is still a 404 for outsiders.
+    """
+
+
+class NotFoundError(CodeExpertError):
+    """A class, activity or submission that does not exist, or that this account may not see.
+
+    The two are the same answer on purpose, as with questions: a 403 would
+    confirm that the id is real.
+    """
+
+
+class PayloadTooLargeError(CodeExpertError):
+    """A submission or an uploaded file larger than the configured limit."""
+
+
+class ValidationFailedError(CodeExpertError):
+    """A field a schema cannot judge alone: a link that is not http, a file of a refused type."""
+
+
+class SandboxRequiredError(ConfigurationError):
+    """Student code would run outside a sandbox, and the server is not allowed to.
+
+    The prototype accepted running generated code unsandboxed because no student
+    code ran here (docs/adr/0004). Submissions change that; see docs/adr/0027.
+    """
 
 
 class TooManyRequestsError(CodeExpertError):

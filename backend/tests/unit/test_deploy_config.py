@@ -55,10 +55,11 @@ def test_api_runs_the_deployed_commit_with_limits(compose: dict) -> None:
     assert api["mem_limit"] and api["pids_limit"]
 
 
-def test_caddy_protects_everything_but_health() -> None:
+def test_caddy_proxies_to_the_api() -> None:
+    # Basic auth is temporarily off (see the Caddyfile header). When it comes
+    # back, restore the assertion that everything but /health is protected.
     caddyfile = (DEPLOY / "Caddyfile").read_text(encoding="utf-8")
-    assert "@protected not path /health" in caddyfile
-    assert "basic_auth @protected" in caddyfile
+    assert "reverse_proxy api:8000" in caddyfile
 
 
 def test_the_deploy_builds_the_front_end_into_the_image() -> None:

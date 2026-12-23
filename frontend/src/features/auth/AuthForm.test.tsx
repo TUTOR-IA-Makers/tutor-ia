@@ -178,6 +178,7 @@ describe('AuthForm: criar conta', () => {
       email: 'ana@universidade.br',
       password: PASSWORD,
       inviteCode: 'DEMO-2026',
+      role: 'professor',
     })
   })
 

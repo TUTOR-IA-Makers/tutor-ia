@@ -20,7 +20,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from codeexpert.api.drafts import CONTENT_AXIS, DIFFICULTY_BANDS, RATING_MIN, QuestionDraft
-from codeexpert.api.schemas import QuestionPage, QuestionSummary
+from codeexpert.api.schemas import FacetCounts, QuestionPage, QuestionSummary
 from codeexpert.domain import (
     ContentAxis,
     Difficulty,
@@ -195,22 +195,28 @@ def _entry(listing: RunListing) -> _Entry | None:
         difficulty_max=draft.difficulty_max,
         status=_status(listing),
         test_case_count=cases or draft.test_case_count,
+        created_at=created_at.isoformat(),
     )
     text = _fold(f"{title} {statement.statement if statement else ''} {draft.context or ''}")
     return _Entry(summary, created_at, text)
 
 
-def _matches(entry: _Entry, query: LibraryQuery) -> bool:
+def _matches(entry: _Entry, query: LibraryQuery, *, ignoring: str | None = None) -> bool:
+    """Whether the entry passes every filter, except the group named by `ignoring`."""
     summary = entry.summary
     if query.q and not all(term in entry.text for term in _fold(query.q).split()):
         return False
-    if query.content and summary.content_id not in query.content:
+    if ignoring != "content" and query.content and summary.content_id not in query.content:
         return False
     if query.axis and CONTENT_AXIS[summary.content_id] is not query.axis:
         return False
-    if query.difficulty and not any(_overlaps(summary, band) for band in query.difficulty):
+    if (
+        ignoring != "difficulty"
+        and query.difficulty
+        and not any(_overlaps(summary, band) for band in query.difficulty)
+    ):
         return False
-    return not (query.status and summary.status not in query.status)
+    return not (ignoring != "status" and query.status and summary.status not in query.status)
 
 
 def _overlaps(summary: QuestionSummary, band: DifficultyBand) -> bool:
@@ -218,6 +224,24 @@ def _overlaps(summary: QuestionSummary, band: DifficultyBand) -> bool:
     # Overlap, not containment: a 1200-1600 question is both fácil and médio,
     # as the library's mock data has always treated it.
     return summary.difficulty_min <= upper and summary.difficulty_max > lower
+
+
+def _facets(entries: list[_Entry], query: LibraryQuery) -> FacetCounts:
+    """Counts for the filter sidebar. A group ignores its own choices."""
+    content: dict[str, int] = {}
+    difficulty: dict[str, int] = {}
+    status: dict[str, int] = {}
+    for entry in entries:
+        summary = entry.summary
+        if _matches(entry, query, ignoring="content"):
+            content[summary.content_id] = content.get(summary.content_id, 0) + 1
+        if _matches(entry, query, ignoring="status"):
+            status[summary.status.value] = status.get(summary.status.value, 0) + 1
+        if _matches(entry, query, ignoring="difficulty"):
+            for band in DifficultyBand:
+                if _overlaps(summary, band):
+                    difficulty[band.value] = difficulty.get(band.value, 0) + 1
+    return FacetCounts(content=content, difficulty=difficulty, status=status)
 
 
 def list_questions(listings: list[RunListing], query: LibraryQuery) -> QuestionPage:
@@ -239,4 +263,6 @@ def list_questions(listings: list[RunListing], query: LibraryQuery) -> QuestionP
         total=len(matching),
         page=query.page,
         page_size=query.page_size,
+        facets=_facets(entries, query),
+        library_total=len(entries),
     )

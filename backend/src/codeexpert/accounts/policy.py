@@ -7,6 +7,8 @@ the form. Keep the two in step: a rule only the front enforces is not a rule.
 import re
 from dataclasses import dataclass
 
+from codeexpert.accounts.store import Role
+
 EMAIL_MAX = 254
 EMAIL_LOCAL_MAX = 64
 PASSWORD_MIN = 10
@@ -60,6 +62,7 @@ class Registration:
     email: str
     password: str
     invite_code: str
+    role: Role = Role.PROFESSOR
 
 
 def has_control_character(value: str) -> bool:
@@ -92,9 +95,14 @@ def is_common_password(password: str) -> bool:
 
 
 def validate_registration(
-    *, name: str, email: str, password: str, invite_code: str
+    *, name: str, email: str, password: str, invite_code: str, role: Role = Role.PROFESSOR
 ) -> Registration:
-    """The registration with its fields normalised, or `RegistrationError`."""
+    """The registration with its fields normalised, or `RegistrationError`.
+
+    A student's `invite_code` is the join code of a class (docs/adr/0027). This
+    checks its format only; whether that class exists is the caller's question,
+    since answering it needs the classroom store.
+    """
     name = name.strip()
     email = normalise_email(email)
     invite_code = invite_code.strip().upper()
@@ -111,4 +119,6 @@ def validate_registration(
     # unused and belongs to this e-mail needs the invite table, not built yet.
     if not INVITE_PATTERN.match(invite_code):
         raise RegistrationError("invite format")
-    return Registration(name=name, email=email, password=password, invite_code=invite_code)
+    return Registration(
+        name=name, email=email, password=password, invite_code=invite_code, role=role
+    )

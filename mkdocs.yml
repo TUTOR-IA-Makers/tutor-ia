@@ -124,6 +124,7 @@ nav:
       - Formulário ligado à API: guides/form-to-database.md
       - Rodar com Docker: guides/docker.md
       - Deploy: guides/deploy.md
+      - Sandbox Judge0: guides/sandbox.md
       - Importar no Moodle: guides/import-into-moodle.md
       - Enviar ao Aprender 3 pela extensão: guides/aprender-extension.md
       - Pedir acesso: guides/request-access.md
@@ -133,6 +134,7 @@ nav:
       - Modelo de dados: architecture/data-model.md
       - Ciclo de vida da questão: architecture/question-lifecycle.md
       - Integração com o front-end: architecture/frontend-integracao.md
+      - Turmas e correção: architecture/classroom.md
       - Decisões (ADR):
           - adr/index.md
           - 0001 — Record architecture decisions: adr/0001-record-architecture-decisions.md
@@ -161,6 +163,9 @@ nav:
           - 0024 — Only approved questions become XML: adr/0024-only-approved-questions-become-xml.md
           - 0025 — Structure rules stated as lists: adr/0025-structure-rules-stated-as-lists.md
           - 0026 — Extension imports XML into Aprender 3: adr/0026-browser-extension-attaches-xml-to-aprender.md
+          - 0027 — Students, classes and grading: adr/0027-student-accounts-classes-and-deterministic-grading.md
+          - 0028 — Sections, lists and materials: adr/0028-lists-and-uploaded-materials.md
+          - 0029 — Student home and practice: adr/0029-student-home-resume-and-practice.md
           - Modelo: adr/0000-template.md
   - Design:
       - Identidade visual: design/identidade.md

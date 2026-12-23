@@ -82,6 +82,35 @@ class Settings(BaseSettings):
     run_timeout_seconds: float = Field(default=5.0, gt=0)
     run_max_output_bytes: int = Field(default=64 * 1024, gt=0)
 
+    # ── Where code runs ───────────────────────────────────────────────────────
+    # `local` compiles with the gcc in this container; `judge0` sends the code to
+    # a Judge0 instance on another machine, the sandbox. See docs/adr/0027.
+    execution_backend: Literal["local", "judge0"] = "local"
+    judge0_url: str | None = None
+    # Judge0's AUTHN_TOKEN, sent as X-Auth-Token. A secret like the API key.
+    judge0_auth_token: SecretStr | None = None
+    # 50 is "C (GCC 9.2.0)" in Judge0 CE 1.13.
+    judge0_language_id: int = Field(default=50, ge=1)
+    judge0_memory_limit_kb: int = Field(default=128_000, ge=2048)
+    judge0_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Student code is untrusted. With `local` it would run in the API's own
+    # container, so submissions are refused unless this says the risk is taken
+    # knowingly — on a laptop, never with real students. See docs/adr/0027.
+    allow_unsandboxed_student_code: bool = False
+
+    # ── Submissions ───────────────────────────────────────────────────────────
+    submission_max_bytes: int = Field(default=64 * 1024, gt=0)
+    # Per student and activity, in any hour. Protects the sandbox, not the grade.
+    submission_hourly_limit: int = Field(default=30, ge=1)
+    # A student's code is personal data (LGPD). Deleted after this many days by
+    # the sweep that runs at startup.
+    submission_retention_days: int = Field(default=365, ge=1)
+
+    # ── Materials ─────────────────────────────────────────────────────────────
+    # Largest file a teacher may upload to a list: slides, a PDF. Kept in the
+    # database in production, so it is capped (docs/adr/0028).
+    material_max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
+
     @field_validator("commit_sha")
     @classmethod
     def _blank_commit_is_unset(cls, value: str | None) -> str | None:

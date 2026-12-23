@@ -109,6 +109,7 @@ class TestWithoutFilters:
             "difficulty_max": 900,
             "status": QuestionState.GERADA,
             "test_case_count": 2,
+            "created_at": "2026-10-01T12:00:00+00:00",
         }
 
     def test_a_question_still_generating_has_a_placeholder_title(self) -> None:

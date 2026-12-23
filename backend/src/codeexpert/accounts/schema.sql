@@ -21,3 +21,11 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 
 CREATE INDEX IF NOT EXISTS sessions_expires_at ON sessions (expires_at);
+
+-- One role per account (docs/adr/0027). Every account before it was a teacher,
+-- so the default keeps them teachers.
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'professor';
+DO $$ BEGIN
+    ALTER TABLE teachers ADD CONSTRAINT teachers_role_known CHECK (role IN ('professor', 'aluno'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

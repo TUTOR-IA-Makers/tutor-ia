@@ -5,7 +5,7 @@
 <span class="ce-badge ce-status--wip">Em desenvolvimento</span> O workflow, o Compose e os scripts existem ([G0-9](../product/plano-30-11.md#g0-9), [ADR-0011](../adr/0011-host-on-a-hostinger-vps.md)). **Ainda não rodaram numa VPS**: não há URL de produção. Tudo abaixo que depende da máquina está *A confirmar* até a primeira configuração do zero.
 
 !!! danger "A imagem não é um sandbox"
-    O serviço compila e roda o código gerado sem isolamento além de tempo, tamanho de saída e dos limites de memória e de processos do container ([ADR-0004](../adr/0004-execution-behind-a-runner-protocol.md)). Por isso o proxy pede usuário e senha em tudo, menos `GET /health`, até existir o acesso por convite ([G8-1](../product/roadmap.md#acesso-e-custo)). Não divulgue a URL nem a senha fora da equipe.
+    O serviço compila e roda o código gerado sem isolamento além de tempo, tamanho de saída e dos limites de memória e de processos do container ([ADR-0004](../adr/0004-execution-behind-a-runner-protocol.md)). Por isso o proxy deveria pedir usuário e senha em tudo, menos `GET /health`, até existir o acesso por convite ([G8-1](../product/roadmap.md#acesso-e-custo)). **Hoje essa senha está desligada temporariamente**: qualquer pessoa com a URL abre o serviço e cria conta, porque o convite só tem o formato conferido. Não divulgue a URL fora da equipe. Para religar, veja o comentário no topo de `deploy/Caddyfile`.
 
 ## Como funciona
 
@@ -24,7 +24,7 @@ flowchart LR
 
 1. O `ci.yml` termina verde num push em `main`. Falha, cancelamento ou PR não chegam ao deploy ([ADR-0008](../adr/0008-one-gate-for-people-agents-and-ci.md)).
 2. O `deploy.yml` confere que o commit ainda é a ponta de `main`; se não for, pula. Deploys nunca são cancelados no meio.
-3. Constrói a imagem de `backend/`, com o build de `frontend/` dentro dela, e envia para `ghcr.io/tutor-ia-makers/codeexpert:<sha>` com o `GITHUB_TOKEN` do próprio job. A mesma API serve o front-end em `/` e as rotas em `/api/v1` ([Rodar com Docker](docker.md#o-que-a-imagem-contem)), atrás da mesma senha do proxy.
+3. Constrói a imagem de `backend/`, com o build de `frontend/` dentro dela, e envia para `ghcr.io/tutor-ia-makers/codeexpert:<sha>` com o `GITHUB_TOKEN` do próprio job. A mesma API serve o front-end em `/` e as rotas em `/api/v1` ([Rodar com Docker](docker.md#o-que-a-imagem-contem)).
 4. Entra por SSH como `deploy`. A chave só executa `/usr/local/bin/codeexpert-deploy`, que recebe o SHA e mais nada.
 5. Na VPS, o script recusa um SHA que não esteja em `origin/main`, faz checkout dele, baixa a imagem e sobe o Compose. Ele só termina quando a API responde saudável.
 6. O job chama `GET /health` pela URL pública e exige que `commit` seja o SHA publicado.
@@ -116,7 +116,7 @@ Faça um merge em `main`, ou reexecute o último *Deploy* em *Actions → Deploy
 
 ```bash
 curl https://SEU_DOMINIO/health                   # {"status":"ok",...,"commit":"<sha de main>"}
-curl -u equipe https://SEU_DOMINIO/config         # api_key_configured: true
+curl https://SEU_DOMINIO/config         # api_key_configured: true
 ```
 
 Na VPS, confira que a chave não está no ambiente do container (demonstração do [G0-3](../product/plano-30-11.md#g0-3)):

@@ -37,6 +37,7 @@ class TestAccounts:
         assert anonymous_client.get("/api/v1/session").json() == {
             "name": "Ana Lima",
             "department": "",
+            "role": "professor",
         }
 
     @pytest.mark.parametrize(

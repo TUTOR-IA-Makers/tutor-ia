@@ -51,6 +51,17 @@ Lidas por `Settings` em `backend/src/codeexpert/settings.py`, com prefixo `CODEE
 | `CODEEXPERT_COMPILE_TIMEOUT_SECONDS` | `20` | Timeout da compilação |
 | `CODEEXPERT_RUN_TIMEOUT_SECONDS` | `5` | Timeout de **cada** execução do binário |
 | `CODEEXPERT_RUN_MAX_OUTPUT_BYTES` | `65536` | Saída capturada por execução; o excedente é truncado |
+| `CODEEXPERT_EXECUTION_BACKEND` | `local` | Onde o código C roda: `local` (o `gcc` do container) ou `judge0` (o sandbox em outra máquina). Vale para a geração e para os envios de aluno ([ADR-0027](../adr/0027-student-accounts-classes-and-deterministic-grading.md)) |
+| `CODEEXPERT_JUDGE0_URL` | *(vazia)* | Endereço do Judge0, obrigatório com `judge0`, por exemplo `http://10.0.0.5:2358` ([Sandbox Judge0](../guides/sandbox.md)) |
+| `CODEEXPERT_JUDGE0_AUTH_TOKEN` | *(vazia)* | O `AUTHN_TOKEN` do Judge0, enviado como `X-Auth-Token`. Segredo: também aceita `/run/secrets/codeexpert_judge0_auth_token` |
+| `CODEEXPERT_JUDGE0_LANGUAGE_ID` | `50` | Linguagem no Judge0. `50` é C (GCC 9.2.0) no Judge0 CE 1.13 |
+| `CODEEXPERT_JUDGE0_MEMORY_LIMIT_KB` | `128000` | Memória por execução no sandbox |
+| `CODEEXPERT_JUDGE0_TIMEOUT_SECONDS` | `30` | Quanto a API espera a resposta do Judge0 por chamada |
+| `CODEEXPERT_ALLOW_UNSANDBOXED_STUDENT_CODE` | `false` | Com `local`, envios de aluno dão `503` a menos que isto seja `true`. **Só para desenvolvimento**: com alunos reais, use o sandbox |
+| `CODEEXPERT_SUBMISSION_MAX_BYTES` | `65536` | Tamanho máximo do código enviado; acima disso, `413` |
+| `CODEEXPERT_SUBMISSION_HOURLY_LIMIT` | `30` | Envios por aluno e atividade em qualquer hora; acima disso, `429` com `Retry-After` |
+| `CODEEXPERT_SUBMISSION_RETENTION_DAYS` | `365` | Depois de quantos dias os envios são apagados. A limpeza roda quando o servidor sobe e depois a cada 24 horas (LGPD) |
+| `CODEEXPERT_MATERIAL_MAX_BYTES` | `20971520` | Tamanho máximo de um arquivo de material (slides, PDF), 20 MiB; acima disso, `413`. Ver [ADR-0028](../adr/0028-lists-and-uploaded-materials.md) |
 
 Caminhos relativos são resolvidos a partir do diretório onde o servidor foi iniciado.
 

@@ -11,7 +11,9 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from codeexpert.accounts import (
+    Account,
     RegistrationError,
+    Role,
     SessionGrant,
     Teacher,
     burn_time,
@@ -27,11 +29,13 @@ from codeexpert.api.deps import (
     SESSION_COOKIE,
     AccountStoreDep,
     AuthLimitsDep,
-    CurrentTeacher,
+    ClassroomStoreDep,
+    CurrentAccount,
     SettingsDep,
     require_web_client,
 )
 from codeexpert.api.schemas import Credentials, Registration, TeacherView
+from codeexpert.classroom.service import join_classroom, normalise_join_code
 from codeexpert.errors import AccountRefusedError, NotSignedInError, TooManyRequestsError
 from codeexpert.settings import Settings
 
@@ -97,8 +101,8 @@ def sign_in(
 
 
 @router.get("/session", response_model=TeacherView)
-def current_session(teacher: CurrentTeacher) -> TeacherView:
-    return TeacherView(name=teacher.name, department=teacher.department)
+def current_session(account: CurrentAccount) -> TeacherView:
+    return TeacherView(name=account.name, department=account.department, role=account.role)
 
 
 @router.post("/session/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -118,7 +122,14 @@ def create_account(
     accounts: AccountStoreDep,
     limits: AuthLimitsDep,
     settings: SettingsDep,
+    classrooms: ClassroomStoreDep,
 ) -> None:
+    """Create a teacher's or a student's account and sign it in.
+
+    A student signs up with their class's join code and is enrolled in it. A
+    code that matches no class is refused like any other bad field, so the form
+    cannot be used to find out which codes exist.
+    """
     ip = _client_ip(request)
     _check(limits.signup_by_ip.retry_after(ip))
     limits.signup_by_ip.record(ip)
@@ -128,7 +139,13 @@ def create_account(
             email=registration.email,
             password=registration.password,
             invite_code=registration.invite_code,
+            role=registration.role,
         )
+        if (
+            valid.role is Role.ALUNO
+            and classrooms.classroom_by_code(normalise_join_code(valid.invite_code)) is None
+        ):
+            raise RegistrationError("no class with this join code")
     except RegistrationError as error:
         logger.info("Account refused: %s", error)
         raise AccountRefusedError(SIGNUP_REFUSED) from None
@@ -136,8 +153,12 @@ def create_account(
     # Hashed before the e-mail is checked, so a taken e-mail answers as slowly
     # as a new one.
     password_hash = hash_password(valid.password)
-    teacher = Teacher(id=new_teacher_id(), name=valid.name, email=valid.email)
-    if not accounts.create_teacher(teacher, password_hash):
+    account: Account = Teacher(
+        id=new_teacher_id(), name=valid.name, email=valid.email, role=valid.role
+    )
+    if not accounts.create_teacher(account, password_hash):
         logger.info("Account refused: e-mail already registered")
         raise AccountRefusedError(SIGNUP_REFUSED)
-    _open_session(response, teacher, accounts, settings)
+    if account.role is Role.ALUNO:
+        join_classroom(classrooms, account, valid.invite_code)
+    _open_session(response, account, accounts, settings)

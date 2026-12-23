@@ -1,15 +1,26 @@
 import type {
+  Activity,
+  ActivityPublication,
+  ClassroomDetail,
+  ClassroomSummary,
   FacetCounts,
   Generation,
   LibraryFilters,
   LoginCredentials,
+  Material,
+  NewMaterial,
+  NewSection,
+  NewUnit,
   Question,
   QuestionDraft,
   QuestionSummary,
   Registration,
+  Section,
   Statement,
   StructureOption,
+  Submission,
   Teacher,
+  Unit,
 } from '@/domain'
 
 export interface CallOptions {
@@ -78,8 +89,39 @@ export interface CatalogService {
   structures(options?: CallOptions): Promise<StructureOption[]>
 }
 
+// Classes, sections, lists, materials, activities and submissions (ADR-0027, ADR-0028). One service for both roles:
+// the API answers each with what it may see.
+export interface ClassroomService {
+  list(options?: CallOptions): Promise<ClassroomSummary[]>
+  get(id: string, options?: CallOptions): Promise<ClassroomDetail>
+  create(name: string): Promise<ClassroomDetail>
+  /** A student joins another class with its code. */
+  join(joinCode: string): Promise<ClassroomSummary>
+  /** A new, empty section at the end of the class. */
+  createSection(classroomId: string, section: NewSection): Promise<Section>
+  /** A new list of questions at the end of a section. */
+  createUnit(sectionId: string, unit: NewUnit): Promise<Unit>
+  unit(id: string, options?: CallOptions): Promise<Unit>
+  /** Publishes an approved question at the end of a list, frozen as it is now. */
+  publish(unitId: string, publication: ActivityPublication): Promise<Activity>
+  /** A link or a text at the end of a section. */
+  addMaterial(sectionId: string, material: NewMaterial): Promise<Material>
+  /** Uploads a file (slides, a PDF) at the end of a section. */
+  uploadMaterial(sectionId: string, file: File, title: string): Promise<Material>
+  deleteMaterial(id: string): Promise<void>
+  /** Where the browser opens an uploaded file; the session cookie authorises it. */
+  materialFileUrl(id: string): string
+  activity(id: string, options?: CallOptions): Promise<Activity>
+  /** Checks the student's prediction of the public example's output. Never graded. */
+  practice(activityId: string, answer: string): Promise<{ correct: boolean; firstTime: boolean }>
+  /** Queues the student's code; poll `submission` for the grade. */
+  submit(activityId: string, source: string): Promise<Submission>
+  submission(id: string, options?: CallOptions): Promise<Submission>
+}
+
 export interface Services {
   catalog: CatalogService
+  classroom: ClassroomService
   questions: QuestionsService
   session: SessionService
   system: SystemService
