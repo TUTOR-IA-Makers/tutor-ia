@@ -40,6 +40,7 @@
 | [0027](0027-student-accounts-classes-and-deterministic-grading.md) | Student accounts, classes, and a deterministic grade run in a sandbox | Proposed |
 | [0028](0028-lists-and-uploaded-materials.md) | A class is organised in sections of materials and question lists, with uploads kept in the store | Proposed |
 | [0029](0029-student-home-resume-and-practice.md) | The student's home resumes the next question, and achievements come from practice kept in the store | Proposed |
+| [0030](0030-teacher-reruns-use-the-configured-runner-with-an-hourly-limit.md) | A teacher's re-runs use the configured runner, with an hourly limit per teacher | Proposed |
 
 Para escrever uma nova, ver [`.agents/workflows/add-adr.md`](https://github.com/HugoRosa29/coderunner_v2/blob/main/.agents/workflows/add-adr.md) e o [modelo](0000-template.md).
 
