@@ -161,6 +161,8 @@ export function createHttpServices({
         toQuestion(
           await api.patch(ENDPOINTS.testCase(id, caseId), questionDto, { body: { input } }),
         ),
+      addTestCase: async (id, input) =>
+        toQuestion(await api.post(ENDPOINTS.testCases(id), questionDto, { body: { input } })),
       removeTestCase: async (id, caseId) =>
         toQuestion(await api.delete(ENDPOINTS.testCase(id, caseId), questionDto)),
       exportMoodleXml: (ids) =>

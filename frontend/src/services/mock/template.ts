@@ -47,6 +47,7 @@ export function questionFromDraft(
       expectedOutput: output,
       actualOutput: output,
       passed: true,
+      timeMs: 2,
       visibility: defaultVisibility(index, draft.testCaseCount),
     }
   })

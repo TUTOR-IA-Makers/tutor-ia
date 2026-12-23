@@ -7,6 +7,7 @@ export {
   useExportMoodleXml,
   useRegenerateQuestion,
   useRejectQuestion,
+  useAddTestCase,
   useRemoveTestCase,
   useResumeGeneration,
   useUpdateSolution,

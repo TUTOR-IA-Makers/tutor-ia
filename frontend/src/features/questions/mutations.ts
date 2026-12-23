@@ -204,6 +204,24 @@ export function useUpdateTestCaseInput(id: string) {
   })
 }
 
+export function useAddTestCase(id: string) {
+  const { questions } = useServices()
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: (input: string) => questions.addTestCase(id, input),
+    onSuccess: (question) => {
+      storeQuestion(client, question)
+      toast.show({
+        tone: 'success',
+        title: 'Caso incluído',
+        description: 'A saída esperada veio da execução da solução.',
+      })
+    },
+    onError: useOnEditError(id),
+  })
+}
+
 export function useRemoveTestCase(id: string) {
   const { questions } = useServices()
   const client = useQueryClient()

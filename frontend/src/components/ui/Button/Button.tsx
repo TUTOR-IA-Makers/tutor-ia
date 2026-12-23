@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cx } from '@/lib/cx'
 import { Icon } from '../Icon'
 import { Spinner } from '../Spinner'
@@ -7,6 +7,7 @@ import styles from './Button.module.css'
 import { buttonClassName, type ButtonSize, type ButtonVariant } from './buttonClassName'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>
   variant?: ButtonVariant
   size?: ButtonSize
   icon?: LucideIcon

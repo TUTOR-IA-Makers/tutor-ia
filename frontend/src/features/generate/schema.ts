@@ -2,6 +2,7 @@ import { z } from 'zod/mini'
 import {
   conflicts,
   DEFAULT_DIFFICULTY,
+  MAX_TEST_CASES,
   RATING_MAX,
   RATING_MIN,
   RATING_STEP,
@@ -9,7 +10,7 @@ import {
 } from '@/domain'
 
 export const TEST_CASES_MIN = 1
-export const TEST_CASES_MAX = 20
+export const TEST_CASES_MAX = MAX_TEST_CASES
 export const TEST_CASE_HINTS_MAX = 1000
 export const CONTEXT_MAX = 300
 

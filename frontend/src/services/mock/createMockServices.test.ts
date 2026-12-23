@@ -191,6 +191,18 @@ describe('createMockServices', () => {
     })
   })
 
+  it('inclui um caso privado no fim, até o máximo de 20', async () => {
+    const { questions } = setup()
+    let question = await questions.addTestCase('q-0142', '7')
+    const added = question.testCases.at(-1)
+    expect(added).toMatchObject({ input: '7', visibility: 'privado', passed: true })
+    expect(question.testCaseCount).toBe(question.testCases.length)
+    while (question.testCases.length < 20) {
+      question = await questions.addTestCase('q-0142', '1')
+    }
+    await expect(questions.addTestCase('q-0142', '1')).rejects.toMatchObject({ status: 409 })
+  })
+
   it('exporta XML só de questões aprovadas', async () => {
     const { questions } = setup()
     const file = await questions.exportMoodleXml(['q-0138', 'q-0139'])

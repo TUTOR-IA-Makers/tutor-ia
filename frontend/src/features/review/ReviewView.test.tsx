@@ -166,12 +166,11 @@ describe('ReviewView', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Saída obtida', 'Resultado', 'Ações'])
+    ).toEqual(['#', 'Entrada', 'Saída esperada', 'Saída obtida', 'Tempo', 'Resultado', 'Ações'])
     expect(
       within(table).getByRole('img', { name: 'Vem da execução da solução' }),
     ).toBeInTheDocument()
     expect(within(table).getAllByRole('img', { name: 'Passou' })).toHaveLength(6)
-    expect(within(panel).queryByText(/Tempo|ms$/)).toBeNull()
     expect(within(panel).getByRole('button', { name: 'Executar de novo' })).toBeInTheDocument()
     expect(
       within(panel).getByRole('heading', { name: 'Restrições e estruturas em C' }),
@@ -486,6 +485,70 @@ describe('ReviewView: edição da solução e dos casos', () => {
     expect(await screen.findByText('Caso salvo')).toBeInTheDocument()
   })
 
+  it('mostra quanto tempo cada caso levou na última execução', () => {
+    const question = seed('q-0142')
+    const [first, ...rest] = question.testCases
+    if (!first) throw new Error('fixture')
+    renderReview(
+      {
+        ...question,
+        testCases: [{ ...first, timeMs: 12 }, ...rest.map((c) => ({ ...c, timeMs: null }))],
+      },
+      '/questoes/x?aba=testes',
+    )
+    expect(screen.getByRole('columnheader', { name: 'Tempo' })).toBeInTheDocument()
+    expect(screen.getByText('12 ms')).toBeInTheDocument()
+  })
+
+  it('inclui um caso com a entrada digitada e pede a saída ao servidor', async () => {
+    const user = userEvent.setup()
+    const { services } = renderReview(seed('q-0142'), '/questoes/x?aba=testes')
+    const add = vi.spyOn(services.questions, 'addTestCase')
+    await user.click(screen.getByRole('button', { name: 'Adicionar caso' }))
+    const input = screen.getByRole('textbox', { name: 'Entrada do novo caso' })
+    expect(input).toHaveAccessibleDescription('A saída esperada vem da execução da solução.')
+    await user.type(input, '7 8')
+    await user.click(screen.getByRole('button', { name: 'Incluir caso' }))
+    expect(add).toHaveBeenCalledWith('q-0142', '7 8')
+    expect(await screen.findByText('Caso incluído')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Entrada do novo caso' })).toBeNull()
+  })
+
+  it('mostra o motivo ao lado quando o servidor recusa o caso novo', async () => {
+    const user = userEvent.setup()
+    const services = withQuestions({
+      addTestCase: () =>
+        Promise.reject(new HttpError(422, 'Input 3 of 3 did not terminate within the time limit.')),
+    })
+    renderReview(seed('q-0142'), '/questoes/x?aba=testes', services)
+    await user.click(screen.getByRole('button', { name: 'Adicionar caso' }))
+    await user.type(screen.getByRole('textbox', { name: 'Entrada do novo caso' }), '-1')
+    await user.click(screen.getByRole('button', { name: 'Incluir caso' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('O caso não foi incluído')
+    expect(screen.getByText(/did not terminate/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Entrada do novo caso' })).toHaveValue('-1')
+  })
+
+  it('leva o foco ao campo do caso novo e o devolve ao botão ao cancelar', async () => {
+    const user = userEvent.setup()
+    renderReview(seed('q-0142'), '/questoes/x?aba=testes')
+    await user.click(screen.getByRole('button', { name: 'Adicionar caso' }))
+    expect(screen.getByRole('textbox', { name: 'Entrada do novo caso' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: 'Adicionar caso' })).toHaveFocus()
+  })
+
+  it('não deixa incluir caso quando a questão já tem 20', () => {
+    const base = seed('q-0142')
+    const first = at(base.testCases, 0)
+    const twenty = Array.from({ length: 20 }, (_, index) => ({
+      ...first,
+      id: `caso-${String(index + 1)}`,
+    }))
+    renderReview({ ...base, testCases: twenty }, '/questoes/x?aba=testes')
+    expect(screen.getByRole('button', { name: 'Adicionar caso' })).toBeDisabled()
+  })
+
   it('remove um caso depois de confirmar', async () => {
     const user = userEvent.setup()
     const question = seed('q-0142')
@@ -514,6 +577,7 @@ describe('ReviewView: edição da solução e dos casos', () => {
     await user.click(screen.getByRole('tab', { name: /Casos de teste/ }))
     expect(screen.queryByRole('button', { name: /Editar a entrada/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Remover o caso/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Adicionar caso' })).toBeNull()
   })
 
   it('a tela com os controles de edição continua sem violações de acessibilidade', async () => {

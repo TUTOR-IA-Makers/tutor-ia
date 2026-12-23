@@ -14,6 +14,7 @@ describe('question', () => {
       input: '',
       expectedOutput: '',
       actualOutput: null,
+      timeMs: null,
       visibility: 'publico' as const,
     }
     expect(

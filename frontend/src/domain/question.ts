@@ -20,12 +20,17 @@ export interface Statement {
 
 export type CaseVisibility = 'publico' | 'privado'
 
+/** The most test cases a question may have: the generation form's ceiling and the server's. */
+export const MAX_TEST_CASES = 20
+
 export interface TestCase {
   id: string
   input: string
   expectedOutput: string
   actualOutput: string | null
   passed: boolean | null
+  /** How long the last run of the case took, in ms. Informative only; null before a run. */
+  timeMs: number | null
   /** Public cases are the examples a student sees; private ones only give a verdict. */
   visibility: CaseVisibility
 }

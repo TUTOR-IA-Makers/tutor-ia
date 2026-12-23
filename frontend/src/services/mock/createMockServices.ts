@@ -1,5 +1,6 @@
 import {
   GENERATION_STEPS,
+  MAX_TEST_CASES,
   facetCounts,
   matchesFilters,
   type Generation,
@@ -220,6 +221,7 @@ export function createMockServices({
             ...testCase,
             actualOutput: testCase.expectedOutput,
             passed: true,
+            timeMs: 2,
           })),
         }
         return structuredClone(record.question)
@@ -298,6 +300,30 @@ export function createMockServices({
               ? { ...testCase, input, expectedOutput: output, actualOutput: output, passed: true }
               : testCase,
           ),
+        }
+        return structuredClone(record.question)
+      },
+      async addTestCase(id, input) {
+        await wait()
+        const record = editable(id)
+        const { testCases } = record.question
+        if (testCases.length >= MAX_TEST_CASES) {
+          throw new HttpError(409, `A questão já tem ${String(MAX_TEST_CASES)} casos, o máximo.`)
+        }
+        const output = templateOutput(input)
+        const added = {
+          id: `caso-${String(testCases.length + 1)}`,
+          input,
+          expectedOutput: output,
+          actualOutput: output,
+          passed: true,
+          timeMs: 2,
+          visibility: 'privado' as const,
+        }
+        record.question = {
+          ...record.question,
+          testCases: [...testCases, added],
+          testCaseCount: testCases.length + 1,
         }
         return structuredClone(record.question)
       },
