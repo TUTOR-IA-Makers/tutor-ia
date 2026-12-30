@@ -143,3 +143,10 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
+
+.time {
+  width: 1%;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}

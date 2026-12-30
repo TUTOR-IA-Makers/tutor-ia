@@ -542,6 +542,7 @@ Responde em qualquer estado, porque o front carrega a questão antes de escolher
 | `statement.input`, `statement.output` | Os blocos `[Descricao das entradas]` e `[Descricao das saidas]` do texto gerado, separados na leitura. Vazios quando o texto não os traz |
 | `statement.example`, `compilation` | Sempre `null`: nada os produz ainda |
 | `test_cases[].actual_output`, `passed` | Preenchidos já na etapa 4, por uma segunda execução da solução; [`POST .../test-runs`](#post-api-v1-test-runs) a repete. `null` só em questões geradas antes disso |
+| `test_cases[].time_ms` | Quanto a última execução do caso levou, em milissegundos. Só informativo: não decide se passou. No `gcc` local é o tempo de parede do processo; no Judge0, o tempo de CPU que ele informa. `null` antes da primeira execução e em execuções gravadas antes do campo existir ([ADR-0030](../adr/0030-teacher-reruns-use-the-configured-runner-with-an-hourly-limit.md)) |
 | `constraints` | O veredito da [verificação de escopo](#post-check_scope) (`scope.json`): uma entrada por estrutura `required` ou `forbidden`, inclusive as proibidas pelos padrões de grupo, com `detail` dizendo em que linhas da solução ela aparece. Nenhuma para `allowed`. `[]` antes da etapa 2b e para questões geradas antes dela existir |
 | `reviewed`, `approved_by`, `approved_at` | O registro da aprovação (`meta.json`). `false`, `null`, `null` até alguém aprovar |
 | `job` | O registro do job de geração, igual ao de [`/generation`](#get-api-v1-generation) |
@@ -590,7 +591,11 @@ Erros: `404` (id desconhecido, execução sem `draft.json` ou questão de outro 
 
 A etapa 4 já faz isto ao terminar; esta rota repete a execução (botão **Executar de novo** da tela de revisão), e é o que preenche questões geradas antes dessa mudança. Compila a `solution.c` guardada, roda cada entrada de `testcases.json` e compara a saída com `expected_output`. Grava o resultado em `testrun.json` e responde com a [questão inteira](#get-api-v1-question), com `actual_output` e `passed` preenchidos.
 
-Não muda o estado da questão nem reescreve `expected_output`: a saída esperada continua sendo a da primeira execução. Como ela veio da mesma solução, "passou" quer dizer que a solução guardada ainda reproduz o que foi gravado, e não que ela foi comparada com um gabarito independente. Um caso que estoura o tempo ou o limite de saída falha. Nunca é disparado por `GET`, porque compila e roda C gerado. Erros: `404`, `409` (ainda sem solução e casos de teste), `422` (a solução não compila).
+Não muda o estado da questão nem reescreve `expected_output`: a saída esperada continua sendo a da primeira execução. Como ela veio da mesma solução, "passou" quer dizer que a solução guardada ainda reproduz o que foi gravado, e não que ela foi comparada com um gabarito independente. Um caso que estoura o tempo ou o limite de saída falha. Nunca é disparado por `GET`, porque compila e roda C gerado. Conta no [limite de execuções](#limite-de-execucoes). Erros: `404`, `409` (ainda sem solução e casos de teste), `422` (a solução não compila), `429`.
+
+#### Limite de execuções {#limite-de-execucoes}
+
+Cada professor pode fazer `CODEEXPERT_TEST_RUN_HOURLY_LIMIT` pedidos (padrão 30) por hora que compilam e rodam o código da questão: `POST .../test-runs`, `POST .../test-cases`, `PATCH .../solution`, `PATCH .../test-cases/{case_id}` com `input` e `DELETE .../test-cases/{case_id}`. Acima disso, `429` com `Retry-After`. Trocar só `category` ou `visibility` não executa nada e não conta. Um pedido recusado antes de executar (questão não editável, caso desconhecido, teto de casos) também não conta; uma edição recusada na verificação da solução (escopo, compilação ou execução) conta. A contagem fica em memória, no processo da API ([ADR-0030](../adr/0030-teacher-reruns-use-the-configured-runner-with-an-hourly-limit.md)).
 
 ### `POST /api/v1/questions/{id}/reject` {#post-api-v1-reject}
 
@@ -641,6 +646,16 @@ A edição da solução. O código novo só é gravado depois de passar pelo que
 
 Responde com a [questão inteira](#get-api-v1-question), já com `actual_output` e `passed` refeitos. Só `GERADA` é editável. Erros: `404`, `409`, `422` (não compila, viola o escopo ou não termina numa entrada). Em qualquer `422` nada é gravado. Diferente da geração, uma violação de escopo aqui **não** gera de novo: a solução é do professor, então é recusada.
 
+### `POST /api/v1/questions/{id}/test-cases` {#post-api-v1-test-cases}
+
+Inclui um caso no fim da lista. A saída esperada vem da execução da solução guardada na entrada nova; um `expected_output` no corpo é ignorado.
+
+```json title="Corpo"
+{ "input": "5\n6\n", "category": "limite", "visibility": "publico" }
+```
+
+Só `input` é obrigatório. Sem `visibility`, o caso novo é `privado`; sem `category`, fica `null`. Depois de incluir, todos os casos são executados de novo, como em qualquer edição. Responde `201` com a [questão inteira](#get-api-v1-question). Só `GERADA`, e no máximo 20 casos. Conta no [limite de execuções](#limite-de-execucoes). Erros: `404`, `409` (estado diferente de `GERADA`, ou a questão já tem 20 casos), `422` (a solução não termina na entrada nova; nada é gravado), `429`.
+
 ### `PATCH /api/v1/questions/{id}/test-cases/{case_id}` {#patch-api-v1-test-case}
 
 Muda um caso (`case_id` é o `id` de `test_cases`, como `caso-2`): a entrada, a categoria, a visibilidade, ou qualquer combinação. Campo ausente não muda.
@@ -652,7 +667,7 @@ Muda um caso (`case_id` é o `id` de `test_cases`, como `caso-2`): a entrada, a 
 - **`input`**: a saída esperada é recalculada rodando a solução guardada; um `expected_output` no corpo é ignorado.
 - **`category`**, **`visibility`**: os [rótulos do caso](#rotulos-dos-casos). Não executam nada, e a saída não muda. `"category": null` apaga a categoria; `visibility` não aceita `null`.
 
-Com entrada e rótulos juntos, a entrada vem primeiro: se ela não termina, nada é gravado, nem os rótulos. Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`. Erros: `404` (questão ou caso desconhecido), `409`, `422` (corpo sem nenhum dos três campos, valor fora do vocabulário, ou a solução não termina na entrada nova; nada é gravado).
+Com entrada e rótulos juntos, a entrada vem primeiro: se ela não termina, nada é gravado, nem os rótulos. Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`. Com `input`, conta no [limite de execuções](#limite-de-execucoes). Erros: `404` (questão ou caso desconhecido), `409`, `422` (corpo sem nenhum dos três campos, valor fora do vocabulário, ou a solução não termina na entrada nova; nada é gravado), `429`.
 
 ### Rótulos dos casos {#rotulos-dos-casos}
 
@@ -669,7 +684,7 @@ Cada caso de teste tem dois rótulos (G1-4), em `test_cases[]` de [`GET /api/v1/
 
 ### `DELETE /api/v1/questions/{id}/test-cases/{case_id}` {#delete-api-v1-test-case}
 
-Remove um caso; os seguintes são renumerados (`caso-1`, `caso-2`, ...). Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`, e o último caso não pode ser removido (`409`): troque a entrada em vez disso. Erros: `404`, `409`.
+Remove um caso; os seguintes são renumerados (`caso-1`, `caso-2`, ...) e executados de novo. Responde com a [questão inteira](#get-api-v1-question). Só `GERADA`, e o último caso não pode ser removido (`409`): troque a entrada em vez disso. Conta no [limite de execuções](#limite-de-execucoes). Erros: `404`, `409`, `429`.
 
 ### `POST /api/v1/exports/moodle` {#post-api-v1-export}
 

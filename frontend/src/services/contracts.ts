@@ -66,6 +66,8 @@ export interface QuestionsService {
   updateSolution(id: string, code: string): Promise<Question>
   /** The case's expected output is recomputed by running the solution on the new input. */
   updateTestCaseInput(id: string, caseId: string, input: string): Promise<Question>
+  /** A new case at the end; its expected output comes from running the solution. 409 at 20 cases. */
+  addTestCase(id: string, input: string): Promise<Question>
   /** Refused (409) for the question's last case. */
   removeTestCase(id: string, caseId: string): Promise<Question>
   exportMoodleXml(ids: readonly string[]): Promise<ExportedFile>

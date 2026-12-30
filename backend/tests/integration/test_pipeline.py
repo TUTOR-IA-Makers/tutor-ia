@@ -123,3 +123,16 @@ def test_code_that_does_not_compile_says_why(workspace: RunWorkspace) -> None:
     with pytest.raises(CompilationError) as exc:
         generate_testcases(workspace, LocalGccRunner())
     assert "error" in str(exc.value).lower()
+
+
+@requires_gcc
+def test_the_local_runner_measures_how_long_each_run_took(tmp_path) -> None:
+    source, binary = tmp_path / "a.c", tmp_path / "a"
+    source.write_text('#include <stdio.h>\nint main(void) { puts("ok"); return 0; }\n')
+    runner = LocalGccRunner()
+    runner.compile(source, binary)
+
+    outcome = runner.run(binary, "")
+
+    assert outcome.elapsed_ms is not None
+    assert 0 <= outcome.elapsed_ms < 5_000

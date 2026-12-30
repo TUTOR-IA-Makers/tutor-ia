@@ -60,6 +60,7 @@ export const questionDto = z.extend(questionSummaryDto, {
       expected_output: z.string(),
       actual_output: z.nullable(z.string()),
       passed: z.nullable(z.boolean()),
+      time_ms: z.nullable(z.number()),
       visibility: z.enum(['publico', 'privado']),
     }),
   ),

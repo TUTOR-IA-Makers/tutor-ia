@@ -235,6 +235,11 @@ def default_visibility(index: int, count: int) -> CaseVisibility:
     return CaseVisibility.PUBLICO if public else CaseVisibility.PRIVADO
 
 
+# The most test cases a question may have: what the generation form asks for,
+# and the ceiling for cases a teacher adds afterwards.
+MAX_TEST_CASES = 20
+
+
 class TestCase(BaseModel):
     input: str
     output: str

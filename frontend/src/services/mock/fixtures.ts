@@ -193,6 +193,7 @@ function cases(rows: readonly (readonly [string, string])[]) {
     expectedOutput,
     actualOutput: expectedOutput,
     passed: true,
+    timeMs: 2,
     visibility: defaultVisibility(index, rows.length),
   }))
 }
@@ -428,6 +429,7 @@ export function seedQuestions(): Question[] {
           expectedOutput: '120',
           actualOutput: '120',
           passed: true,
+          timeMs: 2,
           visibility: 'publico',
         },
         {
@@ -436,6 +438,7 @@ export function seedQuestions(): Question[] {
           expectedOutput: '1',
           actualOutput: '1',
           passed: true,
+          timeMs: 2,
           visibility: 'publico',
         },
         {
@@ -444,6 +447,7 @@ export function seedQuestions(): Question[] {
           expectedOutput: '1',
           actualOutput: '1',
           passed: true,
+          timeMs: 2,
           visibility: 'publico',
         },
         {
@@ -452,6 +456,7 @@ export function seedQuestions(): Question[] {
           expectedOutput: '2432902008176640000',
           actualOutput: '2432902008176640000',
           passed: true,
+          timeMs: 2,
           visibility: 'privado',
         },
       ],

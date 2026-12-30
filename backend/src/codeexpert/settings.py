@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     # 0 turns it off, and is the default for now (#88): the team asked for no
     # quota while the batch is being tried out. Set it again to bring it back.
     daily_generation_limit: int = Field(default=0, ge=0)
+    # Requests that compile and run a question's code (re-run, add or edit a
+    # case, edit the solution, remove a case) one teacher may make in any hour.
+    # Protects the machine that runs the code. See docs/adr/0030.
+    test_run_hourly_limit: int = Field(default=30, ge=1)
 
     # ── Scope verification ────────────────────────────────────────────────────
     # How many times a solution that breaks the constraints is generated again

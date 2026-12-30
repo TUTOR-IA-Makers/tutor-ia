@@ -30,6 +30,7 @@ const questionDto = {
       expected_output: 'BISSEXTO',
       actual_output: 'BISSEXTO',
       passed: true,
+      time_ms: 3,
       visibility: 'publico',
     },
   ],
@@ -181,6 +182,7 @@ describe('createHttpServices', () => {
       expectedOutput: 'BISSEXTO',
       actualOutput: 'BISSEXTO',
       passed: true,
+      timeMs: 3,
       visibility: 'publico',
     })
     expect(question.constraints[0]).toEqual({
@@ -284,6 +286,16 @@ describe('createHttpServices', () => {
       method: 'PATCH',
       path: '/api/v1/questions/q-1/statement',
       body: statement,
+    })
+  })
+
+  it('inclui um caso com POST e só manda a entrada', async () => {
+    const calls = capture()
+    await services.questions.addTestCase('q-1', '7 8')
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/questions/q-1/test-cases',
+      body: { input: '7 8' },
     })
   })
 

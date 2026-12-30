@@ -166,6 +166,7 @@ nav:
           - 0027 — Students, classes and grading: adr/0027-student-accounts-classes-and-deterministic-grading.md
           - 0028 — Sections, lists and materials: adr/0028-lists-and-uploaded-materials.md
           - 0029 — Student home and practice: adr/0029-student-home-resume-and-practice.md
+          - 0030 — Re-runs and their hourly limit: adr/0030-teacher-reruns-use-the-configured-runner-with-an-hourly-limit.md
           - Modelo: adr/0000-template.md
   - Design:
       - Identidade visual: design/identidade.md

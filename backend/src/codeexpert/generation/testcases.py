@@ -38,6 +38,9 @@ class CaseResult(BaseModel):
 
     actual_output: str
     passed: bool
+    # Rounded milliseconds, None when the runner could not tell or the run was
+    # stored before this field existed. Informative only: it decides nothing.
+    time_ms: int | None = None
 
 
 def _execute(
@@ -158,7 +161,13 @@ def rerun_testcases(workspace: RunWorkspace, runner: CodeRunner) -> list[CaseRes
             matches = (
                 not outcome.timed_out and not outcome.truncated and outcome.stdout == case.output
             )
-            results.append(CaseResult(actual_output=outcome.stdout, passed=matches))
+            results.append(
+                CaseResult(
+                    actual_output=outcome.stdout,
+                    passed=matches,
+                    time_ms=round(outcome.elapsed_ms) if outcome.elapsed_ms is not None else None,
+                )
+            )
 
     workspace.write_json(TESTRUN, {"results": [result.model_dump() for result in results]})
     logger.info(

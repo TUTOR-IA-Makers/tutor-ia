@@ -24,7 +24,7 @@ O código do aluno é a entrada mais hostil que o sistema recebe. O Judge0 isola
    CODEEXPERT_EXECUTION_BACKEND=judge0
    CODEEXPERT_JUDGE0_URL=http://<ip-privado>:2358
    ```
-   Com isso, a geração de questões também passa a compilar no sandbox.
+   Com isso, a geração de questões e as execuções da tela de revisão (executar casos, incluir ou editar caso, editar a solução) também passam a rodar no sandbox ([ADR-0030](../adr/0030-teacher-reruns-use-the-configured-runner-with-an-hourly-limit.md)).
 
 ## O que a API faz com ele
 

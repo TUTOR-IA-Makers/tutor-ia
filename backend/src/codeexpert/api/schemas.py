@@ -306,6 +306,17 @@ _VISIBILITY = (
 )
 
 
+class TestCaseCreate(BaseModel):
+    """`POST /api/v1/questions/{id}/test-cases`: a new case's input, and optionally its labels."""
+
+    # No `expected_output` field, and extras are dropped: an output is never taken from a client.
+    model_config = ConfigDict(extra="ignore")
+
+    input: str = Field(max_length=10_000)
+    category: CaseCategory | None = Field(default=None, description=_CATEGORY)
+    visibility: CaseVisibility = Field(default=CaseVisibility.PRIVADO, description=_VISIBILITY)
+
+
 class TestCaseUpdate(BaseModel):
     """`PATCH /api/v1/questions/{id}/test-cases/{case_id}`: input, category, visibility.
 
@@ -356,6 +367,13 @@ class TestCaseView(BaseModel):
     )
     passed: bool | None = Field(
         default=None, description="Null until the cases are run (POST .../test-runs)."
+    )
+    time_ms: int | None = Field(
+        default=None,
+        description=(
+            "How long the last run of this case took, in milliseconds. Informative, never "
+            "part of the verdict. Null until the cases are run, or when the runner cannot tell."
+        ),
     )
     category: CaseCategory | None = Field(default=None, description=_CATEGORY)
     visibility: CaseVisibility = Field(description=_VISIBILITY)

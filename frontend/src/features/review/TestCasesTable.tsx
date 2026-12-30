@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { Button, Callout, Dialog, Field, Icon, Textarea } from '@/components/ui'
 import { runSummary, type TestCase } from '@/domain'
 import { useRemoveTestCase, useRunTestCases, useUpdateTestCaseInput } from '@/features/questions'
+import { NewTestCase } from './NewTestCase'
 import { refusalDetail } from './refusal'
 import { useUnsavedChanges } from './unsavedChanges'
 import editor from './editor.module.css'
@@ -53,9 +54,12 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
   const remove = useRemoveTestCase(questionId)
   const summary = runSummary(testCases)
   const [draft, setDraft] = useState<CaseDraft | null>(null)
+  const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Omit<CaseDraft, 'input'> | null>(null)
   const refusal = refusalDetail(save.error)
   const original = testCases.find(({ id }) => id === draft?.id)?.input
+  // One edit at a time: a row's input, or the new case.
+  const busy = draft !== null || adding
   useUnsavedChanges('test-case', draft !== null && draft.input !== original)
 
   const close = () => {
@@ -97,6 +101,9 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
                 </span>
               </th>
               <th scope="col">Saída obtida</th>
+              <th scope="col" className={styles.time}>
+                Tempo
+              </th>
               <th scope="col" className={styles.result}>
                 Resultado
               </th>
@@ -159,6 +166,9 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
                 <td>
                   <pre className={styles.value}>{testCase.actualOutput ?? '-'}</pre>
                 </td>
+                <td className={styles.time}>
+                  {testCase.timeMs === null ? '-' : `${String(testCase.timeMs)} ms`}
+                </td>
                 <td className={styles.result}>
                   <Result passed={testCase.passed} />
                 </td>
@@ -169,7 +179,7 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
                         icon={Pencil}
                         aria-label={`Editar a entrada do caso ${String(index + 1)}`}
                         title="Editar a entrada"
-                        disabled={draft !== null}
+                        disabled={busy}
                         onClick={() => {
                           setDraft({ id: testCase.id, number: index + 1, input: testCase.input })
                         }}
@@ -182,7 +192,7 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
                             ? 'A questão precisa de pelo menos um caso'
                             : 'Remover o caso'
                         }
-                        disabled={draft !== null || testCases.length === 1}
+                        disabled={busy || testCases.length === 1}
                         onClick={() => {
                           setRemoving({ id: testCase.id, number: index + 1 })
                         }}
@@ -195,6 +205,14 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
           </tbody>
         </table>
       </div>
+      {editable && (
+        <NewTestCase
+          questionId={questionId}
+          caseCount={testCases.length}
+          disabled={draft !== null}
+          onOpenChange={setAdding}
+        />
+      )}
       <Dialog
         open={removing !== null}
         onClose={() => {

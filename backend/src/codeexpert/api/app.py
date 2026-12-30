@@ -15,7 +15,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
 
 from codeexpert import __version__
-from codeexpert.accounts import AuthLimits
+from codeexpert.accounts import AttemptLimiter, AuthLimits
 from codeexpert.api.errors import register_error_handlers
 from codeexpert.api.routes import (
     catalog,
@@ -139,6 +139,9 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     # Per app, not per module: each test's app starts with no failed attempts.
     app.state.auth_limits = AuthLimits()
+    app.state.test_run_limiter = AttemptLimiter(
+        max_failures=get_settings().test_run_hourly_limit, window_seconds=60 * 60
+    )
     app.include_router(health.router)
     app.include_router(catalog.router)
     app.include_router(classroom.router)

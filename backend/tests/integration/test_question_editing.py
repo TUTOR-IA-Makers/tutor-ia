@@ -8,7 +8,10 @@ from xml.etree import ElementTree
 
 import pytest
 
+from codeexpert.accounts import AttemptLimiter
+from codeexpert.api.app import create_app
 from codeexpert.errors import CompilationError
+from codeexpert.settings import reset_settings_cache
 from tests.integration.test_resource_api import INPUTS, SOLUTION_SOURCE, _create, _poll
 
 pytestmark = pytest.mark.integration
@@ -153,6 +156,132 @@ class TestTestCases:
 
         assert client.patch(route, json={"input": "1\n"}).status_code == 409
         assert client.delete(route).status_code == 409
+
+
+class TestAddingCases:
+    def _add(self, client, question_id: str, body: dict):
+        return client.post(f"/api/v1/questions/{question_id}/test-cases", json=body)
+
+    def test_a_new_case_gets_its_output_from_the_solution(self, client, generated) -> None:
+        response = self._add(
+            client, generated, {"input": "5\n6\n", "expected_output": "typed by hand"}
+        )
+
+        assert response.status_code == 201
+        body = response.json()
+        new = body["test_cases"][-1]
+        # Rule 4: the output is what the solution printed, never what was sent.
+        assert (new["id"], new["input"], new["expected_output"]) == (
+            "caso-3",
+            "5\n6\n",
+            "out:5\n6\n",
+        )
+        assert (new["visibility"], new["category"]) == ("privado", None)
+        assert body["test_case_count"] == 3
+        assert all(c["passed"] for c in body["test_cases"])
+
+    def test_labels_can_come_with_the_new_case(self, client, generated) -> None:
+        body = self._add(
+            client, generated, {"input": "0\n", "category": "limite", "visibility": "publico"}
+        ).json()
+
+        assert (body["test_cases"][-1]["category"], body["test_cases"][-1]["visibility"]) == (
+            "limite",
+            "publico",
+        )
+
+    def test_an_input_that_does_not_finish_is_422_and_saves_nothing(
+        self, client, generated
+    ) -> None:
+        before = _cases(client, generated)
+        client.fake_runner.timeout_on = "loop\n"
+
+        response = self._add(client, generated, {"input": "loop\n"})
+
+        assert response.status_code == 422
+        assert _cases(client, generated) == before
+
+    def test_twenty_cases_is_the_ceiling(self, client, generated) -> None:
+        for number in range(18):
+            assert self._add(client, generated, {"input": f"{number}\n"}).status_code == 201
+
+        response = self._add(client, generated, {"input": "one more\n"})
+
+        assert response.status_code == 409
+        assert len(_cases(client, generated)) == 20
+
+    def test_an_approved_question_takes_no_new_case(self, client, generated) -> None:
+        client.post(f"/api/v1/questions/{generated}/approve")
+
+        assert self._add(client, generated, {"input": "1\n"}).status_code == 409
+
+    def test_an_added_case_survives_a_later_solution_edit(self, client, generated) -> None:
+        # The new input must reach inputs.json, which step 4 and solution edits read.
+        self._add(client, generated, {"input": "8\n"})
+
+        client.patch(f"/api/v1/questions/{generated}/solution", json={"code": NEW_SOLUTION})
+
+        assert [c["input"] for c in _cases(client, generated)][-1] == "8\n"
+
+
+class TestExecutionLimit:
+    """Each request that compiles and runs code counts against the teacher's hourly limit."""
+
+    @pytest.fixture
+    def limited(self, client, generated) -> str:
+        client.app.state.test_run_limiter = AttemptLimiter(max_failures=2, window_seconds=3600)
+        return generated
+
+    def test_past_the_limit_running_is_a_429_with_retry_after(self, client, limited) -> None:
+        route = f"/api/v1/questions/{limited}/test-runs"
+
+        codes = [client.post(route).status_code for _ in range(3)]
+
+        assert codes == [200, 200, 429]
+        assert int(client.post(route).headers["Retry-After"]) > 0
+
+    def test_every_action_that_runs_code_counts(self, client, limited) -> None:
+        base = f"/api/v1/questions/{limited}"
+        assert client.post(f"{base}/test-cases", json={"input": "1\n"}).status_code == 201
+        assert client.patch(f"{base}/test-cases/caso-1", json={"input": "2\n"}).status_code == 200
+
+        assert client.patch(f"{base}/solution", json={"code": NEW_SOLUTION}).status_code == 429
+        assert client.delete(f"{base}/test-cases/caso-1").status_code == 429
+        assert client.post(f"{base}/test-cases", json={"input": "3\n"}).status_code == 429
+
+    def test_changing_only_labels_runs_nothing_and_costs_nothing(self, client, limited) -> None:
+        base = f"/api/v1/questions/{limited}"
+        for _ in range(3):
+            response = client.patch(f"{base}/test-cases/caso-1", json={"visibility": "privado"})
+            assert response.status_code == 200
+
+        assert client.post(f"{base}/test-runs").status_code == 200
+
+    def test_a_refused_edit_still_costs_one_run(self, client, limited) -> None:
+        # The code was compiled and run before it was refused: that is what the limit counts.
+        client.fake_runner.timeout_on = "loop\n"
+        base = f"/api/v1/questions/{limited}"
+        assert client.post(f"{base}/test-cases", json={"input": "loop\n"}).status_code == 422
+
+        assert client.post(f"{base}/test-runs").status_code == 200
+        assert client.post(f"{base}/test-runs").status_code == 429
+
+    def test_the_limit_is_each_teachers_own(self, client, limited) -> None:
+        for _ in range(2):
+            client.post(f"/api/v1/questions/{limited}/test-runs")
+
+        assert client.app.state.test_run_limiter.retry_after("another-teacher") is None
+
+
+def test_the_hourly_limit_comes_from_the_settings(isolated_settings, monkeypatch) -> None:
+    monkeypatch.setenv("CODEEXPERT_TEST_RUN_HOURLY_LIMIT", "1")
+    reset_settings_cache()
+    limiter = create_app().state.test_run_limiter
+
+    limiter.record("teacher")
+
+    assert limiter.retry_after("teacher") is not None
+    reset_settings_cache()
 
 
 class TestLabels:

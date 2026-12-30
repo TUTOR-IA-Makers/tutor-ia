@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
 SCRIPTS_DIR = ROOT_DIR / "scripts"
@@ -13,6 +12,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from run_lote import execute_lote, load_lote  # noqa: E402
 
 from codeexpert.domain import ContentAxis, Difficulty  # noqa: E402
+from codeexpert.execution import RunOutcome  # noqa: E402
 from codeexpert.generation.prompts import PROMPT_VERSIONS  # noqa: E402
 
 
@@ -59,14 +59,8 @@ class FakeRunner:
     def compile(self, source: Path, binary: Path) -> None:
         binary.write_text("fake-binary", encoding="utf-8")
 
-    def run(self, binary: Path, stdin: str) -> SimpleNamespace:
-        return SimpleNamespace(
-            exit_code=0,
-            stdout="42\n",
-            stderr="",
-            timed_out=False,
-            truncated=False,
-        )
+    def run(self, binary: Path, stdin: str) -> RunOutcome:
+        return RunOutcome(stdout="42\n", stderr="", exit_code=0, timed_out=False, truncated=False)
 
 
 def test_pedidos_json_covers_all_20_axis_difficulty_combinations() -> None:

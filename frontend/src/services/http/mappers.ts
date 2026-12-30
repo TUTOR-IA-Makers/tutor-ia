@@ -57,6 +57,7 @@ export function toQuestion(dto: QuestionDto): Question {
       expectedOutput: testCase.expected_output,
       actualOutput: testCase.actual_output,
       passed: testCase.passed,
+      timeMs: testCase.time_ms,
       visibility: testCase.visibility,
     })),
     structures: dto.structures,

@@ -105,6 +105,27 @@ def test_building_a_runner_opens_no_client_until_it_is_used(monkeypatch, tmp_pat
     assert len(opened) == 1
 
 
+def test_the_run_reports_judge0s_cpu_time_in_milliseconds(tmp_path: Path) -> None:
+    binary = tmp_path / "a"
+    binary.write_text("src", encoding="utf-8")
+
+    timed = _runner(lambda _: _status(3, stdout=_b64("3\n"), time="0.012")).run(binary, "")
+    untimed = _runner(lambda _: _status(3, stdout=_b64("3\n"))).run(binary, "")
+
+    assert timed.elapsed_ms == 12.0
+    assert untimed.elapsed_ms is None
+
+
+@pytest.mark.parametrize("time", ["nan", "inf", "-0.5", "abc"])
+def test_a_time_judge0_could_not_have_measured_is_dropped(tmp_path: Path, time: str) -> None:
+    binary = tmp_path / "a"
+    binary.write_text("src", encoding="utf-8")
+
+    outcome = _runner(lambda _: _status(3, stdout=_b64("3\n"), time=time)).run(binary, "")
+
+    assert outcome.elapsed_ms is None
+
+
 def test_a_compilation_error_is_the_codes_fault(tmp_path: Path) -> None:
     runner = _runner(lambda _: _status(6, compile_output=_b64("error: expected ';'")))
     source = tmp_path / "a.c"

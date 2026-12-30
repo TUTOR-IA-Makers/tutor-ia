@@ -21,6 +21,10 @@ class RunOutcome:
     exit_code: int
     timed_out: bool
     truncated: bool
+    # How long the run took, for the teacher to read; never part of a verdict.
+    # Local: wall-clock time around the process. Judge0: its CPU time. None
+    # when the runner could not tell.
+    elapsed_ms: float | None = None
 
 
 class CodeRunner(Protocol):
