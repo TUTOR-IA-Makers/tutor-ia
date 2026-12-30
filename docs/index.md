@@ -6,12 +6,12 @@ hide:
 
 <div class="ce-hero" markdown>
 
-<span class="ce-hero__eyebrow">Protótipo · EPIC-017 · Sprint 0 de 5</span>
+<span class="ce-hero__eyebrow">EPIC-017 · estado em 30/12</span>
 
 # Milani
 
 <p class="ce-hero__sub">
-Serviço HTTP que gera exercícios de programação em C — enunciado, solução de referência e casos de teste — e exporta como XML para o Moodle CodeRunner. As saídas esperadas vêm da execução real da solução, nunca de um modelo.
+Gera exercícios de programação em C (enunciado, solução de referência e casos de teste), deixa o professor revisar e aprovar, e exporta como XML para o Moodle CodeRunner. As saídas esperadas vêm da execução real da solução, nunca de um modelo.
 </p>
 
 [Primeiro dia](onboarding/index.md){ .md-button .md-button--primary }
@@ -22,38 +22,40 @@ Serviço HTTP que gera exercícios de programação em C — enunciado, soluçã
 
 ## O que é
 
-Hoje o Milani é uma API FastAPI sem interface, sem banco de dados e sem autenticação, que roda na máquina de quem desenvolve. Um pedido descreve as restrições pedagógicas do exercício (pode usar `if`? repetição? funções? vetores? qual o nível?) e o serviço:
+O Milani é uma aplicação web: uma API FastAPI, com Postgres em produção, e uma interface React servida por ela. O professor entra com conta, descreve as restrições pedagógicas do exercício (estruturas obrigatórias e proibidas, eixo, dificuldade) e o serviço:
 
 1. pede a um modelo de linguagem o enunciado, a solução em C e as entradas de teste;
-2. compila a solução com `gcc` e executa com cada entrada — o `stdout` real vira a saída esperada;
-3. monta um XML que o Moodle CodeRunner importa.
+2. confere com `tree-sitter-c` se a solução respeita as estruturas pedidas, e gera de novo quando não respeita;
+3. compila a solução e a executa com cada entrada: o `stdout` real vira a saída esperada;
+4. mostra tudo para revisão; só uma questão aprovada vira o XML que o Moodle CodeRunner importa.
 
-Até **30/11** a equipe vai transformar isso num produto usável por um professor: interface web, banco de questões, verificação de escopo, aprovação humana e deploy público. O recorte está no [Plano de entrega](product/plano-30-11.md).
+O professor também publica questões aprovadas em turmas, onde alunos enviam código e recebem nota pelos casos de teste ([Turmas e correção](architecture/classroom.md)). O recorte de 30/11 está no [Plano de entrega](product/plano-30-11.md), e o que dele falta, no [Roadmap](product/roadmap.md#onde-estamos).
 
 !!! quote "A regra que explica o código"
     **O que pode ser verificado por execução nunca é previsto por um modelo.** Detalhe em [Primeiro dia](onboarding/index.md#a-regra-que-explica-o-codigo).
 
 ## Estado atual
 
-<span class="ce-badge ce-status--done">Implementado</span> existe no código de `main` ·
+<span class="ce-badge ce-status--done">Implementado</span> existe no código (entra pelo `develop` antes de chegar a `main`) ·
 <span class="ce-badge ce-status--wip">Em desenvolvimento</span> tem issue aberta na sprint atual ·
 <span class="ce-badge ce-status--planned">Planejado</span> está no plano, ainda sem código
 
 | Área | Estado | Onde |
 | --- | --- | --- |
-| Pipeline de geração (5 etapas) e exportação Moodle XML | <span class="ce-badge ce-status--done">Implementado</span> | [Pipeline](architecture/pipeline.md) |
+| Pipeline de geração e exportação Moodle XML | <span class="ce-badge ce-status--done">Implementado</span> | [Pipeline](architecture/pipeline.md) |
 | Saídas esperadas por execução real, com limite de tempo e de saída | <span class="ce-badge ce-status--done">Implementado</span> | [Pipeline § 4](architecture/pipeline.md#4-casos-de-teste) |
-| Rastreabilidade (modelo e versão de prompt por execução) | <span class="ce-badge ce-status--done">Implementado</span> | [Visão geral](architecture/index.md#o-diretorio-da-execucao) |
+| Verificação de escopo com `tree-sitter-c` e regeração | <span class="ce-badge ce-status--done">Implementado</span> | [Roadmap](product/roadmap.md#verificacao-de-escopo) |
+| Interface do professor: gerar, revisar, editar, aprovar, biblioteca | <span class="ce-badge ce-status--done">Implementado</span> | [Guia do professor](guides/teacher-guide.md) |
+| Postgres, banco de questões e geração como job retomável | <span class="ce-badge ce-status--done">Implementado</span> | [Roadmap](product/roadmap.md#estado-da-geracao) |
+| Turmas, listas, envios de aluno e nota | <span class="ce-badge ce-status--done">Implementado</span> | [Turmas e correção](architecture/classroom.md) |
 | Gate único (`make check`), CI e harness para agentes | <span class="ce-badge ce-status--done">Implementado</span> | [Harness](reference/harness.md) |
-| Imagem Docker com a API e `gcc` | <span class="ce-badge ce-status--done">Implementado</span> | [Rodar com Docker](guides/docker.md) |
-| Deploy contínuo na VPS da Hostinger | <span class="ce-badge ce-status--planned">Planejado</span> | [Roadmap](product/roadmap.md#infraestrutura-e-deploy) |
-| Esqueleto do front-end e design system | <span class="ce-badge ce-status--wip">Em desenvolvimento</span> | [Roadmap](product/roadmap.md#interface-do-professor) |
-| Taxonomia e catalogação do acervo de referência | <span class="ce-badge ce-status--wip">Em desenvolvimento</span> | [Roadmap](product/roadmap.md#acervo-de-referencia) |
-| Postgres, banco de questões e geração como job | <span class="ce-badge ce-status--planned">Planejado</span> | [Roadmap](product/roadmap.md#estado-da-geracao) |
-| Verificação de escopo com `tree-sitter-c` | <span class="ce-badge ce-status--planned">Planejado</span> | [Roadmap](product/roadmap.md#verificacao-de-escopo) |
-| Revisão e aprovação humana | <span class="ce-badge ce-status--planned">Planejado</span> | [Roadmap](product/roadmap.md#revisao-e-aprovacao) |
-| Acesso por convite, cota e teto de custo | <span class="ce-badge ce-status--planned">Planejado</span> | [Roadmap](product/roadmap.md#acesso-e-custo) |
-| Sandbox isolado (Judge0) | Fora do recorte de 30/11 | [Roadmap](product/roadmap.md#execucao-de-codigo) |
+| Imagem Docker com a API, a interface e `gcc` | <span class="ce-badge ce-status--done">Implementado</span> | [Rodar com Docker](guides/docker.md) |
+| Acervo de referência catalogado (160 questões) | <span class="ce-badge ce-status--done">Implementado</span> | [Roadmap](product/roadmap.md#acervo-de-referencia) |
+| Acervo usado no prompt de geração | <span class="ce-badge ce-status--planned">Planejado</span> | [Roadmap](product/roadmap.md#acervo-de-referencia) |
+| Acesso por convite | <span class="ce-badge ce-status--wip">Em desenvolvimento</span>: o convite só é conferido no formato, e as rotas RPC respondem sem sessão | [Roadmap](product/roadmap.md#acesso-e-custo) |
+| Cota e teto de custo | <span class="ce-badge ce-status--wip">Em desenvolvimento</span>: cota diária por professor, desligada por padrão | [Roadmap](product/roadmap.md#acesso-e-custo) |
+| Deploy contínuo na VPS da Hostinger | <span class="ce-badge ce-status--wip">Em desenvolvimento</span>: arquivos prontos, sem URL de produção | [Deploy](guides/deploy.md) |
+| Sandbox Judge0 | <span class="ce-badge ce-status--wip">Em desenvolvimento</span>: runner pronto e exigido para código de aluno; sandbox não instalado | [Sandbox](guides/sandbox.md) |
 
 !!! danger "Revise antes de usar com alunos"
     A solução gerada é verificada contra as restrições pedidas, mas uma violação é só mostrada na revisão: uma questão "sem repetição" ainda pode sair com um `for` se ninguém olhar `constraints`. Só uma questão aprovada por um professor é exportada: a aprovação é a revisão, e é ela que impede isso de chegar à turma.
