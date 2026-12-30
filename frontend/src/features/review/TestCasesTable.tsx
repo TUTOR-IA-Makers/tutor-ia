@@ -5,19 +5,14 @@ import {
   Minus,
   Pencil,
   Play,
-  Plus,
   Trash2,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Button, Callout, Dialog, Field, Icon, Textarea } from '@/components/ui'
-import { MAX_TEST_CASES, runSummary, type TestCase } from '@/domain'
-import {
-  useAddTestCase,
-  useRemoveTestCase,
-  useRunTestCases,
-  useUpdateTestCaseInput,
-} from '@/features/questions'
+import { runSummary, type TestCase } from '@/domain'
+import { useRemoveTestCase, useRunTestCases, useUpdateTestCaseInput } from '@/features/questions'
+import { NewTestCase } from './NewTestCase'
 import { refusalDetail } from './refusal'
 import { useUnsavedChanges } from './unsavedChanges'
 import editor from './editor.module.css'
@@ -56,40 +51,21 @@ function Result({ passed }: { passed: boolean | null }) {
 export function TestCasesTable({ questionId, testCases, editable }: TestCasesTableProps) {
   const run = useRunTestCases(questionId)
   const save = useUpdateTestCaseInput(questionId)
-  const add = useAddTestCase(questionId)
   const remove = useRemoveTestCase(questionId)
   const summary = runSummary(testCases)
   const [draft, setDraft] = useState<CaseDraft | null>(null)
-  // The new case's input while its form is open; null when it is closed.
-  const [newInput, setNewInput] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Omit<CaseDraft, 'input'> | null>(null)
   const refusal = refusalDetail(save.error)
-  const addRefusal = refusalDetail(add.error)
   const original = testCases.find(({ id }) => id === draft?.id)?.input
-  const busy = draft !== null || newInput !== null
-  const full = testCases.length >= MAX_TEST_CASES
+  // One edit at a time: a row's input, or the new case.
+  const busy = draft !== null || adding
   useUnsavedChanges('test-case', draft !== null && draft.input !== original)
-  useUnsavedChanges('new-test-case', newInput !== null && newInput !== '')
 
   const close = () => {
     setDraft(null)
     save.reset()
   }
-  const closeNew = () => {
-    setNewInput(null)
-    add.reset()
-  }
-  // The button is replaced by the form and back, so the focus would be lost on
-  // both swaps: it goes to the field on opening and back to the button on closing.
-  const addButton = useRef<HTMLButtonElement>(null)
-  const newInputField = useRef<HTMLTextAreaElement>(null)
-  const formOpen = newInput !== null
-  const wasOpen = useRef(false)
-  useEffect(() => {
-    if (formOpen) newInputField.current?.focus()
-    else if (wasOpen.current) addButton.current?.focus()
-    wasOpen.current = formOpen
-  }, [formOpen])
   return (
     <div className={styles.section}>
       <div className={styles.actions}>
@@ -229,61 +205,14 @@ export function TestCasesTable({ questionId, testCases, editable }: TestCasesTab
           </tbody>
         </table>
       </div>
-      {editable &&
-        (newInput === null ? (
-          <div className={styles.addRow}>
-            <Button
-              ref={addButton}
-              icon={Plus}
-              disabled={busy || full}
-              title={
-                full
-                  ? `A questão já tem ${String(MAX_TEST_CASES)} casos, o máximo`
-                  : 'Incluir um caso no fim da lista'
-              }
-              onClick={() => {
-                setNewInput('')
-              }}
-            >
-              Adicionar caso
-            </Button>
-          </div>
-        ) : (
-          <form
-            className={styles.newCase}
-            onSubmit={(event) => {
-              event.preventDefault()
-              add.mutate(newInput, { onSuccess: closeNew })
-            }}
-          >
-            <Field label="Entrada do novo caso" hint="A saída esperada vem da execução da solução.">
-              {(field) => (
-                <Textarea
-                  {...field}
-                  ref={newInputField}
-                  className={styles.inputEditor}
-                  rows={3}
-                  spellCheck={false}
-                  value={newInput}
-                  onChange={(event) => {
-                    setNewInput(event.target.value)
-                  }}
-                />
-              )}
-            </Field>
-            {addRefusal !== null && (
-              <Callout tone="danger" title="O caso não foi incluído" role="alert">
-                <pre className={editor.refusal}>{addRefusal}</pre>
-              </Callout>
-            )}
-            <div className={editor.actions}>
-              <Button onClick={closeNew}>Cancelar</Button>
-              <Button type="submit" variant="primary" isLoading={add.isPending}>
-                Incluir caso
-              </Button>
-            </div>
-          </form>
-        ))}
+      {editable && (
+        <NewTestCase
+          questionId={questionId}
+          caseCount={testCases.length}
+          disabled={draft !== null}
+          onOpenChange={setAdding}
+        />
+      )}
       <Dialog
         open={removing !== null}
         onClose={() => {

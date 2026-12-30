@@ -1,0 +1,14 @@
+.row {
+  display: flex;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+.input {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}

@@ -150,13 +150,3 @@
   font-family: var(--font-mono);
   white-space: nowrap;
 }
-
-.addRow {
-  display: flex;
-}
-
-.newCase {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 40rem;
-}

@@ -538,6 +538,17 @@ describe('ReviewView: edição da solução e dos casos', () => {
     expect(screen.getByRole('button', { name: 'Adicionar caso' })).toHaveFocus()
   })
 
+  it('uma edição por vez: o caso novo aberto desliga as linhas, e vice-versa', async () => {
+    const user = userEvent.setup()
+    renderReview(seed('q-0142'), '/questoes/x?aba=testes')
+    await user.click(screen.getByRole('button', { name: 'Adicionar caso' }))
+    expect(screen.getByRole('button', { name: 'Editar a entrada do caso 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remover o caso 1' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Editar a entrada do caso 1' }))
+    expect(screen.getByRole('button', { name: 'Adicionar caso' })).toBeDisabled()
+  })
+
   it('não deixa incluir caso quando a questão já tem 20', () => {
     const base = seed('q-0142')
     const first = at(base.testCases, 0)
