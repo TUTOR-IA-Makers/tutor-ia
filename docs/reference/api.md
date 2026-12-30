@@ -443,7 +443,7 @@ O `status` é o estado do [ciclo de vida da questão](../architecture/question-l
 
 ### `GET /api/v1/questions` {#get-api-v1-questions}
 
-A biblioteca do professor. Lista as questões criadas por [`POST /api/v1/questions`](#post-api-v1-questions), em qualquer estado, da mais recente para a mais antiga. Execuções iniciadas pelas rotas RPC (sem `draft.json`) não aparecem, a mesma regra de [`GET /api/v1/questions/{id}`](#get-api-v1-question). Não há sessão ainda (G8-1): a lista traz as questões de todos.
+A biblioteca do professor. Lista as questões criadas por [`POST /api/v1/questions`](#post-api-v1-questions), em qualquer estado, da mais recente para a mais antiga. Execuções iniciadas pelas rotas RPC (sem `draft.json`) não aparecem, a mesma regra de [`GET /api/v1/questions/{id}`](#get-api-v1-question). Exige sessão de professor: a lista traz as questões dele e as antigas, criadas antes de as questões terem dono.
 
 ```bash
 curl "http://127.0.0.1:8000/api/v1/questions?axis=controle%20de%20fluxo&status=APROVADA&q=tarifa&page=1&page_size=20"

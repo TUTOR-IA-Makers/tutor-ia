@@ -1,16 +1,18 @@
 # Milani
 
-Serviço FastAPI que gera exercícios de programação em C — enunciado, solução de
-referência, entradas e casos de teste — e exporta como XML para o Moodle
-CodeRunner.
+Aplicação web que gera exercícios de programação em C (enunciado, solução de
+referência, entradas e casos de teste), deixa o professor revisar e aprovar, e
+exporta como XML para o Moodle CodeRunner.
 
 As saídas esperadas não vêm de um modelo de linguagem: a solução é compilada com
 `gcc` e executada com cada entrada, e o `stdout` real vira a saída esperada.
 
-> **Estado em 15/12.** O professor usa pela interface web: entra com convite,
+> **Estado em 30/12.** O professor usa pela interface web: entra com conta,
 > gera, revisa e edita, aprova e baixa o XML para o Moodle
-> ([guia do professor](docs/guides/teacher-guide.md)). O que falta está no
-> [roadmap](docs/product/roadmap.md).
+> ([guia do professor](docs/guides/teacher-guide.md)). O professor também
+> publica questões em turmas, onde alunos enviam código e recebem nota
+> ([turmas e correção](docs/architecture/classroom.md)). O que falta está no
+> [roadmap](docs/product/roadmap.md#onde-estamos).
 
 **Documentação:** <https://tutor-ia-makers.github.io/tutor-ia/> (ou `make docs`
 para ler localmente).
@@ -20,7 +22,7 @@ para ler localmente).
 | Como instalar, rodar e entender o projeto | [Primeiro dia](docs/onboarding/index.md) |
 | Como fazer uma tarefa, da issue ao PR | [Da issue ao PR](docs/guides/first-task.md) e [AGENTS.md](AGENTS.md) |
 | Como o sistema funciona | [Arquitetura](docs/architecture/index.md) |
-| O que já existe e o que vem | [Roadmap até 30/11](docs/product/roadmap.md) |
+| O que já existe e o que falta | [Roadmap](docs/product/roadmap.md) |
 
 ## Início rápido
 
@@ -30,7 +32,7 @@ compatível com OpenAI. No Windows, use WSL.
 ```bash
 git clone https://github.com/TUTOR-IA-Makers/tutor-ia.git && cd tutor-ia
 make setup              # backend/.venv, dependências, backend/.env
-$EDITOR .env            # preencha CODEEXPERT_LLM_API_KEY
+$EDITOR backend/.env    # preencha CODEEXPERT_LLM_API_KEY
 make check              # o gate: formatação, lint, testes, docs
 make run                # http://127.0.0.1:8000 → Swagger UI
 ```
@@ -47,8 +49,14 @@ O XML para importar no Moodle vem na resposta, em `export.xml`; os arquivos de c
 execução, incluindo o `meta.json` com o modelo e a versão de prompt usados, em
 `var/runs/<run_id>/`.
 
-> **Revise antes de usar com alunos.** Ainda nada verifica se a solução gerada
-> respeita as restrições pedidas.
+> **Revise antes de usar com alunos.** A solução gerada é conferida contra as
+> restrições pedidas e gerada de novo quando as viola, mas só a aprovação de um
+> professor libera a questão para o XML.
+>
+> **Não exponha a API sem proxy com senha.** As rotas RPC acima (`/create_question`,
+> `/gen_*`, `/questions/{run_id}/approve`) respondem sem sessão, e o convite de
+> professor só é conferido no formato
+> ([acesso e custo](docs/product/roadmap.md#acesso-e-custo)).
 
 ## Comandos
 

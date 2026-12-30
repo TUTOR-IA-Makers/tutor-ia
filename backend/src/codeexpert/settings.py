@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     # Per student and activity, in any hour. Protects the sandbox, not the grade.
     submission_hourly_limit: int = Field(default=30, ge=1)
     # A student's code is personal data (LGPD). Deleted after this many days by
-    # the sweep that runs at startup.
+    # the retention sweep, which runs at startup and then once a day.
     submission_retention_days: int = Field(default=365, ge=1)
 
     # ── Materials ─────────────────────────────────────────────────────────────

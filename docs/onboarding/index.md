@@ -4,13 +4,13 @@
 
 ## 1. O que estamos construindo
 
-A equipe faz parte de um projeto maior: uma plataforma de avaliação formativa de programação em C para disciplinas introdutórias. Ela é descrita em documentos de planejamento (visão, épicos, SAD) e **ainda não existe** — está resumida em [Plataforma-alvo](../product/index.md).
+A equipe faz parte de um projeto maior: uma plataforma de avaliação formativa de programação em C para disciplinas introdutórias. Ela é descrita em documentos de planejamento (visão, épicos, SAD), resumidos em [Plataforma-alvo](../product/index.md). Fora deste repositório ela não existe; aqui dentro já existe um pedaço do lado do aluno: turmas, listas, envios e nota ([Turmas e correção](../architecture/classroom.md)).
 
 Este repositório implementa uma parte dela: o **EPIC-017, geração de questões com IA**. Até 30/11 o objetivo é entregar esse gerador como produto usável por um professor:
 
 > Um professor que já usa o Moodle CodeRunner abre uma URL, descreve as restrições pedagógicas de um exercício, recebe uma questão gerada e verificada, edita o que quiser, aprova e baixa um XML pronto para importar.
 
-Hoje o fluxo do professor funciona pela interface web: entrar com convite, gerar, acompanhar, revisar e editar, aprovar e baixar o XML ([Guia do professor](../guides/teacher-guide.md)). O que falta está em [Roadmap até 30/11](../product/roadmap.md).
+Hoje o fluxo do professor funciona pela interface web: entrar com conta, gerar, acompanhar, revisar e editar, aprovar e baixar o XML ([Guia do professor](../guides/teacher-guide.md)). O que falta está no [Roadmap](../product/roadmap.md#onde-estamos).
 
 ## 2. A regra que explica o código {#a-regra-que-explica-o-codigo}
 
