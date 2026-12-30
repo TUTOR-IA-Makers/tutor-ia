@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import {
   Demo,
+  DemoVideo,
   ExecutionProof,
   Faq,
   Hero,
@@ -23,6 +24,7 @@ export function LandingPage() {
       <Problem />
       <ScrollStory />
       <ExecutionProof />
+      <DemoVideo />
       <Demo />
       <Scope />
       <Faq />

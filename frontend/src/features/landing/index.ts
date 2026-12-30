@@ -1,5 +1,6 @@
 export { ANALYTICS_EVENT, trackEvent, type LandingEvent } from './analytics'
 export { Demo } from './Demo'
+export { DemoVideo } from './DemoVideo'
 export { ExecutionProof } from './ExecutionProof'
 export { ExternalButtonLink } from './ExternalButtonLink'
 export { Faq } from './Faq'

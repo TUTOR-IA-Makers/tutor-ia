@@ -71,6 +71,19 @@ describe('LandingPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('mostra o vídeo do fluxo, sem tocar sozinho, com o roteiro em texto', () => {
+    renderInRouter(<LandingPage />)
+    const section = screen.getByRole('region', { name: 'Do pedido ao XML do Moodle em um minuto.' })
+    const video = section.querySelector('video')
+    expect(video).toHaveAttribute('controls')
+    expect(video).toHaveAttribute('preload', 'none')
+    expect(video).not.toHaveAttribute('autoplay')
+    expect(video).toHaveAttribute('poster', '/demo/milani-demo.jpg')
+    expect(video?.querySelector('source')).toHaveAttribute('src', '/demo/milani-demo.webm')
+    expect(within(section).getByText('Roteiro do vídeo')).toBeInTheDocument()
+    expect(within(section).getAllByRole('listitem').length).toBeGreaterThanOrEqual(5)
+  })
+
   it('responde as objeções no FAQ', () => {
     renderInRouter(<LandingPage />)
     for (const question of [

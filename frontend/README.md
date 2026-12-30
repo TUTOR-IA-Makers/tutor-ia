@@ -171,5 +171,6 @@ Todo valor de cor, espaço, fonte, raio, sombra e duração vem de `src/styles/t
 | `npm run test:coverage` | O mesmo, exigindo 80% em `features/`, `components/ui/`, `lib/`, `domain/` e `services/` |
 | `npm run test:e2e` | Playwright contra o build de produção, em 1280px e 320px: fluxo completo, CSP, reflow e axe por rota |
 | `SCREENSHOTS=1 npx playwright test tests/e2e/screens.spec.ts` | Capturas de todas as telas em `test-results/`; copie para `docs/design/telas/` ao atualizar |
+| `./scripts/record-demo.sh` | Grava o vídeo da landing (`public/demo/`) com os dados de demonstração e o converte com `ffmpeg`. Com um arquivo como argumento, só converte: é assim que entra o corte final com a importação no Moodle |
 
 O MSW recusa qualquer requisição sem handler, então um teste nunca chega à rede.
